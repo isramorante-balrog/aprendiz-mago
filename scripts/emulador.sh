@@ -15,6 +15,9 @@ read -r ancho alto <<< "$(adb shell wm size | sed 's/.*: //; s/x/ /')"
 adb shell input tap $((ancho * 66 / 100)) $((alto * 70 / 100))
 sleep 6
 foto 2-despues-de-jugar
+# Lee el texto que el niño ve dentro de la app para confirmar que cargó de verdad
+adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$app" | tr -d '\r')"
+node scripts/leer-pantalla.mjs 'llamas'
 adb logcat -d > emulador/logcat.txt
 adb shell pidof "$app" > /dev/null || { echo 'La app se cerró'; exit 1; }
 if grep -E "FATAL EXCEPTION|Uncaught (Reference|Type|Syntax)Error" emulador/logcat.txt; then echo 'La app tuvo errores'; exit 1; fi
