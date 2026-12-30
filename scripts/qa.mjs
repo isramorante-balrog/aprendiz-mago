@@ -2,6 +2,7 @@
 //   node scripts/qa.mjs                       juega las 83 lecciones en paralelo
 //   node scripts/qa.mjs --lecciones 2-3,8-1   solo algunas
 //   node scripts/qa.mjs --url http://…       usa un servidor de Vite ya encendido
+//   node scripts/qa.mjs --misiones            juega las 16 misiones y los 12 exámenes (o --misiones cien,num3)
 //   node scripts/qa.mjs --capturas <carpeta>  una imagen por mecánica y pantalla
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -106,8 +107,18 @@ async function resolver(pg, conError) {
   };
   await pg.waitForTimeout(r.modo === 'teatro' ? 750 : 160);
   // El tablero termina de acomodarse después de un minijuego
-  if (r.modo !== 'arcade') await pg.waitForFunction(() => { const b = document.querySelector('.lec-juego').getBoundingClientRect(); const k = `${b.width},${b.top}`; const q = window.__caja === k; window.__caja = k; return q; }, null, { polling: 120 });
-  switch (r.modo) {
+  if (r.modo !== 'arcade') await pg.waitForFunction(() => { const b = document.querySelector('.lec-juego, [data-modo]').getBoundingClientRect(); const k = `${b.width},${b.top}`; const q = window.__caja === k; window.__caja = k; return q; }, null, { polling: 120 });
+  // Los retos de números traen su mecánica en «m»
+  const num = (n) => tocar(pg, `[data-num="${n}"]:not(:disabled)`);
+  if (r.m && r.m !== 'trazo') {
+    const mal = conError && (r.opciones ?? (r.m === 'compara' ? [r.a, r.b] : r.m === 'salta' ? [r.desde, r.desde + 1, r.desde + 2].filter((x) => x !== r.a) : [])).find((x) => x !== r.n);
+    if (mal !== undefined && mal !== false) { await num(mal); await pg.waitForTimeout(500); }
+    if (r.m === 'junta') { for (let i = 0; i < r.n; i++) { await pg.evaluate(() => { document.querySelector('#suelta')?.removeAttribute('id'); [...document.querySelectorAll('[data-cosa]')].find((e) => !e.closest('[data-canasta]')).id = 'suelta'; }); await tocar(pg, '#suelta'); await espera(); } await tocar(pg, '[data-listo]'); }
+    else if (r.m === 'bloques') { const cs = [...String(r.n)].map(Number); for (const [i, c] of cs.entries()) { const v = 10 ** (cs.length - 1 - i); for (let k = 0; k < c; k++) { await tocar(pg, `[data-bloque="${v}"]`); await pg.waitForTimeout(30); } } }
+    else if (r.m === 'cohete') for (const n of r.nums) { await num(n); await pg.waitForTimeout(60); }
+    else { if (r.m === 'contar') { await tocar(pg, '[data-cosa="0"]'); await espera(); } await num(r.n); }
+  }
+  switch (r.m === 'trazo' ? 'trazo' : r.modo) {
     case 'detective':
       if (conError) { await tocar(pg, `[data-opcion="${r.correcta ? 0 : 1}"]`); await pg.waitForTimeout(1500); }
       await tocar(pg, `[data-opcion="${r.correcta}"]`);
@@ -158,6 +169,17 @@ async function resolver(pg, conError) {
   }
   await pg.waitForFunction((p) => window.__paso !== p || window.__fase !== 'juego', paso, { timeout: 45000 });
 }
+/** Una misión de números o un examen; en los exámenes no se equivoca, para llegar a la medalla. */
+async function mision(pg, id, examen) {
+  await pg.evaluate(([id, p]) => { window.__fase = null; window.__qa.useNav.setState({ ruta: { p, id, vuelta: Math.random() }, pila: [{ p: 'misiones' }] }); }, [id, examen ? 'examen' : 'mision']);
+  for (let i = 0; i < 12; i++) {
+    await pg.waitForFunction(() => window.__fase === 'juego' || document.querySelector('[data-premio="listo"]'), null, { timeout: 20000 });
+    if (await pg.evaluate(() => !!document.querySelector('[data-premio="listo"]'))) break;
+    await resolver(pg, !examen && i % 3 === 1);
+  }
+  const s = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0]);
+  if (examen ? !s.medallas?.[id] : !s.misiones?.[id]) throw new Error(`no quedó guardado (${JSON.stringify(s.examenes?.[id])})`);
+}
 async function jugar(pg, id) {
   const antes = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0].plata);
   await pg.evaluate((id) => window.__qa.useNav.setState({ ruta: { p: 'leccion', id, vuelta: Math.random() }, pila: [{ p: 'mapa' }] }), id);
@@ -192,7 +214,8 @@ try {
       await pg.close();
     }));
   } else {
-    const ids = arg('lecciones')?.split(',') ?? [9, 10, 20, 8, 9, 10, 8, 9].flatMap((n, u) => Array.from({ length: n }, (_, i) => `${u + 1}-${i + 1}`));
+    const suyas = process.argv.includes('--misiones'); const EX = /^(mundo|num)\d$/;
+    const ids = suyas ? (arg('misiones') && !arg('misiones').startsWith('--') ? arg('misiones').split(',') : ['contar5', 'contar10', 'mas', 'sigue', 'suma5', 'suma10', 'resta5', 'resta10', 'decena', 'dieces', 'cien', 'mezcla20', 'sumadieces', 'centenas', 'millares', 'granmago', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `mundo${n}`), ...[1, 2, 3, 4].map((n) => `num${n}`)]) : arg('lecciones')?.split(',') ?? [9, 10, 20, 8, 9, 10, 8, 9].flatMap((n, u) => Array.from({ length: n }, (_, i) => `${u + 1}-${i + 1}`));
     const [parte, de] = (arg('parte') ?? '1/1').split('/').map(Number);
     const cola = ids.filter((_, i) => i % de === parte - 1);
     const dims = Object.values(VISTAS);
@@ -202,7 +225,7 @@ try {
       const pg = await pagina(`niño ${w}`, dims[(w + parte) % 5], temas[(w * 4 + parte) % 11]);
       for (let id; (id = cola.shift()); ) {
         try {
-          const ini = Date.now(); await jugar(pg, id); bien++; console.log(`bien ${id} ${Math.round((Date.now() - ini) / 1000)} s`);
+          const ini = Date.now(); await (suyas ? mision(pg, id, EX.test(id)) : jugar(pg, id)); bien++; console.log(`bien ${id} ${Math.round((Date.now() - ini) / 1000)} s`);
           const mudas = await pg.evaluate(() => { const x = window.__sinVoz ?? []; window.__sinVoz = []; return [...new Set(x)]; });
           if (mudas.length) fallas.push(`${id}: falta grabar ${mudas.join(' | ')}`);
         } catch (e) {
@@ -213,7 +236,7 @@ try {
       }
       await pg.close();
     }));
-    console.log(`Lecciones completadas: ${bien}`);
+    console.log(`Completadas: ${bien}`);
   }
 } finally {
   await b.close();

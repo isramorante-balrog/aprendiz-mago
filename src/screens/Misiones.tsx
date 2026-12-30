@@ -81,9 +81,9 @@ function Ronda({ preguntas, cielo, examen, onFin }: { preguntas: Pregunta[]; cie
   const p = usePerfil()!; const tema = temaPorId(p.tema); const [n, setN] = useState(0); const [celebra, setCelebra] = useState(false); const habla = useHabla((s) => s.si); const despues = useDespues(); const res = useRef<boolean[]>([]); const saltando = useRef(false);
   const q = preguntas[n];
   useEffect(() => { musica('leccion'); useNav.setState({ guardia: () => true }); return () => useNav.setState({ guardia: null }); }, []);
-  useEffect(() => { saltando.current = false; if (import.meta.env.DEV) Object.assign(window, { __pregunta: q, __paso: n }); const t = setTimeout(() => void decir(q.r.consigna, true), n ? 250 : 700); return () => clearTimeout(t); }, [q, n]);
+  useEffect(() => { saltando.current = false; if (import.meta.env.DEV) Object.assign(window, { __pregunta: q, __reto: q.r, __paso: n, __fase: 'juego' }); const t = setTimeout(() => void decir(q.r.consigna, true), n ? 250 : 700); return () => clearTimeout(t); }, [q, n]);
   const acierto = useCallback((bien: boolean) => {
-    if (saltando.current) return; saltando.current = true; res.current[n] = bien; fx.acierto(n); tacto.exito(); setCelebra(true);
+    if (saltando.current) return; saltando.current = true; res.current[n] = bien; fx.acierto(n); tacto.exito(); setCelebra(true); if (import.meta.env.DEV) Object.assign(window, { __fase: 'fiesta' });
     if (q.t === 'lee') useEstado.getState().anotar(q.r.claves, bien);
     chispear(innerWidth / 2, innerHeight * 0.45, 26, { f: 'estrella', vel: 380, tam: 10, g: 320 });
     despues(q.t === 'lee' ? 1000 : 700, () => { setCelebra(false); if (n + 1 < preguntas.length) setN(n + 1); else onFin(res.current); });
