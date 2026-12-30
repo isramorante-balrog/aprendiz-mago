@@ -29,18 +29,38 @@ class Halo extends T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
   set k(x: number) { this.material.uniforms.uK.value = x; this.visible = x > 0.01; }
 }
 
+/** Ayudas de dirección que comparten las aventuras y la portada: rutas, cortinas, papelitos y cohetes. */
+export abstract class Teatro extends Pelea {
+  protected abstract avatar: string;
+  /** Un acompañante que no sea el mismo personaje del niño. */
+  protected otro(id: string) { return id !== this.avatar ? id : ({ princesa: 'maga', principe: 'mago', hada: 'chispa', sirena: 'princesa' } as Record<string, string>)[id] ?? 'tigre'; }
+  protected vive(dt: number) { this.vivePelea(dt); for (const g of this.gente) if (g.visible && g instanceof Actor) g.paso(dt); }
+  protected gente: Figura[] = [];
+  protected async actor(id: string, escala = 1): Promise<Actor> { const a = new Actor(await molde(id)); a.scale.setScalar(escala); a.visible = false; this.gente.push(a); this.s.add(a); return a; }
+  protected async figura(id: string, escala = 1): Promise<Figura> { const a = new Figura(await molde(id)); a.scale.setScalar(escala); a.visible = false; this.s.add(a); return a; }
+  protected di(t: string, clase = 'heroe', s = 1.6) { this.alLetrero({ t, clase }); this.alDecir(t); this.d.luego(s, () => this.alLetrero(null)); }
+  /** Cambia de lugar cerrando y abriendo un círculo. */
+  protected *cambia(set: Set3, prepara: () => void): Guion { yield* this.iris(true); this.limpiaEfectos(); this.pasos = []; this.lineas(0, 0.01); this.set = set; this.monta(set.g); prepara(); this.d.corre(this.iris(false)); }
+  protected ruta(o: T.Object3D, ps: P3[], d: number, c: 's' | 'e' | 'd' | 'l' = 's', mira = false) { const q = new T.CatmullRomCurve3(ps.map((p) => V(...p)), false, 'catmullrom', 0.5); const t = V(); return this.d.pasa(d, (x) => { q.getPoint(Math.min(1, x), o.position); if (mira && x < 0.995) { q.getTangent(Math.max(0.001, x), t); o.rotation.set(-Math.asin(T.MathUtils.clamp(t.y, -1, 1)), Math.atan2(t.x, t.z), 0, 'YXZ'); } }, c); }
+  protected gira(o: T.Object3D, y: number, d: number) { const y0 = o.rotation.y; return this.d.pasa(d, (x) => { o.rotation.y = y0 + (y - y0) * x; }); }
+  protected cada(dur: number, paso: number, f: (i: number) => void) { const yo = this; this.d.corre((function* () { for (let i = 0; i * paso < dur; i++) { f(i); yield paso; } })()); void yo; }
+  protected siempre(f: (dt: number, t: number) => void) { let t = 0; const g = (dt: number) => { t += dt; f(dt, t); }; this.pasos.push(g); return () => { this.pasos = this.pasos.filter((x) => x !== g); }; }
+  protected papel(x: number, y: number, z = 0, n = 16) { this.echa('confeti', [x, y, z], { n, vel: 5, abre: [2.6, 0.4, 1], tam: 0.24, vida: 2.8, g: 3, roce: 1.4, c: PAPEL }); }
+  protected cohete(x: number, y: number, z: number, c = PAPEL[Math.floor(Math.random() * 5)]) { const o = V(x, 0.4, z); fx.fiu(); const yo = this; this.d.corre((function* () { yo.cada(0.5, 0.05, () => yo.echa('chispa', o.clone(), { n: 2, vel: 3, dir: V(0, -1, 0), tam: 0.3, vida: 0.3, c: ['#fff2a0'] })); yield yo.d.pasa(0.55, (k) => { o.y = 0.4 + (y - 0.4) * k; }, 'd'); fx.boom(); yo.chispazo(o.clone(), 2.6, c, 0.3); yo.echa('chispa', o.clone(), { n: 34, vel: 11, arriba: 1, tam: 0.8, vida: 1, g: 5, roce: 2.4, c: [c, '#ffffff'] }); yo.echa('estrella', o.clone(), { n: 10, vel: 6, arriba: 1, tam: 0.16, vida: 1.2, g: 3, c: [c, '#fff2a0'] }); })()); }
+  protected anda(a: Actor, a0: P3, b: P3, d: number, clip: Clip = C.paseo) { a.visible = true; a.haz(clip, { cruce: 0.15 }); a.rotation.set(0, Math.atan2(b[0] - a0[0], b[2] - a0[2]), 0); a.position.set(...a0); return this.ruta(a, [a0, b], d, 'l'); }
+}
+
 /**
  * Una aventura por lección: cada reto entrega piezas de verdad y, al completar
  * el modelo, empieza un final animado con el personaje del niño.
  */
-export abstract class Aventura extends Pelea {
+export abstract class Aventura extends Teatro {
   obra!: Obra; cuerpo!: Figura; av!: Actor;
   protected escala = 1; protected llega: Llegada = 'propulsor'; protected brillo = '#ffd84a'; protected fondo = '#5a7aff';
   /** Dónde espera el personaje y de qué tamaño se ve junto a lo que arma. */
   protected junto: P3 = [2.5, 0, 1.5]; protected avE = 0.62; protected alto = 3.2; protected ancho = 6.2;
   private halo!: Halo; private hechas = 0; private corte = 0; ocupada = false; private alListo: (() => void) | null = null;
   readonly lista: Promise<void>;
-  protected gente: Figura[] = [];
   constructor(readonly total: number, readonly vuelta: number, protected avatar: string) {
     super();
     this.lista = Promise.resolve().then(() => this.abre(avatar));
@@ -65,11 +85,7 @@ export abstract class Aventura extends Pelea {
     this.extra = this.trae();
   }
   private extra: Promise<void> = Promise.resolve();
-  /** Un acompañante que no sea el mismo personaje del niño. */
-  protected otro(id: string) { return id !== this.avatar ? id : ({ princesa: 'maga', principe: 'mago', hada: 'chispa', sirena: 'princesa' } as Record<string, string>)[id] ?? 'tigre'; }
-  protected async actor(id: string, escala = 1): Promise<Actor> { const a = new Actor(await molde(id)); a.scale.setScalar(escala); a.visible = false; this.gente.push(a); this.s.add(a); return a; }
-  protected async figura(id: string, escala = 1): Promise<Figura> { const a = new Figura(await molde(id)); a.scale.setScalar(escala); a.visible = false; this.s.add(a); return a; }
-  protected vive(dt: number) { this.vivePelea(dt); for (const g of this.gente) if (g.visible && g instanceof Actor) g.paso(dt); if (this.cuerpo instanceof Actor && this.cuerpo.visible && !this.gente.includes(this.cuerpo)) this.cuerpo.paso(dt); if (this.cuerpo) { const u = this.cuerpo.u.uDestello; u.value = Math.max(0, u.value - dt * 4); } }
+  protected override vive(dt: number) { super.vive(dt); if (this.cuerpo instanceof Actor && this.cuerpo.visible && !this.gente.includes(this.cuerpo)) this.cuerpo.paso(dt); if (this.cuerpo) { const u = this.cuerpo.u.uDestello; u.value = Math.max(0, u.value - dt * 4); } }
   protected toma(giro = 0, k = 1): Toma { const h = this.alto * 1.32 * k; return { a: [this.junto[0] * 0.2, this.alto * 0.5 - h * 0.05, 0], w: this.ancho * k, h, giro, alto: 7 }; }
   /** Entre retos: la obra a medio armar y el personaje mirándola. */
   protected quieto(d = 0.8) { this.av.visible = true; this.av.position.set(...this.junto); this.av.rotation.set(0, -0.75, 0); this.av.haz(C.mira, { cruce: 0.3 }); if (this.cuerpo instanceof Actor) this.cuerpo.haz(C.parado, { cruce: 0.3 }); if (d) this.cam.ve(this.toma(-6), d); else this.cam.corta(this.toma(-6)); }
@@ -142,17 +158,6 @@ export abstract class Aventura extends Pelea {
   }
   terminar() { this.ocupada = true; const yo = this; void this.lista.then(() => yo.extra).then(() => { yo.obra.completa(); yo.pasos = []; yo.d.corre((function* () { yield* yo.final(); yo.alAcabar(); })()); }); }
 
-  // ── Ayudas para los finales ──
-  protected di(t: string, clase = 'heroe', s = 1.6) { this.alLetrero({ t, clase }); this.alDecir(t); this.d.luego(s, () => this.alLetrero(null)); }
-  /** Cambia de lugar cerrando y abriendo un círculo. */
-  protected *cambia(set: Set3, prepara: () => void): Guion { yield* this.iris(true); this.limpiaEfectos(); this.pasos = []; this.lineas(0, 0.01); this.set = set; this.monta(set.g); prepara(); this.d.corre(this.iris(false)); }
-  protected ruta(o: T.Object3D, ps: P3[], d: number, c: 's' | 'e' | 'd' | 'l' = 's', mira = false) { const q = new T.CatmullRomCurve3(ps.map((p) => V(...p)), false, 'catmullrom', 0.5); const t = V(); return this.d.pasa(d, (x) => { q.getPoint(Math.min(1, x), o.position); if (mira && x < 0.995) { q.getTangent(Math.max(0.001, x), t); o.rotation.set(-Math.asin(T.MathUtils.clamp(t.y, -1, 1)), Math.atan2(t.x, t.z), 0, 'YXZ'); } }, c); }
-  protected gira(o: T.Object3D, y: number, d: number) { const y0 = o.rotation.y; return this.d.pasa(d, (x) => { o.rotation.y = y0 + (y - y0) * x; }); }
-  protected cada(dur: number, paso: number, f: (i: number) => void) { const yo = this; this.d.corre((function* () { for (let i = 0; i * paso < dur; i++) { f(i); yield paso; } })()); void yo; }
-  protected siempre(f: (dt: number, t: number) => void) { let t = 0; const g = (dt: number) => { t += dt; f(dt, t); }; this.pasos.push(g); return () => { this.pasos = this.pasos.filter((x) => x !== g); }; }
-  protected papel(x: number, y: number, z = 0, n = 16) { this.echa('confeti', [x, y, z], { n, vel: 5, abre: [2.6, 0.4, 1], tam: 0.24, vida: 2.8, g: 3, roce: 1.4, c: PAPEL }); }
-  protected cohete(x: number, y: number, z: number, c = PAPEL[Math.floor(Math.random() * 5)]) { const o = V(x, 0.4, z); fx.fiu(); const yo = this; this.d.corre((function* () { yo.cada(0.5, 0.05, () => yo.echa('chispa', o.clone(), { n: 2, vel: 3, dir: V(0, -1, 0), tam: 0.3, vida: 0.3, c: ['#fff2a0'] })); yield yo.d.pasa(0.55, (k) => { o.y = 0.4 + (y - 0.4) * k; }, 'd'); fx.boom(); yo.chispazo(o.clone(), 2.6, c, 0.3); yo.echa('chispa', o.clone(), { n: 34, vel: 11, arriba: 1, tam: 0.8, vida: 1, g: 5, roce: 2.4, c: [c, '#ffffff'] }); yo.echa('estrella', o.clone(), { n: 10, vel: 6, arriba: 1, tam: 0.16, vida: 1.2, g: 3, c: [c, '#fff2a0'] }); })()); }
   /** Cierre común: el personaje celebra de cerca. */
   protected *celebra(frase: string, x = 0, z = 0, w = 3.6): Guion { const a = this.av; a.visible = true; a.haz(C.brinca, { cruce: 0.2 }); const e = a.scale.x; this.cam.ve({ a: [x, a.position.y + 1.35 * e, z], w, h: w * 0.92, giro: 8, alto: -3 }, 0.9); fx.fanfarria(); tacto.exito(); this.di(frase, 'heroe', 2.4); for (let i = 0; i < 6; i++) { this.papel(x + (i % 2 ? 1.6 : -1.6), a.position.y + 3.4 * e + 0.6, z, 12); if (i % 2 === 0) fx.chispas(); yield 0.42; } yield 0.5; }
-  protected anda(a: Actor, a0: P3, b: P3, d: number, clip: Clip = C.paseo) { a.visible = true; a.haz(clip, { cruce: 0.15 }); a.rotation.set(0, Math.atan2(b[0] - a0[0], b[2] - a0[2]), 0); a.position.set(...a0); return this.ruta(a, [a0, b], d, 'l'); }
 }

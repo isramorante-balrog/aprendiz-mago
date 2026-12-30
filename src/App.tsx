@@ -24,7 +24,7 @@ function Pantalla({ r }: { r: Ruta }) {
     case 'perfiles': return <Perfiles />;
     case 'nuevo': return <NuevoPerfil />;
     case 'mapa': return <Mapa />;
-    case 'mundo': return <Mundo key={r.n} n={r.n} />;
+    case 'mundo': return <Mundo key={`${r.n}-${r.sigue ?? ''}`} n={r.n} sigue={r.sigue} />;
     case 'leccion': return <Leccion key={`${r.id}-${r.vuelta}`} id={r.id} />;
     case 'cuento': return <Cuento key={r.n} n={r.n} />;
     case 'taller': return <Taller />;

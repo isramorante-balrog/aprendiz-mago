@@ -6,17 +6,19 @@ mkdir -p emulador
 adb install -r salida/*-prueba.apk
 adb logcat -c
 adb shell am start -W -n "$app/com.isramorante.aprendizmago.MainActivity"
-sleep 40
+sleep 20
 foto() { adb exec-out screencap -p > "emulador/$1.png"; }
-foto 1-portada
 adb shell dumpsys package com.google.android.webview | grep versionName | head -1 || true
-# Al terminar la entrada animada, Jugar queda a la derecha del centro
-read -r ancho alto <<< "$(adb shell wm size | sed 's/.*: //; s/x/ /')"
-adb shell input tap $((ancho * 65 / 100)) $((alto * 39 / 100))
+# La entrada animada tarda distinto en cada emulador: se espera a que aparezca Jugar
+adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$app" | tr -d '\r')"
+punto=$(node scripts/tocar-pantalla.mjs 'Jugar')
+sleep 3
+foto 1-portada
+read -r x y <<< "$punto"
+adb shell input tap "$x" "$y"
 sleep 12
 foto 2-despues-de-jugar
 # Lee el texto que el niño ve dentro de la app para confirmar que cargó de verdad
-adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$app" | tr -d '\r')"
 node scripts/leer-pantalla.mjs 'llamas'
 adb logcat -d > emulador/logcat.txt
 adb shell pidof "$app" > /dev/null || { echo 'La app se cerró'; exit 1; }

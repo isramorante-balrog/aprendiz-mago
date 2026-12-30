@@ -3,7 +3,7 @@ import { dejarTerminar } from '../audio/voz';
 import { fx } from '../audio/efectos';
 
 export type Ruta =
-  | { p: 'portada' } | { p: 'perfiles' } | { p: 'nuevo' } | { p: 'mapa' } | { p: 'mundo'; n: number } | { p: 'leccion'; id: string; vuelta: number }
+  | { p: 'portada' } | { p: 'perfiles' } | { p: 'nuevo' } | { p: 'mapa' } | { p: 'mundo'; n: number; /** Lección a la que hay que llegar caminando y entrar. */ sigue?: string } | { p: 'leccion'; id: string; vuelta: number }
   | { p: 'cuento'; n: number } | { p: 'taller' } | { p: 'museo'; pieza?: string } | { p: 'boveda' } | { p: 'padres' };
 
 interface Nav { ruta: Ruta; pila: Ruta[]; iris: number; /** Una pantalla puede impedir el botón Atrás del teléfono. */ guardia: (() => boolean) | null }

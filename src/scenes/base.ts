@@ -1,5 +1,3 @@
-import { dibujarModelo, precargar, type Pose } from './maqueta';
-import { MODELOS } from './modelos';
 import { Particulas } from './particulas';
 
 export const mezcla = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -67,46 +65,12 @@ export abstract class EscenaTema {
     c.fillStyle = g;
     c.fillRect(-20, -20, this.W + 40, this.H + 40);
   }
-  protected suelo(c: CanvasRenderingContext2D, arriba: string, abajo: string, y = this.piso) {
-    const g = c.createLinearGradient(0, y, 0, this.H);
-    g.addColorStop(0, arriba);
-    g.addColorStop(1, abajo);
-    c.fillStyle = g;
-    c.fillRect(-20, y, this.W + 40, this.H - y + 20);
-  }
-  /** Colinas onduladas con desplazamiento (parallax). */
-  protected colinas(c: CanvasRenderingContext2D, color: string, base: number, alto: number, paso: number, dx = 0, pico = false) {
-    c.fillStyle = color;
-    c.beginPath();
-    c.moveTo(-paso * 2, this.H);
-    const o = -(((dx % (paso * 4)) + paso * 4) % (paso * 4));
-    for (let i = -1, x = o - paso; x < this.W + paso * 2; i++, x += paso) {
-      const h = base - alto * (0.45 + 0.55 * azarFijo(((i % 4) + 4) % 4 + alto));
-      if (pico) { c.lineTo(x, base); c.lineTo(x + paso / 2, h); } else c.quadraticCurveTo(x + paso / 2, h * 2 - base, x + paso, base);
-    }
-    c.lineTo(this.W + paso * 2, this.H);
-    c.closePath();
-    c.fill();
-  }
   protected sombra(c: CanvasRenderingContext2D, x: number, y: number, rx: number, a = 0.2) {
     c.fillStyle = `rgba(25,15,55,${a})`;
     c.beginPath();
     c.ellipse(x, y, Math.max(1, rx), Math.max(1, rx * 0.13), 0, 0, 6.3);
     c.fill();
   }
-  /** Modelo centrado en `x` con la base en `y`, de `alto` unidades. */
-  protected modelo(c: CanvasRenderingContext2D, nombre: string, x: number, y: number, alto: number, pose: Pose = {}, o: { giro?: number; sx?: number; sy?: number; voltear?: boolean } = {}) {
-    const m = MODELOS[nombre];
-    const k = alto / m.h;
-    c.save();
-    c.translate(x, y);
-    if (o.giro) c.rotate(o.giro);
-    c.scale(k * (o.sx ?? 1) * (o.voltear ? -1 : 1), k * (o.sy ?? 1));
-    c.translate(-m.w / 2, -m.h);
-    dibujarModelo(c, nombre, this.t, pose);
-    c.restore();
-  }
-  protected cargar(...nombres: string[]) { nombres.forEach((n) => precargar(n, 1.5)); }
   protected circulo(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
     c.fillStyle = color;
     c.beginPath();
@@ -118,15 +82,6 @@ export abstract class EscenaTema {
     c.beginPath();
     c.roundRect(x, y, Math.max(0, w), Math.max(0, h), r);
     c.fill();
-  }
-  protected astros(c: CanvasRenderingContext2D, n: number, dx = 0) {
-    for (let i = 0; i < n; i++) {
-      const x = (((azarFijo(i) * this.W * 1.3 - dx * (0.3 + azarFijo(i + 50))) % (this.W + 20)) + this.W + 20) % (this.W + 20);
-      const y = azarFijo(i + 90) * this.piso;
-      c.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(this.t * (0.6 + azarFijo(i + 7)) + i));
-      this.circulo(c, x, y, 0.7 + azarFijo(i + 30) * 1.5, '#fff');
-    }
-    c.globalAlpha = 1;
   }
   protected fiesta(n = 60) {
     for (let i = 0; i < 4; i++) this.ps.emitir(n / 4, (this.W * (i + 0.5)) / 4, this.H * 0.3, { f: 'confeti', vel: 260, abre: 2.6, g: 260, vida: 2.6, tam: 5 });

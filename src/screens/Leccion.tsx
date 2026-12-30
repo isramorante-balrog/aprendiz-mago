@@ -247,7 +247,7 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
         <div className={`flex flex-wrap items-center justify-center gap-4 pt-1 transition-opacity duration-300 ${botones ? '' : 'pointer-events-none opacity-0'}`} data-premio={botones ? 'listo' : ''}>
           <Boton color="crema" onClick={() => ir({ p: 'mapa' }, true)}>Mapa</Boton>
           {r.oro > 0 && <Boton color="uva" onClick={() => reemplazar({ p: 'cuento', n: l.unidad })}>Leer el cuento</Boton>}
-          {sig && !r.oro && <Boton color="verde" className="a-latir" onClick={() => { useNav.setState({ pila: [{ p: 'mapa' }, { p: 'mundo', n: sig.unidad }] }); reemplazar({ p: 'leccion', id: sig.id, vuelta: Date.now() }); }}><IcPlay className="h-8 w-8" />Siguiente</Boton>}
+          {sig && !r.oro && <Boton color="verde" className="a-latir" onClick={() => { useNav.setState({ pila: [{ p: 'mapa' }] }); reemplazar({ p: 'mundo', n: sig.unidad, sigue: sig.id }); }}><IcPlay className="h-8 w-8" />Siguiente</Boton>}
           {!sig && !r.oro && <Boton color="verde" onClick={() => reemplazar({ p: 'leccion', id: l.id, vuelta: Date.now() })}>Otra vez</Boton>}
         </div>
       </div>

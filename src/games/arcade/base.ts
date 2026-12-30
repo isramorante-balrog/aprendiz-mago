@@ -3,7 +3,7 @@ import { ARTE } from '../../art/indice';
 import { tacto } from '../../core/haptica';
 import { sonido, type Carga, type RetoArcade } from '../../core/retos';
 import { EscenaTema } from '../../scenes/base';
-import { sprite } from '../../scenes/maqueta';
+import { sprite } from '../../scenes/sprite';
 import { estrella } from '../../scenes/particulas';
 import { CUADROS, POSES, esFigura, fotoDe, hojaDe, imagen, modeloDe, pintaCuadro, pintaFoto, type Pose } from '../../ui/figuras';
 

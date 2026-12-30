@@ -16,7 +16,11 @@ import { IcCandado, IcPadres, Moneda } from '../ui/iconos';
 import { ir } from '../ui/nav';
 import { hayNovedad, useNovedad } from '../ui/novedad';
 import { ElegirTema } from './Perfiles';
+import type { Pose } from '../ui/figuras';
 import { useVentana } from '../ui/util';
+
+/** En qué mundo estaba parado cada personaje la última vez que se vio el mapa. */
+const ISLA = new Map<string, number>();
 
 /** Adornos de cada isla: [ilustración, x, y, tamaño] en porcentaje del ancho. */
 const ADORNOS: Record<number, [string, number, number, number][]> = {
@@ -85,8 +89,31 @@ export function Mapa() {
   const yDe = (i: number) => h * 0.44 - lado * 0.5 + (i % 2 ? 1 : -1) * Math.min(h * 0.06, 44);
   const xDe = (i: number) => margen + i * paso;
 
-  useEffect(() => { musica('mapa'); }, []);
-  useEffect(() => { caja.current?.scrollTo({ left: xDe(actual - 1) + lado / 2 - w / 2 }); if (lejos.current && caja.current) lejos.current.style.transform = `translateX(${-caja.current.scrollLeft * 0.35}px)`; }, [actual, w, h]); // eslint-disable-line
+  // El personaje brinca de isla en isla cuando se abre un mundo nuevo
+  const quien = useRef<HTMLButtonElement>(null);
+  const [pose, setPose] = useState<Pose>('quieto');
+  const talla = lado * 0.36;
+  const pararse = (t: number) => {
+    const i = Math.min(6, Math.floor(t)); const f = t - i; const x = xDe(i) + paso * f; const y = yDe(i) + (yDe(i + 1) - yDe(i)) * f;
+    if (quien.current) quien.current.style.transform = `translate(${x + lado * 0.02}px, ${y + lado * 0.27 - Math.sin(f * Math.PI) * lado * 0.55}px)`;
+    return x;
+  };
+  useEffect(() => {
+    musica('mapa');
+    const de = ISLA.get(p.id) ?? actual - 1; const a = actual - 1; ISLA.set(p.id, a); pararse(de);
+    if (de >= a) return void pararse(a);
+    let raf = 0; const reloj = setTimeout(() => {
+      setPose('brinca'); fx.fiu(); const t0 = performance.now();
+      const f = (ya: number) => {
+        const k = Math.min(1, (ya - t0) / 1500); const e = k * k * (3 - 2 * k); const x = pararse(de + (a - de) * e);
+        caja.current?.scrollTo({ left: x + lado / 2 - w / 2 });
+        if (k < 1) raf = requestAnimationFrame(f); else { fx.desbloqueo(); chispearEn(quien.current, 30); setTimeout(() => setPose('quieto'), 1300); }
+      };
+      raf = requestAnimationFrame(f);
+    }, 700);
+    return () => { clearTimeout(reloj); cancelAnimationFrame(raf); };
+  }, [w, h]); // eslint-disable-line
+  useEffect(() => { caja.current?.scrollTo({ left: xDe(ISLA.get(p.id) ?? actual - 1) + lado / 2 - w / 2 }); if (lejos.current && caja.current) lejos.current.style.transform = `translateX(${-caja.current.scrollLeft * 0.35}px)`; }, [actual, w, h]); // eslint-disable-line
   const camino = useMemo(() => {
     let d = '';
     for (let i = 0; i < 8; i++) {
@@ -119,10 +146,11 @@ export function Mapa() {
             return (
               <div key={u.n} className="absolute" style={{ left: xDe(i), top: yDe(i) }}>
                 <Isla u={u} lado={lado} estado={unidadAbierta(p, u.n, exploracion) ? 'abierta' : 'cerrada'} frac={pr.hechas / pr.total} oro={p.unidadesOro.includes(u.n)} actual={u.n === actual} onTocar={(el) => tocar(u, el)} />
-                {u.n === actual && <button type="button" aria-label="Chispa" onClick={() => { fx.boing(); void decir(sig ? `Vamos a ${u.nombre}` : '¡Ya sabes leer! ¡Eres un gran mago!'); }} className="absolute" style={{ left: -lado * 0.06, top: lado * 0.18, width: lado * 0.3, height: lado * 0.35 }}><Compa animo={habla ? 'habla' : 'calma'} className="h-full w-full drop-shadow-lg" /></button>}
+                {u.n === actual && <button type="button" aria-label="Chispa" onClick={() => { fx.boing(); void decir(sig ? `Vamos a ${u.nombre}` : '¡Ya sabes leer! ¡Eres un gran mago!'); }} className="absolute" style={{ left: lado * 0.72, top: lado * 0.1, width: lado * 0.26, height: lado * 0.31 }}><Compa animo={habla ? 'habla' : 'calma'} className="h-full w-full drop-shadow-lg" /></button>}
               </div>
             );
           })}
+          <button ref={quien} type="button" aria-label={p.nombre} onClick={() => { fx.boing(); setPose('brinca'); setTimeout(() => setPose('quieto'), 1400); }} className="absolute left-0 top-0 z-10" style={{ width: talla, height: talla }}><Avatar id={p.avatar} vivo pose={pose} className="h-full w-full" /></button>
         </div>
       </div>
       <div ref={lejos} className="pointer-events-none absolute left-0 top-0 h-full" style={{ width: total }} aria-hidden>

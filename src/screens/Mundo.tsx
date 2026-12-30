@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fx } from '../audio/efectos';
+import { tacto } from '../core/haptica';
 import { musica } from '../audio/musica';
 import { decir } from '../audio/voz';
 import { abierta, cuentoAbierto, useEstado, usePerfil } from '../core/estado';
@@ -8,18 +9,19 @@ import { leccionesDeUnidad, UNIDADES } from '../data/curriculo';
 import { paisaje } from '../scenes/paisaje';
 import { Arte } from '../ui/Arte';
 import { Avatar } from '../ui/Figura';
-import { BotonAtras, chispearEn } from '../ui/basicos';
+import { BotonAtras, chispear, chispearEn } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { Hud, Titulo } from '../ui/Hud';
 import { IcCandado, Moneda } from '../ui/iconos';
-import { atras, ir } from '../ui/nav';
+import { atras, ir, reemplazar, useNav } from '../ui/nav';
+import type { Pose } from '../ui/figuras';
 import { useVentana } from '../ui/util';
 
 /** Dónde se quedó parado cada personaje, por perfil y mundo. */
 const DONDE = new Map<string, number>();
 
 /** Camino de lecciones de un mundo, con su cuento al final. */
-export function Mundo({ n }: { n: number }) {
+export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
   const p = usePerfil()!;
   const exploracion = useEstado((s) => s.ajustes.exploracion);
   const u = UNIDADES[n - 1];
@@ -56,40 +58,58 @@ export function Mundo({ n }: { n: number }) {
   const lugar = useRef(DONDE.get(clave) ?? Math.max(0, meta - 1));
   const quien = useRef<HTMLDivElement>(null);
   const anda = useRef(0);
-  const [andando, setAndando] = useState(false);
+  const [pose, setPose] = useState<Pose>('quieto');
+  /** Al llegar de «Siguiente»: la moneda cae, el camino se enciende y al final se abre el candado. */
+  const [viaje, setViaje] = useState<'' | 'moneda' | 'camino' | 'abre' | 'entra'>(sigue ? 'moneda' : '');
+  const cuerpo = useRef<HTMLDivElement>(null);
   const poner = (t: number, salto = 0, dir = 1) => {
     const [x, y] = punto(t);
-    if (quien.current) quien.current.style.transform = `translate(${x - alt / 2}px, ${y - alt * 1.12 - nodo * 0.36 - salto}px)`;
-    const m = quien.current?.firstElementChild as HTMLElement | null;
-    if (m) m.style.transform = `scaleX(${dir}) rotate(${salto ? Math.sin(t * 13) * 7 : 0}deg)`;
+    if (quien.current) quien.current.style.transform = `translate(${x - alt / 2}px, ${y - alt * 1.12 - nodo * 0.36}px)`;
+    if (cuerpo.current) cuerpo.current.style.transform = `translateY(${-salto}px) scaleX(${dir})`;
     return [x, y];
   };
   const alt = nodo * 0.92;
   const mirar = (x: number, y: number) => caja.current?.scrollTo({ left: x - w / 2, top: y - h * 0.58 });
-  const caminar = (hasta: number, luego?: () => void) => {
+  /** Polvo o chispas junto a los pies, donde sea que esté la cámara. */
+  const pies = (cuantas: number, o: Parameters<typeof chispear>[3]) => { const q = quien.current?.getBoundingClientRect(); if (q) chispear(q.left + q.width / 2, q.bottom + 2, cuantas, o); };
+  const caminar = (hasta: number, luego?: () => void, paseo = false) => {
     cancelAnimationFrame(anda.current);
     const de = lugar.current; const d = hasta - de;
     if (Math.abs(d) < 0.01) return luego?.();
-    const dura = Math.min(1500, 480 + Math.abs(d) * 620); const t0 = performance.now(); let paso = 0;
-    setAndando(true);
+    const lejos = Math.abs(d);
+    const dura = paseo ? 1900 : Math.min(1700, 600 + lejos * 700); const t0 = performance.now(); let paso = 0;
+    // Toma vuelo, corre, y en el puente o a media ruta da un gran salto
+    setPose(paseo || lejos > 1.2 ? 'corre' : 'anda');
     const f = (ya: number) => {
       const k = Math.min(1, (ya - t0) / dura); const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      const t = de + d * e; const saltos = Math.max(2, Math.round(Math.min(4, Math.abs(d) * 3)));
+      const t = de + d * e; const brinco = paseo && k > 0.36 && k < 0.66 ? (k - 0.36) / 0.3 : 0;
       lugar.current = t;
-      const [x, y] = poner(t, Math.abs(Math.sin(k * saltos * Math.PI)) * nodo * 0.3, punto(t + 0.02 * Math.sign(d))[0] < punto(t)[0] ? -1 : 1);
+      const [x, y] = poner(t, Math.sin(brinco * Math.PI) * nodo * 0.75, punto(t + 0.02 * Math.sign(d))[0] < punto(t)[0] ? -1 : 1);
       mirar(x, y);
-      if (Math.floor(k * saltos) > paso) { paso++; fx.toque(); }
+      const n1 = Math.floor(k * dura / 190); if (n1 > paso) { paso = n1; if (!brinco) { fx.toque(); pies(3, { f: 'humo', vel: 50, tam: 7, vida: 0.4, g: -20, c: ['#fff6e0', '#e8d0a0'] }); } else if (brinco < 0.5) fx.fiu(); }
       if (k < 1) anda.current = requestAnimationFrame(f);
-      else { lugar.current = hasta; DONDE.set(clave, hasta); poner(hasta); setAndando(false); luego?.(); }
+      else { lugar.current = hasta; DONDE.set(clave, hasta); poner(hasta); setPose('quieto'); luego?.(); }
     };
     anda.current = requestAnimationFrame(f);
   };
+  const meter = useRef(false);
+  const entraYa = () => { if (!sigue || meter.current) return; meter.current = true; cancelAnimationFrame(anda.current); DONDE.set(clave, meta); useNav.setState({ pila: [{ p: 'mapa' }, { p: 'mundo', n }] }); reemplazar({ p: 'leccion', id: sigue, vuelta: Date.now() }); };
   useEffect(() => {
     musica('mapa');
+    if (sigue) lugar.current = Math.max(0, meta - 1);
     const [x, y] = poner(lugar.current);
     mirar(x, y);
-    const t = setTimeout(() => caminar(meta), 750);
-    return () => { clearTimeout(t); cancelAnimationFrame(anda.current); };
+    const relojes: ReturnType<typeof setTimeout>[] = []; const luego = (ms: number, f: () => void) => { relojes.push(setTimeout(f, ms)); };
+    if (!sigue) luego(750, () => caminar(meta));
+    else {
+      luego(420, () => { fx.plata(); tacto.medio(); pies(16, { f: 'estrella', vel: 260, tam: 9, g: 320, vida: 0.9, c: ['#e8eefc', '#ffffff', '#ffd84a'] }); setPose('brinca'); });
+      luego(1150, () => { setViaje('camino'); fx.campanitas(); });
+      luego(1650, () => caminar(meta, () => {
+        setViaje('abre'); setPose('brinca'); fx.desbloqueo(); tacto.exito(); pies(26, { f: 'estrella', vel: 340, tam: 10, g: 300, vida: 1, c: ['#ffd84a', '#ff8fb0', '#8ff0ff', '#ffffff'] });
+        luego(1050, () => { setViaje('entra'); fx.fiu(); }); luego(1400, entraYa);
+      }, true));
+    }
+    return () => { relojes.forEach(clearTimeout); cancelAnimationFrame(anda.current); };
   }, [w, h, n]); // eslint-disable-line
   /** Va caminando a la lección tocada y entra. */
   const entrar = (i: number, ruta: Parameters<typeof ir>[0]) => {
@@ -100,14 +120,20 @@ export function Mundo({ n }: { n: number }) {
   const listoCuento = cuentoAbierto(p, n, exploracion);
   const cerrado = () => { fx.suave(); void decir('Primero termina la lección que brilla'); };
   return (
-    <main className="absolute inset-0 overflow-hidden" style={{ background: u.colores.cielo }}>
-      <div ref={caja} className="sin-barra absolute inset-0 overflow-auto">
+    <main className="absolute inset-0 overflow-hidden" style={{ background: u.colores.cielo }} onPointerDownCapture={(e) => { if (!sigue || (e.target as HTMLElement).closest('[data-barra]')) return; e.stopPropagation(); entraYa(); }}>
+      <div ref={caja} className="sin-barra absolute inset-0 overflow-auto" style={{ transformOrigin: '50% 52%', transition: `transform ${viaje === 'entra' ? 0.5 : 0.9}s cubic-bezier(.5,0,.3,1)`, transform: viaje === 'entra' ? 'scale(3.2)' : viaje ? 'scale(1.18)' : undefined }}>
         <div className="relative" style={{ width: ancho, height: alto }}>
           <svg width={ancho} height={alto} className="absolute inset-0" aria-hidden dangerouslySetInnerHTML={{ __html: dibujo }} />
+          {meta > 0 && (viaje === 'camino' || viaje === 'abre' || viaje === 'entra') && (
+            <svg width={ancho} height={alto} className="absolute inset-0" aria-hidden>
+              {['#ffd84a', '#ffffff'].map((c, i) => <path key={c} className="encendido" d={'M' + Array.from({ length: 21 }, (_, k) => punto(meta - 1 + k / 20).map((q) => q.toFixed(1)).join(' ')).join('L')} pathLength={1} fill="none" stroke={c} strokeWidth={i ? 7 : 22} strokeLinecap="round" opacity={i ? 0.95 : 0.75} />)}
+            </svg>
+          )}
           {ls.map((l, i) => {
             const [x, y] = pos(i);
             const hecha = !!p.lecciones[l.id];
-            const abre = abierta(p, l.id, exploracion);
+            const sellada = !!sigue && i === meta && viaje !== 'abre' && viaje !== 'entra';
+            const abre = abierta(p, l.id, exploracion) && !sellada;
             const es = i === actual && abre;
             return (
               <div key={l.id} className="absolute" style={{ left: x - nodo / 2, top: y - nodo / 2, width: nodo, height: nodo }}>
@@ -117,7 +143,8 @@ export function Mundo({ n }: { n: number }) {
                     <Arte id={l.icono} vivo={abre} className={`h-full w-full ${abre ? '' : 'opacity-40 grayscale'}`} />
                   </span>
                   {!abre && <IcCandado className="absolute bottom-0 right-0 h-10 w-10 rounded-full bg-tinta p-2 text-white" />}
-                  {hecha && <Moneda tipo="plata" className="absolute -bottom-1 -right-1 h-11 w-11" />}
+                  {hecha && <Moneda tipo="plata" className={`absolute -bottom-1 -right-1 h-11 w-11 ${sigue && i === meta - 1 ? 'a-moneda' : ''}`} />}
+                  {sigue && i === meta && viaje === 'abre' && <span className="anillo" aria-hidden />}
                 </button>
               </div>
             );
@@ -136,12 +163,13 @@ export function Mundo({ n }: { n: number }) {
             );
           })()}
           <div ref={quien} className="pointer-events-none absolute left-0 top-0 z-10" style={{ width: alt, height: alt * 1.12 }}>
-            <div className="h-full w-full" style={{ transformOrigin: '50% 90%' }}><Avatar id={p.avatar} vivo className={`h-full w-full drop-shadow-[0_6px_4px_rgba(20,10,50,.35)] ${andando ? '' : 'a-respirar'}`} /></div>
-            <div className="a-flotar absolute h-[52%]" style={{ left: '-46%', top: '-14%' }}><Compa animo={andando ? 'celebra' : 'calma'} className="h-full w-auto" /></div>
+            <div className="absolute bottom-[2%] left-[18%] h-[12%] w-[64%] rounded-[50%] bg-[#1d1650]/30" aria-hidden />
+            <div ref={cuerpo} className="h-full w-full" style={{ transformOrigin: '50% 90%' }}><Avatar id={p.avatar} vivo pose={pose} className="h-full w-full" /></div>
+            <div className="a-flotar absolute h-[52%]" style={{ left: '-46%', top: '-14%' }}><Compa animo={pose === 'quieto' ? 'calma' : 'celebra'} className="h-full w-auto" /></div>
           </div>
         </div>
       </div>
-      <div className="pointer-events-none relative [&_button]:pointer-events-auto">
+      <div data-barra className="pointer-events-none relative [&_button]:pointer-events-auto">
         <Hud izquierda={<BotonAtras onClick={() => { if (!atras()) ir({ p: 'mapa' }, true); }} />} titulo={<Titulo className="hidden sm:block">{u.nombre}</Titulo>} />
       </div>
     </main>

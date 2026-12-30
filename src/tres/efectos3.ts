@@ -165,7 +165,7 @@ void main(){ vec4 c=vec4(0.0); vec2 p=vUv-uCentro; p.x*=uAsp; float r=length(p);
  if(uLineas>0.0){ float a=atan(p.y,p.x)*22.0; float n=h(vec2(floor(a),q)); float g=abs(fract(a)-0.5)*2.0; float b=mix(0.95,0.34,uLineas)+n*0.3; if(n>0.42&&r>b&&g<smoothstep(b,b+0.7,r)*1.4) c=vec4(uLC,0.92); }
  if(uPlanas>0.0){ float y=vUv.y*46.0; float n=h(vec2(floor(y),3.0)); float s=fract(vUv.x*(0.5+n)+n*7.0+uT*(2.4+n*3.0)); float g=abs(fract(y)-0.5)*2.0; if(n>0.5&&s<0.55*uPlanas&&g<0.55*(1.0-s/0.6)) c=vec4(uLC,0.85); }
  float v=smoothstep(0.55,1.05,length((vUv-0.5)*vec2(1.15,1.1)))*0.34; c=mix(c,vec4(0.05,0.02,0.14,1.0),v*(1.0-c.a));
- c=mix(c,vec4(uDC,1.0),uDestello);
+ if(uDestello>0.0){ float q2=uDestello+c.a*(1.0-uDestello); c=vec4((uDC*uDestello+c.rgb*c.a*(1.0-uDestello))/q2,q2); }
  float f=uFranja*0.1; if(vUv.y<f||vUv.y>1.0-f) c=vec4(0.03,0.02,0.08,1.0);
  if(uIris<1.9&&r>uIris) c=vec4(0.07,0.04,0.16,1.0);
  gl_FragColor=c; }` })); Object.assign(this.material.uniforms, this.u); this.frustumCulled = false; this.renderOrder = 99;
