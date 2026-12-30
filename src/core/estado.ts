@@ -20,7 +20,7 @@ export const PREMIOS_SUGERIDOS: Omit<Premio, 'id'>[] = [
 export const inicial = (): EstadoGuardado => ({
   version: 1, perfiles: [], activo: null, canjes: [], pin: null,
   premios: PREMIOS_SUGERIDOS.map((p, i) => ({ ...p, id: `sugerido-${i}` })),
-  ajustes: { voz: 1, efectos: 0.8, musica: 0.35, vibrar: true, nocturno: false, exploracion: false, fonemas: 'propio' },
+  ajustes: { voz: 1, efectos: 0.8, musica: 0.35, vibrar: true, nocturno: false, exploracion: false },
 });
 
 const nuevoPerfil = (d: Pick<Perfil, 'nombre' | 'avatar' | 'tema'>): Perfil => ({

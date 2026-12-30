@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { callar } from '../audio/voz';
+import { dejarTerminar } from '../audio/voz';
 import { fx } from '../audio/efectos';
 
 export type Ruta =
@@ -14,7 +14,8 @@ const MITAD = 330;
 function cambiar(f: () => Partial<Nav>) {
   if (ocupado) return;
   ocupado = true;
-  callar();
+  // Lo que se está diciendo termina de decirse: nunca se corta de tajo
+  dejarTerminar();
   fx.fiu();
   useNav.setState((s) => ({ iris: s.iris + 1 }));
   setTimeout(() => useNav.setState({ ...f(), guardia: null }), MITAD);

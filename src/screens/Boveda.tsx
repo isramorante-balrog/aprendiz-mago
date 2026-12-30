@@ -23,9 +23,9 @@ export function Boveda() {
   useEffect(() => { musica('museo'); void decir(p.oro ? `Tienes ${p.oro} ${p.oro === 1 ? 'moneda' : 'monedas'} de oro` : 'Ganas una moneda de oro al terminar cada mundo'); }, []); // eslint-disable-line
   const tocar = (x: Premio) => {
     const falta = x.costo - p.oro;
-    if (falta > 0) { fx.suave(); return void decir(`${x.titulo}. ${falta === 1 ? 'Te falta una moneda de oro' : `Te faltan ${falta} monedas de oro`}`); }
+    if (falta > 0) { fx.suave(); return void decir([{ voz: `${x.titulo}.` }, { voz: falta === 1 ? 'Te falta una moneda de oro' : `Te faltan ${falta} monedas de oro` }]); }
     fx.desbloqueo();
-    void decir(`${x.titulo}. ¡Ya te alcanza! Llama a tus papás`);
+    void decir([{ voz: `${x.titulo}.` }, { voz: '¡Ya te alcanza! Llama a tus papás' }]);
     setPide(x);
   };
   const entregar = () => {
@@ -37,7 +37,7 @@ export function Boveda() {
     fx.oro();
     tacto.exito();
     setTimeout(() => { fx.fanfarria(); for (let i = 0; i < 6; i++) chispear((innerWidth * (i + 0.5)) / 6, innerHeight * 0.3, 16, { f: 'confeti', vel: 380, tam: 7, g: 300, vida: 2.2 }); }, 500);
-    void decir(`¡Felicidades! Ganaste: ${x.titulo}`);
+    void decir([{ voz: '¡Felicidades! Ganaste:' }, { voz: x.titulo }]);
   };
   return (
     <main className="absolute inset-0 flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_50%_10%,#a8702a,#5a3218_55%,#2f1a16)]">

@@ -66,7 +66,7 @@ export function Museo() {
           {todas.map((z) => {
             const mia = p.coleccion.includes(z.id);
             return (
-              <button key={z.id} type="button" aria-label={mia ? z.nombre : `${z.nombre}, falta conseguirla`} onClick={() => { if (mia) { fx.pop(); setSel(z.id); void decir(`${z.nombre}. ${z.dato}`); if (armable) escena?.tocar(); } else { fx.suave(); void decir(`${z.nombre}. Cuesta ${z.costo} monedas de plata`); } }}
+              <button key={z.id} type="button" aria-label={mia ? z.nombre : `${z.nombre}, falta conseguirla`} onClick={() => { if (mia) { fx.pop(); setSel(z.id); void decir(`${z.nombre}. ${z.dato}`); if (armable) escena?.tocar(); } else { fx.suave(); void decir([{ voz: z.nombre }, { voz: `Cuesta ${z.costo} monedas de plata` }]); } }}
                 className="carta relative h-[84px] w-[92px] shrink-0 p-2 transition-transform active:scale-90" style={{ background: mia ? undefined : '#8a8fb5', outline: actual?.id === z.id ? '5px solid #ffd84a' : undefined }}>
                 <VistaPieza pieza={z} className={`h-full w-full ${mia ? '' : 'opacity-35 brightness-0'}`} />
                 {!mia && <span className="absolute -bottom-1 -right-1 flex h-8 items-center rounded-full bg-tinta pr-2 text-sm font-bold text-white"><Moneda tipo="plata" className="h-8 w-8" />{z.costo}</span>}

@@ -26,7 +26,6 @@ export interface Canje { id: string; titulo: string; costo: number; icono: strin
 export interface Ajustes {
   voz: number; efectos: number; musica: number; vibrar: boolean; nocturno: boolean; exploracion: boolean;
   /** Cómo suenan las letras sueltas: sintetizador propio o voz del teléfono. */
-  fonemas: 'propio' | 'voz';
 }
 export interface EstadoGuardado {
   version: 1;

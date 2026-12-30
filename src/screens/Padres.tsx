@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { volumenes } from '../audio/motor';
 import { fx } from '../audio/efectos';
 import { musica } from '../audio/musica';
-import { decir, estadoVoz, instalarVoz } from '../audio/voz';
+import { decir } from '../audio/voz';
 import { abrirDescarga, REPO, versionInstalada } from '../core/actualizacion';
 import { guardarFoto, guardarYa, limpiarFoto, progresoUnidad, siguienteLeccion, useEstado, usePerfil } from '../core/estado';
 import { reducirFoto } from '../core/foto';
@@ -27,7 +27,7 @@ const Tarjeta = ({ titulo, children, extra }: { titulo?: string; children: React
     {children}
   </section>
 );
-const Fila = ({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) => (
+const Fila = ({ titulo, nota, children }: { titulo: string; nota?: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-tinta/10 py-3 first:border-0 first:pt-0 last:pb-0">
     <div className="min-w-[200px] flex-1"><div className="text-lg font-semibold">{titulo}</div>{nota && <div className="text-base text-tinta/70">{nota}</div>}</div>
     {children}
@@ -232,11 +232,8 @@ function PanelAjustes() {
   const aj = useEstado((s) => s.ajustes);
   const ajustar = useEstado((s) => s.ajustar);
   const cambiar = useEstado((s) => s.cambiarPerfil);
-  const [voz, setVoz] = useState<{ motor: string; idioma: string } | null>(null);
   const [pin, setPin] = useState(false);
   const [listo, setListo] = useState(false);
-  useEffect(() => { void estadoVoz().then(setVoz); }, []);
-  const LUGAR: Record<string, string> = { mx: 'México', us: 'Latinoamérica', '419': 'Latinoamérica', es: 'España' };
   return (
     <>
       <Tarjeta titulo={`Lectura de ${p.nombre}`}>
@@ -249,13 +246,8 @@ function PanelAjustes() {
         <Volumen k="efectos" titulo="Efectos" prueba={() => fx.acierto(2)} />
         <Volumen k="musica" titulo="Música" prueba={() => undefined} />
         <Fila titulo="Vibración"><Interruptor etiqueta="Vibración" v={aj.vibrar} onCambio={(vibrar) => ajustar({ vibrar })} /></Fila>
-        <Fila titulo="Sonido de las letras sueltas" nota="El de la app dice el sonido puro, como «mmm». Si no te convence, usa la voz del teléfono."><span className="flex flex-wrap items-center gap-2"><Opciones etiqueta="Sonido de las letras" valor={aj.fonemas} ops={[['propio', 'De la app'], ['voz', 'Del teléfono']]} onCambio={(fonemas) => ajustar({ fonemas })} /><button type="button" className="min-h-14 px-3 text-base font-semibold text-uva underline" onClick={() => void decir([{ fon: 'm' }, { pausa: 250 }, { fon: 's' }, { pausa: 250 }, { fon: 'rr' }])}>Probar</button></span></Fila>
-        <Fila titulo="Voz en español" nota={!voz ? 'Buscando…' : voz.motor === 'ninguno' ? 'Este dispositivo no tiene una voz en español instalada. La app funciona, pero no puede leer en voz alta.' : `Lista: español de ${LUGAR[voz.idioma.split(/[-_]/)[1]?.toLowerCase()] ?? voz.idioma}.`}>
-          <span className="flex flex-wrap gap-2">
-            <button type="button" className="min-h-14 rounded-2xl bg-[#ece6fa] px-4 text-base font-semibold" onClick={() => void instalarVoz().catch(() => undefined)}>Instalar voces</button>
-            <button type="button" className="min-h-14 rounded-2xl bg-[#ece6fa] px-4 text-base font-semibold" onClick={() => { setVoz(null); void estadoVoz(true).then((v) => { setVoz(v); void decir('¡Hola! Ya puedo hablar'); }); }}>Volver a buscar</button>
-          </span>
-        </Fila>
+        <Fila titulo="Sonido de las letras" nota="La voz dice el sonido de cada letra, alargado: «mmm» y no «eme». Así es más fácil juntar sílabas. Úsalo igual en casa."><button type="button" className="min-h-14 rounded-2xl bg-[#ece6fa] px-4 text-base font-semibold" onClick={() => void decir([{ fon: 'm' }, { pausa: 250 }, { fon: 's' }, { pausa: 250 }, { fon: 'e' }])}>Probar</button></Fila>
+        <Fila titulo="Voz grabada" nota="Todas las frases vienen dentro de la app y suenan sin internet. La voz de tu teléfono solo lee los premios que tú escribes." />
       </Tarjeta>
       <Tarjeta titulo="Pantalla y seguridad">
         <Fila titulo="Modo nocturno suave" nota="Tonos cálidos y menos brillo para antes de dormir."><Interruptor etiqueta="Modo nocturno" v={aj.nocturno} onCambio={(nocturno) => ajustar({ nocturno })} /></Fila>

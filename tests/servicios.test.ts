@@ -1,7 +1,9 @@
+import { readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buscarActualizacion, esMasNueva, interpretar } from '../src/core/actualizacion';
-import { elegirIdioma } from '../src/audio/voz';
-import { FS, generarFonema } from '../src/audio/fonemas';
+import { clave, elegirIdioma, tieneVoz } from '../src/audio/voz';
+import VOCES from '../src/data/voces.json';
+import { crearRetos } from '../src/core/retos';
 import { LECCIONES } from '../src/data/curriculo';
 
 describe('actualizaciones', () => {
@@ -30,17 +32,22 @@ describe('voz', () => {
     expect(elegirIdioma(['es-AR', 'en'])).toBe('es-AR');
     expect(elegirIdioma(['en-US'])).toBeNull();
   });
-  it('sintetiza cada fonema del currículo sin silencios ni saturación', () => {
+  it('trae grabado el sonido de cada letra del currículo', () => {
     const claves = new Set(LECCIONES.flatMap((l) => l.foco.map((f) => f.fonema)).filter(Boolean));
-    claves.forEach((k) => {
-      const b = generarFonema(k);
-      const pico = b.reduce((a, x) => Math.max(a, Math.abs(x)), 0);
-      const rms = Math.sqrt(b.reduce((a, x) => a + x * x, 0) / b.length);
-      expect(b.length / FS, k).toBeGreaterThan(0.15);
-      expect(pico, k).toBeGreaterThan(0.5);
-      expect(pico, k).toBeLessThanOrEqual(1);
-      expect(rms, k).toBeGreaterThan(0.03);
-      expect(b.every(Number.isFinite), k).toBe(true);
-    });
+    claves.forEach((k) => expect(Object.keys(VOCES.sonidos), k).toContain(k));
   });
+  it('trae grabado todo lo que se dice en las lecciones', () => {
+    const faltan = new Set<string>();
+    for (const l of LECCIONES) for (let k = 0; k < 6; k++) for (const r of crearRetos(l, {}, 900 + k)) {
+      for (const d of [...r.consigna, ...r.repite]) if ('voz' in d && !tieneVoz(d.voz)) faltan.add(d.voz);
+    }
+    expect([...faltan]).toEqual([]);
+  });
+  it('cada clip existe y ninguno sobra', () => {
+    const usados = new Set([...Object.values(VOCES.frases), ...Object.values(VOCES.sonidos)].map((x) => `${x}.ogg`));
+    const hay = new Set(readdirSync('public/voz').filter((x) => x.endsWith('.ogg')));
+    expect([...usados].filter((x) => !hay.has(x))).toEqual([]);
+    expect([...hay].filter((x) => !usados.has(x))).toEqual([]);
+  });
+  it('reconoce la misma frase con otra puntuación', () => expect(clave(' Ahora  busca: ')).toBe(clave('ahora busca')));
 });

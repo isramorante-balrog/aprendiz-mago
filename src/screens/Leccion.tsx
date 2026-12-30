@@ -64,10 +64,10 @@ export function Leccion({ id }: { id: string }) {
   useEffect(() => { musica(fase === 'final' ? null : 'leccion'); }, [fase]);
   useEffect(() => { useNav.setState({ guardia: () => fase !== 'premio' }); }, [fase]);
   useEffect(() => {
-    if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); } });
+    if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); }, __final: () => { setFase('final'); setCelebra(true); escena.terminar(); } });
     if (fase !== 'juego') return;
     saltando.current = false;
-    const t = setTimeout(() => void decir(consignaDe(retos[n], autoLee)), 380);
+    const t = setTimeout(() => void decir(consignaDe(retos[n], autoLee), true), 380);
     return () => clearTimeout(t);
   }, [fase, n, retos, autoLee]);
 
@@ -149,7 +149,7 @@ function Presenta({ l, tema, onListo }: { l: TLeccion; tema: InfoTema; onListo: 
       return decir([{ voz: t }, { pausa: 200 }, { voz: '¡A jugar!' }]);
     }
     if (f.grafema === 'h') return decir([{ voz: 'La hache es calladita. No suena.' }, { pausa: 200 }, { voz: `Está en ${f.ancla}` }]);
-    return decir([{ voz: '¡Escucha este sonido!' }, { pausa: 150 }, { fon: f.fonema || f.grafema }, { pausa: 350 }, { fon: f.fonema || f.grafema }, { pausa: 250 }, { voz: `como en ${f.ancla}` }]);
+    return decir([{ voz: '¡Escucha este sonido!' }, { pausa: 150 }, { fon: f.fonema || f.grafema }, { pausa: 300 }, { fon: f.fonema || f.grafema }, { pausa: 200 }, { voz: `como en ${f.ancla}` }]);
   }, [f, l]);
   useEffect(() => { const t = setTimeout(() => void presentar(), 500); return () => clearTimeout(t); }, [presentar]);
   const seguir = () => { if (k + 1 < l.foco.length) setK(k + 1); else onListo(); };
