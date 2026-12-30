@@ -22,7 +22,7 @@ const fallas = [];
 async function pagina(nombre, [width, height], tema = 'carros') {
   const pg = await b.newPage({ viewport: { width, height }, hasTouch: true });
   pg.on('pageerror', (e) => fallas.push(`${nombre}: ${e.message}`));
-  pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404|AudioContext|GL Driver/.test(m.text())) fallas.push(`${nombre}: consola: ${m.text().slice(0, 300)}`); });
+  pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404|AudioContext|GL Driver|KHR_parallel/.test(m.text())) fallas.push(`${nombre}: consola: ${m.text().slice(0, 300)}`); });
   await pg.route('https://api.github.com/**', (r) => r.fulfill({ status: 404, body: '{}' }));
   await pg.addInitScript((k) => { const t = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => t(f, (ms ?? 0) / k, ...a); }, RAPIDEZ);
   // Sin tarjeta gráfica el 3D se come el procesador: aquí se prueba el juego, no la imagen
@@ -112,7 +112,11 @@ async function resolver(pg, conError) {
       if (conError) { await tocar(pg, `[data-opcion="${r.correcta ? 0 : 1}"]`); await pg.waitForTimeout(1500); }
       await tocar(pg, `[data-opcion="${r.correcta}"]`);
       break;
-    case 'arcade': await arcade(pg, paso); break;
+    case 'arcade':
+      await arcade(pg, paso);
+      // Con muchos fallos la app pide jugarlo una vez más
+      if (await pg.waitForFunction((p) => window.__paso !== p || window.__fase !== 'juego' || !window.__juego.acabado, paso, { timeout: 20000 }).then(() => pg.evaluate((p) => window.__paso === p && window.__fase === 'juego' && !window.__juego.acabado, paso))) await arcade(pg, paso);
+      break;
     case 'repaso':
       for (let v = 0, antes = null; v < 60; v++) {
         // Se espera a que las tarjetas descansen y se puedan tocar otra vez

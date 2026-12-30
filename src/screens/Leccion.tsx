@@ -101,8 +101,9 @@ export function Leccion({ id }: { id: string }) {
   const acierto = useCallback((alPrimero: boolean, fallos = 0) => {
     if (saltando.current) return;
     const r = retos[n];
-    // Pasado a puro toque: se juega una vez más, ya con el oído atento
-    if (fallos >= 5 && otra !== n) { useEstado.getState().anotar(r.claves, false); setOtra(n); fx.desbloqueo(); void decir([{ voz: '¡Casi lo dominas! Una vez más, escuchando con calma' }, { pausa: 250 }, ...consignaDe(r, autoLee)]); return; }
+    // Pasado a puro toque: se juega una vez más, ya con el oído atento.
+    // Al cortar es fácil rozar una fruta de más, así que ahí se perdona un poco
+    if (fallos >= (r.modo === 'arcade' && r.juego === 'corta' ? 8 : 5) && otra !== n) { useEstado.getState().anotar(r.claves, false); setOtra(n); fx.desbloqueo(); void decir([{ voz: '¡Casi lo dominas! Una vez más, escuchando con calma' }, { pausa: 250 }, ...consignaDe(r, autoLee)]); return; }
     saltando.current = true;
     useEstado.getState().anotar(r.claves, alPrimero);
     fx.acierto(n);
