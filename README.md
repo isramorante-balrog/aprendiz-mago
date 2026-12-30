@@ -61,7 +61,7 @@ Las lecciones mezclan seis mecánicas de lectura y escritura (trazar, construir 
 | Pastel | Suelta las capas para que caigan parejas |
 | Pesca | Lanza el anzuelo a los peces que nadan con letras |
 
-Cada ronda pide diez aciertos y solo usa la letra de la lección. Al elegir un dibujo aparece su palabra escrita, para que el niño vea cómo se escribe lo que oye.
+Cada ronda pide diez aciertos (cinco en la olla; de tres a cinco cuando se forman palabras) y solo usa la letra de la lección. Al elegir un dibujo aparece su palabra escrita, para que el niño vea cómo se escribe lo que oye.
 
 ## Lo que motiva
 
