@@ -165,17 +165,10 @@
 .act-crece { animation: a-crece 1.6s ease-in-out infinite; }
 
 /* ── Compañero ── */
-.chispa .cuerpo { transform-box: fill-box; transform-origin: 50% 100%; animation: respira 2.8s ease-in-out infinite; }
-@keyframes respira { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
-.chispa .ojo { transform-box: fill-box; transform-origin: center; animation: parpadeo 3.7s infinite; }
-.chispa .varita { transform-origin: 97px 92px; animation: varita 2.6s ease-in-out infinite; }
-@keyframes varita { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
-.chispa .estrella { transform-box: fill-box; transform-origin: center; animation: latir 1s ease-in-out infinite; }
-.chispa.habla .boca { transform-box: fill-box; transform-origin: 50% 0%; animation: hablar .22s ease-in-out infinite alternate; }
-@keyframes hablar { from { transform: scaleY(.35); } to { transform: scaleY(1.15); } }
-.chispa.celebra .cuerpo { animation: a-salta .62s cubic-bezier(.45, .05, .55, .95) infinite; }
-.chispa.celebra .varita { animation: varita .3s linear infinite; }
-.chispa.piensa .cuerpo { animation: a-saluda 2.4s ease-in-out infinite; }
+/* Hojas de cuadros de los personajes animados */
+.cuadros { position: relative; }
+.cuadros > div { position: absolute; left: 50%; aspect-ratio: 1; background-repeat: no-repeat; animation: cuadros 1s steps(10) infinite; will-change: background-position; }
+@keyframes cuadros { from { background-position-x: 0; } to { background-position-x: 111.1112%; } }
 
 @media (prefers-reduced-motion: reduce) {
   .a-flotar, .a-burbuja, .a-latir { animation-duration: 8s; }

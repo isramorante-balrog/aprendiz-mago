@@ -8,6 +8,7 @@ import type { Unidad } from '../data/tipos';
 import { temaPorId } from '../scenes/temas';
 import { Acceso } from '../ui/Acceso';
 import { Arte } from '../ui/Arte';
+import { Avatar } from '../ui/Figura';
 import { Boton, Modal, chispearEn } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { Hud } from '../ui/Hud';
@@ -128,7 +129,7 @@ export function Mapa() {
         <svg width={total} height={h} className="opacity-80">{Array.from({ length: Math.ceil(total / 420) }, (_, i) => <g key={i} transform={`translate(${i * 420 + 120} ${h * (0.13 + (i % 3) * 0.05)}) scale(${0.8 + (i % 2) * 0.4})`} fill="#fff" opacity=".6"><ellipse rx="46" ry="13" /><circle cx="-14" cy="-9" r="14" /><circle cx="12" cy="-12" r="18" /></g>)}</svg>
       </div>
       <Hud className="absolute inset-x-0 top-0" izquierda={
-        <button type="button" aria-label={`${p.nombre}. Cambiar de jugador`} onClick={() => { fx.boton(); ir({ p: 'perfiles' }); }} className="carta h-[68px] w-[68px] !rounded-full p-1.5 transition-transform active:scale-90"><Arte id={p.avatar} className="h-full w-full" /></button>
+        <button type="button" aria-label={`${p.nombre}. Cambiar de jugador`} onClick={() => { fx.boton(); ir({ p: 'perfiles' }); }} className="carta h-[68px] w-[68px] !rounded-full p-1.5 transition-transform active:scale-90"><Avatar id={p.avatar} className="h-full w-full" /></button>
       } titulo={cuantos > 1 ? <span className="titulo-sombra hidden truncate text-xl sm:block">{p.nombre}</span> : undefined} />
       <nav className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-center gap-[clamp(6px,2.4vw,26px)] px-3" style={{ paddingBottom: 'max(10px, var(--s-abajo))' }}>
         <BotonDock arte={temaPorId(p.tema).icono} nombre="Aventura" color={temaPorId(p.tema).color} onClick={() => setTema(true)} />

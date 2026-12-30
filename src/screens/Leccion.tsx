@@ -15,7 +15,7 @@ import { Teatro } from '../games/Teatro';
 import { Trazo } from '../games/Trazo';
 import { useDespues } from '../games/comun';
 import { temaPorId, type InfoTema } from '../scenes/temas';
-import { modeloDe } from '../tres/avatares';
+import { modeloDe } from '../ui/figuras';
 import { Lienzo3D } from '../tres/Lienzo3D';
 import { hay3D } from '../tres/nucleo';
 import { crearAventura } from '../tres/temas3';

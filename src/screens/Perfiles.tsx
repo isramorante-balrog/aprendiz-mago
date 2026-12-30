@@ -5,6 +5,7 @@ import { useEstado } from '../core/estado';
 import type { TemaId } from '../core/tipos-estado';
 import { TEMAS } from '../scenes/temas';
 import { Arte } from '../ui/Arte';
+import { Avatar } from '../ui/Figura';
 import { Boton, BotonAtras } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { IcMas, IcPlay } from '../ui/iconos';
@@ -33,7 +34,7 @@ export function Perfiles() {
       <div className="sin-barra relative flex flex-1 flex-wrap content-center items-center justify-center gap-5 overflow-y-auto py-4">
         {perfiles.map((p, i) => (
           <button key={p.id} type="button" className="a-brotar flex w-36 flex-col items-center gap-2 transition-transform active:scale-90" style={{ animationDelay: `${i * 90}ms` }} onClick={() => { fx.pop(); elegir(p.id); void decir('¡Vamos a jugar!'); setTimeout(() => ir({ p: 'mapa' }, true), 600); }}>
-            <span className="carta h-32 w-32 p-3"><Arte id={p.avatar} vivo className="h-full w-full" /></span>
+            <span className="carta h-32 w-32 p-3"><Avatar id={p.avatar} vivo className="h-full w-full" /></span>
             <span className="titulo-sombra max-w-full truncate text-xl">{p.nombre}</span>
           </button>
         ))}
@@ -91,7 +92,7 @@ export function NuevoPerfil() {
             {paso === 0 && <div className="flex flex-col items-center gap-3"><Compa animo={habla ? 'habla' : 'calma'} className="a-flotar h-[min(30vmin,240px)] w-auto" /><input autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={16} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" aria-label="Nombre del niño o la niña" className="carta mx-auto block w-[min(88vw,520px)] px-6 py-5 text-center text-4xl font-semibold outline-none placeholder:text-tinta/30" /></div>}
             {paso === 1 && (
               <div className="mx-auto grid gap-3 px-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(76px, 10.5vw, 118px), 1fr))', maxWidth: 1010 }}>
-                {AVATARES.map((a) => <button key={a} type="button" aria-label={a} aria-pressed={avatar === a} onClick={() => { fx.pop(); void decir(a); setAvatar(a); }} className="carta aspect-square p-2 transition-transform active:scale-90" style={avatar === a ? { outline: '7px solid #ffd84a', transform: 'scale(1.06)' } : undefined}><Arte id={a} vivo={avatar === a} className="h-full w-full" /></button>)}
+                {AVATARES.map((a) => <button key={a} type="button" aria-label={a} aria-pressed={avatar === a} onClick={() => { fx.pop(); void decir(a); setAvatar(a); }} className="carta aspect-square p-2 transition-transform active:scale-90" style={avatar === a ? { outline: '7px solid #ffd84a', transform: 'scale(1.06)' } : undefined}><Avatar id={a} vivo={avatar === a} className="h-full w-full" /></button>)}
               </div>
             )}
             {paso === 2 && <ElegirTema valor={tema} onElegir={setTema} />}

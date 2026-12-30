@@ -11,6 +11,7 @@ import type { Ajustes, Lectura, Premio } from '../core/tipos-estado';
 import { LECCIONES, UNIDADES } from '../data/curriculo';
 import { Acceso, Confirmar } from '../ui/Acceso';
 import { Arte } from '../ui/Arte';
+import { Avatar } from '../ui/Figura';
 import { Boton, BotonAtras, Modal } from '../ui/basicos';
 import { FotoPremio } from '../ui/FotoPremio';
 import { IcBasura, IcCamara, IcDescarga, IcImagen, IcLapiz, IcMas, IcMenos, IcRepetir, Moneda } from '../ui/iconos';
@@ -268,7 +269,7 @@ function PanelPerfiles() {
       <p className="mb-3 text-base text-tinta/70">Cada perfil guarda sus propias lecciones, monedas y colección. Todo vive solo en este dispositivo.</p>
       {perfiles.map((p) => (
         <div key={p.id} className="flex flex-wrap items-center gap-3 border-t border-tinta/10 py-3">
-          <Arte id={p.avatar} className="h-16 w-16" />
+          <Avatar id={p.avatar} className="h-16 w-16" />
           <input value={p.nombre} maxLength={16} aria-label={`Nombre de ${p.nombre}`} onChange={(e) => cambiarPerfil({ nombre: e.target.value }, p.id)} onBlur={(e) => { if (!e.target.value.trim()) cambiarPerfil({ nombre: 'Aprendiz' }, p.id); }} className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 border-tinta/15 px-4 text-xl font-semibold outline-none focus:border-uva" />
           {p.id === activo ? <span className="rounded-full bg-[#bfeac9] px-4 py-2 text-base font-semibold">Jugando</span> : <button type="button" onClick={() => { fx.toque(); elegirPerfil(p.id); }} className="min-h-14 rounded-2xl bg-[#ece6fa] px-4 text-base font-semibold">Elegir</button>}
           <button type="button" aria-label={`Borrar el perfil de ${p.nombre}`} onClick={() => { fx.toque(); setBorra(p.id); }} className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fde3df] text-coral"><IcBasura className="h-7 w-7" /></button>

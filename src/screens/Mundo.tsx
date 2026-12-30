@@ -7,6 +7,7 @@ import { cuentoDeUnidad } from '../data/cuentos';
 import { leccionesDeUnidad, UNIDADES } from '../data/curriculo';
 import { paisaje } from '../scenes/paisaje';
 import { Arte } from '../ui/Arte';
+import { Avatar } from '../ui/Figura';
 import { BotonAtras, chispearEn } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { Hud, Titulo } from '../ui/Hud';
@@ -135,7 +136,7 @@ export function Mundo({ n }: { n: number }) {
             );
           })()}
           <div ref={quien} className="pointer-events-none absolute left-0 top-0 z-10" style={{ width: alt, height: alt * 1.12 }}>
-            <div className="h-full w-full" style={{ transformOrigin: '50% 90%' }}><Arte id={p.avatar} vivo className={`h-full w-full drop-shadow-[0_6px_4px_rgba(20,10,50,.35)] ${andando ? '' : 'a-respirar'}`} /></div>
+            <div className="h-full w-full" style={{ transformOrigin: '50% 90%' }}><Avatar id={p.avatar} vivo className={`h-full w-full drop-shadow-[0_6px_4px_rgba(20,10,50,.35)] ${andando ? '' : 'a-respirar'}`} /></div>
             <div className="a-flotar absolute h-[52%]" style={{ left: '-46%', top: '-14%' }}><Compa animo={andando ? 'celebra' : 'calma'} className="h-full w-auto" /></div>
           </div>
         </div>

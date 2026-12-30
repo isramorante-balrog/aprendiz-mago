@@ -2,9 +2,10 @@ import { ANIMALES } from './animales';
 import { PERSONAJES } from './personajes';
 import { HEROES } from './heroes';
 import { OBJETOS } from './objetos';
+import { entintar } from './tinta';
 
 /** Todas las ilustraciones por identificador (la propia palabra, en minúsculas). */
-export const ARTE: Record<string, string> = { ...OBJETOS, ...PERSONAJES, ...HEROES, ...ANIMALES };
+export const ARTE: Record<string, string> = Object.fromEntries(Object.entries({ ...OBJETOS, ...PERSONAJES, ...HEROES, ...ANIMALES }).map(([k, x]) => [k, entintar(x)]));
 export const EXISTE_ARTE = (id: string) => !!ARTE[id];
 
 /** Dibujos que un niño podría nombrar igual: nunca aparecen juntos como opciones. */
