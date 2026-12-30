@@ -36,7 +36,7 @@ describe('estructura', () => {
   it('nunca repite dos veces seguidas la misma mecánica, salvo al escuchar', () => {
     LECCIONES.forEach((l) => l.modos.forEach((m, i) => { if (i && m !== 'detective') expect(m, l.id).not.toBe(l.modos[i - 1]); }));
   });
-  it('usa las 7 mecánicas', () => expect(new Set(LECCIONES.flatMap((l) => l.modos)).size).toBe(7));
+  it('usa las 9 mecánicas', () => expect(new Set(LECCIONES.flatMap((l) => l.modos)).size).toBe(9));
 });
 
 describe('lectura 100% decodificable', () => {

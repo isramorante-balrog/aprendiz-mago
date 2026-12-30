@@ -59,3 +59,6 @@ export class Obra {
   /** Ya no hacen falta el plano ni las piezas sueltas: el modelo queda entero. */
   completa() { this.e.forEach((_, j) => this.pon(j)); this.fantasma.visible = false; }
 }
+
+/** Pelaje del unicornio: 0 blanco, 1 a 6 colores lisos y 7 arcoíris. */
+export function pintaPelaje(f: Figura, n: number) { const lisos = ['#ffffff', '#ffb8d8', '#c9b0ff', '#a8e0ff', '#a8f0cc', '#ffe08a', '#ffb890']; f.u.uPeloK.value = n >= 7 ? 2 : n ? 1 : 0; if (n < 7) f.u.uPelo.value.set(lisos[n] ?? '#ffffff'); }

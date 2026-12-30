@@ -90,6 +90,9 @@ function motor(fs: number[], d: number, v = 0.22, temblor = 22) {
 }
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98];
 
+/** Una nota de marimba, para tocar melodías. */
+export function tono(f: number) { metal(f, 0, 0.9, 0.2, [1, 3.93, 9.2]); nota(f, 0, 0.55, 0.3, 'triangle', 0.003); nota(f / 2, 0, 0.4, 0.12); }
+
 export const fx = {
   toque: () => { nota([520, 760], 0, 0.09, 0.22, 'sine'); soplo(2600, 0, 0.03, 0.08, 'highpass'); },
   boton: () => { nota([240, 420], 0, 0.1, 0.3, 'triangle'); nota(840, 0.03, 0.07, 0.1); },

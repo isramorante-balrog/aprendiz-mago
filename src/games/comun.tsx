@@ -12,7 +12,8 @@ export interface PropsJuego<M extends Reto['modo']> {
   tema: InfoTema;
   /** La voz lee palabras y sílabas al aparecer y al tocarlas. */
   autoLee: boolean;
-  onAcierto: (alPrimero: boolean) => void;
+  /** `fallos` permite repetir un juego que se pasó a puro toque. */
+  onAcierto: (alPrimero: boolean, fallos?: number) => void;
 }
 
 const ANIMOS = ['Escuchemos otra vez', 'Casi, casi. Escucha', 'Vamos de nuevo. Oye bien', 'Tú puedes. Escucha'];

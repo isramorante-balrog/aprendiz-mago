@@ -20,6 +20,12 @@ export interface Perfil {
   /** Lecciones jugadas en total: es el reloj del repaso espaciado. */
   reloj: number;
   coleccion: string[];
+  /** Regalos de plata ya entregados por cuentos y mundos terminados: «cuento-1», «mundo-1». */
+  regalos?: string[];
+  /** Proyectos cuya película de armado ya se vio. */
+  armados?: string[];
+  /** Color elegido para el unicornio. */
+  pelaje?: number;
 }
 export interface Premio { id: string; titulo: string; costo: number; icono: string; foto?: string }
 export interface Canje { id: string; titulo: string; costo: number; icono: string; foto?: string; perfil: string; fecha: string }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { fx } from '../audio/efectos';
 import { decir } from '../audio/voz';
 import { tacto } from '../core/haptica';
@@ -16,9 +16,10 @@ export function Detective({ reto, onAcierto, autoLee }: PropsJuego<'detective'>)
   const [lista, setLista] = useState(false);
   const despues = useDespues();
   const caso = useCaso();
+  const espera = useRef(false);
 
   const tocar = (i: number, el: HTMLElement) => {
-    if (lista) return;
+    if (lista || espera.current) return;
     if (i === reto.correcta) {
       setLista(true);
       fx.pop();
@@ -26,6 +27,7 @@ export function Detective({ reto, onAcierto, autoLee }: PropsJuego<'detective'>)
       chispearEn(el, 24, { f: 'burbuja', c: TINTES, vel: 260, tam: 9, g: 120 });
       despues(420, () => onAcierto(alPrimero));
     } else {
+      espera.current = true; despues(1300, () => { espera.current = false; });
       setMalas((m) => [...m, i]);
       fallo();
     }

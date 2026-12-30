@@ -1,13 +1,13 @@
 import type { Leccion, Modo, Oracion } from '../data/tipos';
 import { LECCIONES, indiceDe } from '../data/curriculo';
 import { dividirSilabas } from './silabas';
-import { ARTE, seConfunden, SIN_NOMBRE } from '../art/indice';
+import { ARTE, seConfunden, SIN_NOMBRE, TAMBIEN } from '../art/indice';
 import { pendientes, type Dominios } from './repaso';
 
 export type Dicho = { voz: string } | { fon: string } | { pausa: number };
 /** Lo que flota, vuela o se corta en un minijuego: texto o dibujo. */
 export interface Carga { t?: string; arte?: string }
-export type JuegoId = 'cubos' | 'olla' | 'criaturas' | 'corta' | 'serpiente' | 'corredor' | 'globo' | 'goles' | 'canastas' | 'linterna' | 'lava' | 'pastel' | 'pesca';
+export type JuegoId = 'cubos' | 'olla' | 'criaturas' | 'corta' | 'serpiente' | 'corredor' | 'globo' | 'goles' | 'canastas' | 'linterna' | 'lava' | 'pastel' | 'pesca' | 'torre' | 'melodia';
 export interface RetoArcade {
   modo: 'arcade'; juego: JuegoId; claves: string[]; consigna: Dicho[]; repite: Dicho[];
   buenas: Carga[]; malas: Carga[]; cuantos: number;
@@ -19,13 +19,18 @@ export interface RetoArcade {
   palabras?: { texto: string; silabas: string[] }[];
   /** Palabras que se leen una tras otra: la voz pide la siguiente. */
   pide?: string[];
+  /** Lo que se pide es una sílaba: se dicta siempre, porque no hay dibujo que la muestre. */
+  dicta?: boolean;
 }
+/** Una pregunta corta del repaso: la voz dice algo y se toca la sílaba que corresponde. */
+export interface Ronda { meta: string; arte?: string; opciones: string[]; dice: Dicho; clave: string }
 export interface Opcion { texto?: string; arte?: string; /** no cambia con la preferencia de mayúsculas */ fija?: boolean }
 
 interface Base { claves: string[] }
 export type Reto =
   | (Base & { modo: 'detective'; consigna: Dicho[]; repite: Dicho[]; muestra?: Opcion; frase?: string; opciones: Opcion[]; correcta: number; soloOido: boolean; pista?: string })
   | RetoArcade
+  | (Base & { modo: 'repaso'; consigna: Dicho[]; repite: Dicho[]; rondas: Ronda[] })
   | (Base & { modo: 'trazo'; consigna: Dicho[]; repite: Dicho[]; texto: string; caso: 'preferido' | 'contrario' })
   | (Base & { modo: 'constructor'; consigna: Dicho[]; repite: Dicho[]; palabra: string; silabas: string[]; fichas: string[] })
   | (Base & { modo: 'perdida'; consigna: Dicho[]; repite: Dicho[]; palabra: string; silabas: string[]; hueco: number; opciones: string[] })
@@ -91,22 +96,26 @@ const MISION: Record<JuegoId, { suena: string; dice: string; orden: string }> = 
   lava: { suena: '¡El piso es lava! Salta a las piedras que suenan así:', dice: '¡El piso es lava! Salta a las piedras que dicen:', orden: '¡El piso es lava! Salta de piedra en piedra y forma la palabra:' },
   pastel: { suena: 'Hagamos un pastel. Suelta las capas que suenan así:', dice: 'Hagamos un pastel. Suelta las capas que dicen:', orden: 'Hagamos un pastel. Suelta las capas en orden y forma la palabra:' },
   pesca: { suena: '¡A pescar! Lanza tu anzuelo y saca los peces que suenan así:', dice: '¡A pescar! Lanza tu anzuelo y saca los peces que dicen:', orden: '¡A pescar! Saca los peces en orden y forma la palabra:' },
+  torre: { suena: '¡Torre de cartas! Pon arriba, con cuidado, las que suenan así:', dice: '¡Torre de cartas! Pon arriba, con cuidado, las que dicen:', orden: '¡Torre de cartas! Ponlas en orden y forma la palabra:' },
+  melodia: { suena: '¡Escucha la canción y tócala igual!', dice: '¡Escucha la canción y tócala igual!', orden: '¡Escucha la canción y tócala igual!' },
 };
 /** Todas las consignas, para grabarlas con la voz de la app. */
 export const CONSIGNAS = [...new Set(Object.values(MISION).flatMap((x) => Object.values(x)))];
-const EMPIEZA: Partial<Record<JuegoId, string>> = { olla: MISION.olla.dice, linterna: 'Todo está muy oscuro. Busca con tu linterna lo que empieza con:', pesca: '¡A pescar! Saca los peces que traen algo que empieza con:' };
-const PIDE: Partial<Record<JuegoId, string>> = { pesca: '¡A pescar! Lee y saca la palabra:', criaturas: 'Lanza tu orbe. Lee y atrapa la palabra:', goles: '¡A meter goles! Lee y apunta a la palabra:', canastas: '¡A encestar! Lee y apunta a la palabra:', linterna: 'Todo está muy oscuro. Lee y encuentra la palabra:' };
+const EMPIEZA: Partial<Record<JuegoId, string>> = { olla: MISION.olla.dice, linterna: 'Todo está muy oscuro. Busca con tu linterna lo que empieza con:', pesca: '¡A pescar! Saca los peces que traen algo que empieza con:', torre: '¡Torre de cartas! Pon arriba lo que empieza con:', criaturas: 'Lanza tu orbe y atrapa a las criaturas que traen algo que empieza con:' };
+const PIDE: Partial<Record<JuegoId, string>> = { pesca: '¡A pescar! Lee y saca la palabra:', criaturas: 'Lanza tu orbe. Lee y atrapa la palabra:', goles: '¡A meter goles! Lee y apunta a la palabra:', canastas: '¡A encestar! Lee y apunta a la palabra:', linterna: 'Todo está muy oscuro. Lee y encuentra la palabra:', torre: '¡Torre de cartas! Lee y pon arriba la palabra:' };
 CONSIGNAS.push(...Object.values(EMPIEZA), ...Object.values(PIDE));
 
 /** Juegos que sirven para cada tipo de práctica. */
 const PARA = {
-  letras: ['corta', 'criaturas', 'corredor', 'serpiente', 'goles', 'globo', 'cubos', 'pesca', 'canastas', 'lava', 'linterna', 'pastel'],
-  empieza: ['olla', 'linterna', 'olla', 'pesca'],
-  orden: ['lava', 'cubos', 'pastel', 'serpiente', 'criaturas', 'corta'],
-  palabras: ['pesca', 'criaturas', 'goles', 'linterna', 'canastas'],
+  letras: ['corta', 'criaturas', 'corredor', 'melodia', 'serpiente', 'goles', 'torre', 'globo', 'cubos', 'pesca', 'canastas', 'lava', 'linterna', 'pastel'],
+  empieza: ['torre', 'olla', 'pesca', 'criaturas', 'linterna'],
+  orden: ['lava', 'cubos', 'pastel', 'serpiente', 'torre', 'corta'],
+  palabras: ['pesca', 'goles', 'torre', 'linterna', 'criaturas', 'canastas'],
 } satisfies Record<string, JuegoId[]>;
 /** Aciertos que pide cada minijuego. */
-export const ACIERTOS = { letras: 10, olla: 5, empieza: 10, silabas: 10, palabras: 6 };
+export const ACIERTOS = { letras: 10, olla: 5, empieza: 10, silabas: 10, palabras: 6, melodia: 6 };
+/** Notas distintas, y por lo tanto botones, del juego de la melodía. */
+export const NOTAS = 5;
 
 /** Primer sonido de una palabra, con las claves del sintetizador. */
 export function primerSonido(w: string): string {
@@ -114,7 +123,23 @@ export function primerSonido(w: string): string {
   return s.startsWith('ch') ? 'ch' : s[0] === 'G' ? 'g' : s[0] === 'r' ? 'rr' : s[0];
 }
 const DIBUJOS = Object.keys(ARTE).filter((x) => !SIN_NOMBRE.has(x));
-const conSonido = (fon: string) => DIBUJOS.filter((x) => primerSonido(x) === fon);
+/** Grafemas que solo suenan así delante de ciertas vocales. */
+const DELANTE: Record<string, RegExp> = { c: /^c[aou]/, g: /^g[aourl]/, ce: /^c[ei]/, ge: /^g[ei]/ };
+/**
+ * Cosas de todos los días que empiezan con la letra de la lección. Van primero
+ * las que además se escriben con ella: para la «v», vaca antes que barco.
+ */
+export function deLetra(focos: { grafema: string; fonema: string }[]): string[] {
+  const { fonema } = focos[0]; const todos = [...DIBUJOS, ...TAMBIEN].filter((x) => primerSonido(x) === fonema);
+  const llana = (x: string) => x.normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC');
+  const suyas = todos.filter((x) => focos.some((f) => (DELANTE[f.grafema === 'c' && fonema === 's' ? 'ce' : f.grafema === 'g' && fonema === 'j' ? 'ge' : f.grafema] ?? new RegExp(`^${f.grafema}`)).test(llana(x))));
+  return suyas.length >= 8 ? suyas : unicos([...suyas, ...todos]);
+}
+/** Dibujos cuyo principio se escribe con esa sílaba: «ma» en mano y en manzana, pero no en miel. */
+export function deSilaba(s: string): string[] {
+  const llana = (x: string) => x.normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC');
+  return [...DIBUJOS, ...TAMBIEN].filter((x) => { const p = llana(dividirSilabas(x)[0]); return p === s || (p.length > s.length && p.startsWith(s) && !/^[aeiou]/.test(p.slice(s.length))); });
+}
 
 export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Azar = Math.random): Reto[] {
   const i = indiceDe(l.id);
@@ -170,13 +195,45 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
   // ── Minijuegos: rotan para que ninguna lección se sienta igual a la anterior ──
   const jugados = new Set<JuegoId>();
   const giro = i * 5 + reloj;
-  function juegoPara(tipo: keyof typeof PARA): JuegoId {
+  function juegoPara(tipo: keyof typeof PARA, canta = false): JuegoId {
     const fijo = import.meta.env.DEV ? (globalThis as { __juegoFijo?: JuegoId }).__juegoFijo : undefined;
-    const xs = PARA[tipo] as JuegoId[];
+    const xs = (PARA[tipo] as JuegoId[]).filter((x) => canta || x !== 'melodia');
     if (fijo && xs.includes(fijo)) return fijo;
     const j = Array.from({ length: xs.length }, (_, k) => xs[(giro + k) % xs.length]).find((x) => !jugados.has(x)) ?? xs[giro % xs.length];
     jugados.add(j);
     return j;
+  }
+  /** Diez aciertos que recorren todas las sílabas de la lección: la voz va pidiendo una distinta cada vez. */
+  function dictado(turno: number): RetoArcade {
+    const metas = [objetivo('s', l.silabas, undefined, turno)];
+    for (const x of barajar(l.silabas, az)) if (metas.length < 5 && !metas.some((y) => chocaSonido(x, y))) { metas.push(x); usados.add(`s:${x}`); }
+    const juego = juegoPara('letras', metas.length >= NOTAS);
+    const otra = [...barajar(metas, az)]; if (otra[0] === metas.at(-1)) otra.reverse();
+    const vueltas = [metas, otra, metas, otra]; const pide = vueltas.flat().slice(0, ACIERTOS.letras);
+    for (let k = 1; k < pide.length; k++) if (pide[k] === pide[k - 1]) { const j = pide.findIndex((x, q) => q > k && x !== pide[k]); if (j > 0) [pide[k], pide[j]] = [pide[j], pide[k]]; }
+    const malas = distintas([...vecinas(''), ...VOCALES], 3, metas, chocaSonido).map((t) => ({ t }));
+    if (juego === 'melodia') return melodia(metas, metas.map((x) => `s:${x}`));
+    return { modo: 'arcade', juego, claves: metas.map((x) => `s:${x}`), buenas: pide.map((t) => ({ t })), malas, cuantos: pide.length, orden: true, dicta: true, lema: pide[0], pide, consigna: [{ voz: MISION[juego].dice }, { voz: pide[0] }], repite: [{ voz: pide[0] }] };
+  }
+  function melodia(xs: string[], claves: string[]): RetoArcade {
+    return { modo: 'arcade', juego: 'melodia', claves, buenas: xs.slice(0, NOTAS).map((t) => ({ t })), malas: [], cuantos: ACIERTOS.melodia, orden: false, lema: xs[0], consigna: [{ voz: MISION.melodia.dice }], repite: [{ voz: 'Escucha y repite' }] };
+  }
+  /** Repaso a fondo: cada sílaba se pregunta sola y la que se falla vuelve a salir. */
+  function oye(): Reto {
+    const v1 = l.unidad === 1; const xs = barajar(l.silabas, az).filter((x, k, t) => t.findIndex((y) => chocaSonido(x, y)) === k);
+    const metas = xs.length > 5 ? xs.slice(0, 8) : [...xs, ...barajar(xs, az)];
+    for (let k = 1; k < metas.length; k++) if (metas[k] === metas[k - 1]) [metas[k], metas[(k + 2) % metas.length]] = [metas[(k + 2) % metas.length], metas[k]];
+    const rondas = metas.map((meta): Ronda => ({ meta, clave: `${v1 ? 'f' : 's'}:${meta}`, dice: v1 ? { fon: meta } : { voz: meta }, opciones: barajar([meta, ...distintas(v1 ? barajar(VOCALES.filter((x) => sabe.letras.includes(x)), az) : [...barajar(l.silabas.filter((x) => x !== meta), az).slice(0, 2), ...vecinas(meta)], 3, [meta], chocaSonido)], az) }));
+    return { modo: 'repaso', claves: [], rondas, consigna: [{ voz: v1 ? 'Escucha y toca la letra que suena:' : 'Escucha y toca la sílaba que dice:' }, rondas[0].dice], repite: [rondas[0].dice] };
+  }
+  /** Palabras de todos los días: ¿con qué sílaba empiezan? No hay que leerlas, hay que oírlas bien. */
+  function comienza(turno: number): Reto {
+    const v1 = l.unidad === 1; const cola = l.silabas.map((s) => [s, barajar(v1 ? l.iniciales![s] ?? [] : deSilaba(s), az)] as const).filter(([, w]) => w.length);
+    const pares: [string, string][] = [];
+    for (let k = 0; pares.length < 10 && cola.some(([, w]) => w.length > k); k++) for (const [s, w] of barajar(cola, az)) if (w[k] && pares.length < 10) pares.push([s, w[k]]);
+    if (pares.length < 5 || cola.length < 2) return hacer.perdida(turno);
+    const rondas = pares.map(([meta, arte]): Ronda => ({ meta, arte, clave: `${v1 ? 'f' : 's'}:${meta}`, dice: { voz: arte }, opciones: barajar([meta, ...distintas([...barajar(l.silabas, az), ...vecinas(meta), ...VOCALES], 2, [meta], chocaSonido)], az) }));
+    return { modo: 'repaso', claves: [], rondas, consigna: [{ voz: v1 ? '¿Con qué letra empieza?' : '¿Con qué sílaba empieza?' }, rondas[0].dice], repite: [rondas[0].dice] };
   }
   function letras(meta: string, otras: string[], clave: string, dice: Dicho, suena: boolean): RetoArcade {
     const juego = juegoPara('letras');
@@ -184,7 +241,8 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
   }
   function empieza(grafema: string, fon: string, buenas: string[], malas: string[]): RetoArcade {
     const juego = juegoPara('empieza');
-    const cuantos = juego === 'olla' ? Math.min(ACIERTOS.olla, buenas.length) : ACIERTOS.empieza;
+    // Cada dibujo sale una sola vez
+    const cuantos = Math.min(juego === 'olla' ? ACIERTOS.olla : ACIERTOS.empieza, buenas.length);
     return { modo: 'arcade', juego, claves: [`f:${grafema}`], buenas: barajar(buenas, az).slice(0, 10).map((arte) => ({ arte })), malas: malas.map((arte) => ({ arte })), cuantos, orden: false, lema: grafema, consigna: [{ voz: EMPIEZA[juego]! }, { fon }], repite: [{ fon }] };
   }
   /** Varias palabras seguidas, hasta juntar unas diez sílabas. */
@@ -238,15 +296,14 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
       const foco = l.foco[0];
       if (vez === 1 && foco && foco.fonema && foco.grafema.length <= 2 && sabe.letras.length >= 4 && l.unidad <= 3) {
         const v = foco.grafema;
-        const suyas = conSonido(foco.fonema);
-        if (suyas.length >= ACIERTOS.olla && foco.fonema !== 'r' && i % 2 === 0) return empieza(v, foco.fonema, suyas, sinSonido(foco.fonema));
+        const suyas = foco.fonema === 'r' ? [] : deLetra(l.foco.filter((f) => f.fonema === foco.fonema));
+        if (suyas.length >= 6) return empieza(v, foco.fonema, suyas, sinSonido(foco.fonema));
         const otras = distintas(barajar(sabe.letras.filter((x) => !VOCALES.includes(x) && x !== 'h'), az), 4, [v], (a, b) => fonemaDe(a) === fonemaDe(b) || (a[0] === 'r' && b[0] === 'r'));
         return letras(v, [...otras, ...VOCALES].slice(0, 4), `f:${v}`, { fon: foco.fonema }, true);
       }
-      if (vez % 2 === 1 || !l.palabras.length) {
-        const s = objetivo('s', l.silabas, undefined, turno);
-        return letras(s, distintas(vecinas(s), 4, [s], chocaSonido), `s:${s}`, { voz: s }, false);
-      }
+      // Si la lección ya repasa sus sílabas aparte, aquí se leen palabras
+      const yaRepasa = l.modos.includes('silabas') || l.modos.includes('lluvia');
+      if (!l.palabras.length || (vez % 2 === 1 && !yaRepasa)) return dictado(turno);
       const lee = barajar([...l.palabras, ...l.extra], az);
       const w = objetivo('p', l.palabras, undefined, turno);
       const ws = distintas(unicos([w, ...palabrasPara(6), ...barajar(l.foco.length ? [] : sabe.palabras, az)]), ACIERTOS.palabras, [], (a, b) => chocaSonido(a, b) || seConfunden(a, b));
@@ -254,13 +311,15 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
     },
     lluvia(turno) {
       if (l.unidad === 1) {
+        if (l.silabas.length >= NOTAS && i % 2) { jugados.add('melodia'); return melodia(l.silabas, l.silabas.map((x) => `f:${x}`)); }
         const v = l.foco[0]?.grafema ?? objetivo('f', l.silabas, undefined, turno);
         const otras = l.silabas.filter((x) => x !== v);
         return letras(v, otras.length ? otras : FIGURAS, `f:${v}`, { fon: v }, true);
       }
-      const s = objetivo('s', l.silabas, undefined, turno);
-      return letras(s, distintas(vecinas(s), 4, [s], chocaSonido), `s:${s}`, { voz: s }, false);
+      return dictado(turno);
     },
+    silabas: () => oye(),
+    inicial: (turno) => comienza(turno),
     trazo(turno) {
       const foco = l.foco[0];
       if (foco || l.unidad === 1) {

@@ -39,7 +39,7 @@ export interface Foco {
   ancla: string;
 }
 
-export type Modo = 'detective' | 'constructor' | 'perdida' | 'trazo' | 'parejas' | 'lluvia' | 'teatro';
+export type Modo = 'detective' | 'constructor' | 'perdida' | 'trazo' | 'parejas' | 'lluvia' | 'teatro' | 'silabas' | 'inicial';
 
 export interface Leccion {
   id: string;

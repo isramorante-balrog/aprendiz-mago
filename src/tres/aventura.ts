@@ -19,7 +19,7 @@ export type Llegada = 'propulsor' | 'grua' | 'tierra' | 'magia' | 'burbuja' | 'e
 type P3 = [number, number, number];
 
 /** Rayos de luz que giran detrás de lo que se presume. */
-class Halo extends T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
+export class Halo extends T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
   constructor(a: string, b: string) {
     super(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=uv*2.0-1.0; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
       fragmentShader: 'varying vec2 v; uniform float uT,uK; uniform vec3 A,B; void main(){ float r=length(v); float a=atan(v.y,v.x); float s=step(0.5,fract(a*1.9099+uT*0.12)); float o=smoothstep(1.0,0.25,r)*mix(0.35,0.95,s)*uK; vec3 c=mix(A,B,s); c=mix(c,vec3(1.0),1.0-smoothstep(0.2,0.36,r)); if(r>1.0) discard; gl_FragColor=vec4(c,max(o,(1.0-smoothstep(0.2,0.36,r))*0.8*uK)); }',

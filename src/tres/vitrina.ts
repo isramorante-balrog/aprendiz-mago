@@ -10,10 +10,10 @@ import { galopa } from './finales2';
 import { cieloNubes, excavacion, hangar, obra as obraLugar, reino, salon, torre } from './lugares';
 import { Figura, molde } from './modelo';
 import { Escena3, suelta } from './nucleo';
-import { Obra } from './obra';
+import { Obra, pintaPelaje } from './obra';
 import { F, objeto } from './utileria';
 
-const LUGARES: Record<Categoria, () => Set3> = { mecha: hangar, robots: SETS[1], kaijus: SETS[3], vehiculos: obraLugar, caballeros: salon, exploradores: excavacion, fantasia: cieloNubes };
+const LUGARES: Record<Categoria, () => Set3> = { mecha: hangar, titan: SETS[3], magico: cieloNubes, robots: SETS[1], kaijus: SETS[3], vehiculos: obraLugar, caballeros: salon, exploradores: excavacion, fantasia: cieloNubes };
 /** Algunas piezas lucen más en su propio mundo. */
 const PROPIO: Record<string, () => Set3> = { estacion: SETS[6], rover: SETS[6], cohete: SETS[6], alien: SETS[6], castillo: () => reino(), carroza: () => reino(), ballena: SETS[2], coral: SETS[2], caldero: torre, escoba: torre };
 
@@ -54,7 +54,7 @@ export class Vitrina extends Escena3 {
     const e = Math.min(3 / alto, vivo ? 3 : 3.7 / lado); f.scale.setScalar(e); f.position.set(vivo ? 0 : (-(bb.max.x + bb.min.x) / 2) * e, Math.max(0, -bb.min.y) * e, vivo ? 0 : (-(bb.max.z + bb.min.z) / 2) * e);
     this.alto = Math.max(1.7, alto * e); this.figura = f; this.plato.add(f); this.obra = null;
     if (info.arma) {
-      const ps = PIEZAS.filter((z) => z.categoria === cat); this.obra = new Obra(f, ps.map((z) => ({ t: z.nombre, h: z.parte! })));
+      const ps = PIEZAS.filter((z) => z.categoria === cat); this.piezas = ps; this.asomada = -1; if (mid === 'magico') pintaPelaje(f, mias.includes('m-pelaje') ? this.pelaje : 0); this.obra = new Obra(f, ps.map((z) => ({ t: z.nombre, h: z.parte! })));
       ps.forEach((z, j) => { if (mias.includes(z.id)) { if (z.id === 'lanza') this.ponLanza(); this.obra!.pon(j); } });
       if (mias.length === ps.length) this.obra.completa();
     }
@@ -63,12 +63,24 @@ export class Vitrina extends Escena3 {
     if (nuevo) { f.scale.setScalar(e * 0.01); this.d.pasa(0.55, (k) => f.scale.setScalar(e * Math.max(0.01, k)), 'b'); this.onda([0, 0.4, 0], 3, 0.5, '#fff3b0'); }
   }
   private ponLanza() { this.lanza = lanza(); this.lanza.position.set(1.3, 0, 0.2); this.lanza.rotation.z = -0.1; this.plato.add(this.lanza); }
+  pelaje = 0; private piezas: Pieza[] = []; private asomada = -1; private kAsoma = 0;
+  pinta(n: number) { this.pelaje = n; const f = this.figura; if (!f || this.id !== 'magico') return; pintaPelaje(f, n); f.u.uDestello.value = 0.6; this.d.pasa(0.4, (k) => { f.u.uDestello.value = 0.6 * (1 - k); }); this.echa('estrella', V(0, 1.6, 0.6), { n: 26, vel: 5, tam: 0.18, vida: 0.9, g: 2, c: PAPEL }); }
+  /** La pieza que falta se asoma flotando frente a su lugar, para que se antoje. */
+  asoma(z: Pieza | null) {
+    const o = this.obra; if (!o) return; if (this.asomada >= 0) { const q = o.e[this.asomada]; if (q) { q.k = 0; q.off.set(0, 0, 0); } }
+    this.asomada = z ? this.piezas.findIndex((x) => x.id === z.id) : -1; this.kAsoma = 0;
+  }
   /** Una pieza recién comprada llega volando a su sitio. */
   estrena(z: Pieza) {
     fx.desbloqueo(); this.echa('confeti', V(0, 4.4, 0.5), { n: 46, vel: 2, abre: [2.4, 0.3, 0.6], tam: 0.15, vida: 2.4, g: 2.4, roce: 1, c: PAPEL });
     if (!this.obra) { this.toca(); return; }
-    const j = PIEZAS.filter((x) => x.categoria === z.categoria).findIndex((x) => x.id === z.id); const q = this.obra.e[j]; if (!q) return;
-    this.d.pasa(0.9, (k) => { q.k = 1; q.off.set(0, (1 - k) * 3.4, (1 - k) * 2); q.giro.setFromAxisAngle(new T.Vector3(0, 1, 0), (1 - k) * 6); if (k >= 1) { this.obra!.pon(j); fx.encaja(); tacto.fuerte(); this.cam.sacude = 0.4; this.chispazo(V(0, this.alto * 0.6, 1), 0.9, '#fff3b0'); } }, 'e');
+    const j = this.piezas.findIndex((x) => x.id === z.id); const q = this.obra.e[j]; if (!q) return; const nada = this.asomada !== j; this.asomada = -1; const de = nada ? V(0, 3.4, 2) : q.off.clone(); const k0 = nada ? 1 : q.k; const obra = this.obra;
+    if (z.id === 'm-pelaje') { this.d.pasa(1.6, (k) => { if (this.figura) pintaPelaje(this.figura, k >= 1 ? this.pelaje || 1 : 1 + (Math.floor(k * 14) % 7)); }); if (!this.pelaje) this.pelaje = 1; }
+    if (z.id === 'lanza') this.d.luego(1.2, () => this.ponLanza());
+    // Se aparta girando y entra de golpe
+    fx.fiu(); const eje = new T.Vector3(0.15, 1, 0).normalize(); const sube = de.clone().add(V(0, 0.9, 1.1));
+    this.d.pasa(0.75, (k) => { q.k = k0 + (1.12 - k0) * k; q.off.lerpVectors(de, sube, k); q.giro.setFromAxisAngle(eje, k * Math.PI * 2); }, 's');
+    this.d.luego(0.8, () => this.d.pasa(0.18, (k) => { q.k = 1.12 - 0.12 * k; q.off.copy(sube).multiplyScalar(1 - k); q.giro.identity(); if (k < 1) return; obra.pon(j); fx.pieza(); fx.boom(); tacto.fuerte(); this.cam.sacude = 0.7; this.d.congela(0.06); const f = this.figura!; f.u.uDestello.value = 0.8; this.d.pasa(0.4, (x) => { f.u.uDestello.value = 0.8 * (1 - x); }); if (f instanceof Actor) f.temblor = 0.4; const c = q.i.length ? obra.centro(q).add(V(0, 0, 0.8)) : V(0, this.alto * 0.5, 1); this.chispazo(c, 2, '#fff3b0'); this.onda(c, 3.4, 0.45, '#ffd84a', this.cam.c.position.clone()); this.echa('chispa', c, { n: 26, vel: 9, tam: 0.5, vida: 0.45, c: ['#ffd84a', '#ffffff'], roce: 4 }); }, 'e'));
   }
   private reposo(id: string): Clip { return /^kaiju/.test(id) ? C.guardiaK : /^robot/.test(id) ? C.guardia : id === 'alien' ? C.saluda : C.parado; }
   /** Reacción al tocar la pieza. */
@@ -89,11 +101,13 @@ export class Vitrina extends Escena3 {
   gira(dx: number) { this.solo = false; this.meta += dx * 6; }
   festeja() { fx.fanfarria(); tacto.exito(); this.toca(); for (let i = 0; i < 4; i++) this.d.luego(i * 0.3, () => this.echa('confeti', V((i - 1.5) * 1.6, 4.6, 0.6), { n: 26, vel: 2, abre: [0.7, 0.2, 0.4], tam: 0.16, vida: 2.6, g: 2.2, roce: 1, c: PAPEL })); }
   protected vive(dt: number) {
+    if (this.asomada >= 0 && this.obra) { const q = this.obra.e[this.asomada]; if (q) { this.kAsoma = Math.min(1, this.kAsoma + dt * 3.4); const k = this.kAsoma; q.k = Math.max(0.01, k * (0.98 + Math.sin(this.t * 4) * 0.02)); const c = this.obra.centro(q); q.off.set(c.x * 0.45, 0.22 + Math.sin(this.t * 2.2) * 0.1, 0.75 + this.obra.radio(q) * 0.25); q.giro.setFromAxisAngle(new T.Vector3(0, 1, 0), Math.sin(this.t * 1.4) * 0.3); } }
     this.ocupado = Math.max(0, this.ocupado - dt); if (this.solo) this.meta = -0.45 + Math.sin(this.t * 0.5) * 0.5;
     this.giro += (this.meta - this.giro) * Math.min(1, dt * 9); this.plato.rotation.y = this.giro;
     const f = this.figura; if (!f) return; const a = this.s.userData.anima as Set3['anima']; a?.(this.t, dt);
     if (f instanceof Actor) f.paso(dt); else {
       for (const k in f.h) { const b = f.h[k]; if (/^ruedas/.test(k)) b.rotation.x += dt * (this.ocupado ? 9 : 0.8); if (/^(cola|ala)/.test(k)) b.rotation.y = Math.sin(this.t * 2 + k.length) * 0.16; if (k === 'banderas' || k === 'medusas') b.position.y = f.reposo[k].y + Math.sin(this.t * 1.8) * 0.04; }
+      if (this.id === 'magico') { galopa(f, this.t, this.ocupado > 0 ? 0.8 : 0.14); const a = Math.sin(this.t * (this.ocupado > 0 ? 9 : 2)) * (this.ocupado > 0 ? 0.5 : 0.16); f.h.ala_i.rotation.z = a; f.h.ala_d.rotation.z = -a; f.h.cola3.rotation.x = Math.sin(this.t * 1.7 - 1.4) * 0.25; }
       if (this.id === 'corcel') galopa(f, this.t, this.ocupado > 0 ? 0.8 : 0.18);
       if (['ballena', 'escoba', 'estacion', 'arcoiris'].includes(this.id)) f.position.y += Math.cos(this.t * 1.5) * dt * 0.18;
     }

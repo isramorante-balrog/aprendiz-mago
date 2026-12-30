@@ -11,6 +11,7 @@ import { Constructor, Perdida } from '../games/Constructor';
 import { Detective } from '../games/Detective';
 import { Arcade } from '../games/Arcade';
 import { Parejas } from '../games/Parejas';
+import { Repaso } from '../games/Repaso';
 import { Teatro } from '../games/Teatro';
 import { Trazo } from '../games/Trazo';
 import { useDespues } from '../games/comun';
@@ -56,6 +57,7 @@ export function Leccion({ id }: { id: string }) {
   const autoLee = leeSola(p0, l.unidad);
   const [fase, setFase] = useState<'presenta' | 'juego' | 'final' | 'premio'>('presenta');
   const [n, setN] = useState(0);
+  const [otra, setOtra] = useState(-1);
   const [resultado, setResultado] = useState<ResultadoLeccion | null>(null);
   const [letrero, setLetrero] = useState<{ t: string; clase?: string; k: number } | null>(null);
   const [saltable, setSaltable] = useState(false);
@@ -84,7 +86,9 @@ export function Leccion({ id }: { id: string }) {
     despues(75000, premiar);
   }, [escena, despues, premiar]);
   const jugando = fase === 'juego' && retos[n].modo === 'arcade';
-  useEffect(() => { musica(fase === 'final' ? (tema.id === 'mecha' ? 'duelo' : 'fiesta') : jugando ? 'accion' : 'leccion'); }, [fase, jugando, tema.id]);
+  // La melodía que se toca no compite con otra de fondo
+  const canta = fase === 'juego' && (retos[n] as { juego?: string }).juego === 'melodia';
+  useEffect(() => { musica(fase === 'final' ? (tema.id === 'mecha' ? 'duelo' : 'fiesta') : canta ? null : jugando ? 'accion' : 'leccion'); }, [fase, jugando, canta, tema.id]);
   useEffect(() => { useNav.setState({ guardia: () => fase !== 'premio' }); }, [fase]);
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); }, __final: terminar, __escena: escena });
@@ -94,10 +98,12 @@ export function Leccion({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [fase, n, retos, autoLee, terminar, escena]);
 
-  const acierto = useCallback((alPrimero: boolean) => {
+  const acierto = useCallback((alPrimero: boolean, fallos = 0) => {
     if (saltando.current) return;
-    saltando.current = true;
     const r = retos[n];
+    // Pasado a puro toque: se juega una vez más, ya con el oído atento
+    if (fallos >= 5 && otra !== n) { useEstado.getState().anotar(r.claves, false); setOtra(n); fx.desbloqueo(); void decir([{ voz: '¡Casi lo dominas! Una vez más, escuchando con calma' }, { pausa: 250 }, ...consignaDe(r, autoLee)]); return; }
+    saltando.current = true;
     useEstado.getState().anotar(r.claves, alPrimero);
     fx.acierto(n);
     tacto.exito();
@@ -117,7 +123,7 @@ export function Leccion({ id }: { id: string }) {
     const dicho = decir([...refuerzo(r), { pausa: 60 }]);
     const tope = new Promise((ok) => setTimeout(ok, 2200));
     void Promise.all([Promise.race([dicho, tope]), new Promise((ok) => setTimeout(ok, 650))]).then(() => { if (escena) escena.gana(n, sigue); else despues(700, sigue); });
-  }, [n, retos, escena, l, despues, terminar]);
+  }, [n, otra, autoLee, retos, escena, l, despues, terminar]);
 
   useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __gana: () => acierto(true) }); }, [acierto]);
   const repetir = () => { fx.toque(); void decir(fase === 'juego' ? retos[n].consigna : [{ voz: '¡Vamos a jugar!' }]); };
@@ -133,9 +139,10 @@ export function Leccion({ id }: { id: string }) {
       <section className="lec-juego">
         {fase === 'presenta' && <Presenta l={l} tema={tema} onListo={() => setFase('juego')} />}
         {fase === 'juego' && (
-          <div key={n} className="a-entrar h-full w-full" data-modo={r.modo}>
+          <div key={`${n}${otra === n}`} className="a-entrar h-full w-full" data-modo={r.modo}>
             {r.modo === 'detective' && <Detective reto={r} {...props} />}
             {r.modo === 'arcade' && <Arcade reto={r} {...props} />}
+            {r.modo === 'repaso' && <Repaso reto={r} {...props} />}
             {r.modo === 'trazo' && <Trazo reto={r} {...props} />}
             {r.modo === 'constructor' && <Constructor reto={r} {...props} />}
             {r.modo === 'perdida' && <Perdida reto={r} {...props} />}
@@ -228,7 +235,7 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
       tacto.fuerte();
       lluvia(['#ffd84a', '#fff3a8', '#ffb02e']);
       despues(900, () => { fx.oro(); lluvia(['#ffd84a', '#ff8fb0', '#8ff0ff']); });
-      despues(600, () => void decir(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro!`));
+      despues(600, () => void decir(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro y tres de plata!`));
       despues(2200, () => setBotones(true));
     }
   }, [paso, r, u, despues]);
@@ -244,7 +251,7 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
           <div className="a-moneda" style={{ width: paso === 'oro' ? 'min(40vmin,260px)' : 'min(32vmin,200px)' }}><Moneda tipo={paso} className="h-auto w-full drop-shadow-2xl" /></div>
           {paso === 'plata' && palabra && <Arte id={palabra} vivo className="a-brotar h-[22vmin] w-[22vmin]" />}
         </div>
-        <div className="carta px-6 py-2 text-[clamp(1.1rem,4vmin,1.7rem)] font-semibold">{paso === 'oro' ? '+1 moneda de oro' : palabra ? <>Ya puedes leer <Palabra texto={palabra} /></> : '+1 moneda de plata'}</div>
+        <div className="carta px-6 py-2 text-[clamp(1.1rem,4vmin,1.7rem)] font-semibold">{paso === 'oro' ? '+1 de oro y +3 de plata' : palabra ? <>Ya puedes leer <Palabra texto={palabra} /></> : '+1 moneda de plata'}</div>
         <div className={`flex flex-wrap items-center justify-center gap-4 pt-1 transition-opacity duration-300 ${botones ? '' : 'pointer-events-none opacity-0'}`} data-premio={botones ? 'listo' : ''}>
           <Boton color="crema" onClick={() => ir({ p: 'mapa' }, true)}>Mapa</Boton>
           {r.oro > 0 && <Boton color="uva" onClick={() => reemplazar({ p: 'cuento', n: l.unidad })}>Leer el cuento</Boton>}

@@ -80,13 +80,21 @@ export abstract class Juego extends EscenaTema {
     // Conforme avanza hay más distractores
     const toca = faltaBuena || this.racha >= (this.nivel > 0.4 ? 4 : 3) || Math.random() < 0.32 - this.nivel * 0.14;
     this.racha = toca ? 0 : this.racha + 1;
-    if (toca || !malas.length) return orden ? this.meta : buenas[Math.floor(Math.random() * buenas.length)];
+    if (toca || !malas.length) return orden ? this.meta : this.otraBuena();
     const otras = orden ? [...malas, ...buenas.filter((b) => sonido(b.t!) !== sonido(this.meta.t!))] : malas;
     return otras[Math.floor(Math.random() * otras.length)];
   }
+  private bolsa: Carga[] = []; private ya = new Set<string>();
+  /** Reparte los dibujos sin repetir: primero los que todavía no se han atrapado. */
+  private otraBuena(): Carga {
+    const { buenas } = this.reto; if (buenas.length === 1) return buenas[0];
+    this.bolsa = this.bolsa.filter((q) => !q.arte || !this.ya.has(q.arte));
+    if (!this.bolsa.length) { const f = buenas.filter((q) => !q.arte || !this.ya.has(q.arte)); this.bolsa = [...(f.length ? f : buenas)].sort(() => Math.random() - 0.5); }
+    return this.bolsa.pop()!;
+  }
   protected acerto(q: Carga, x: number, y: number) {
     if (this.acabado) return;
-    this.hechos++;
+    this.hechos++; if (q.arte) this.ya.add(q.arte);
     tacto.medio();
     fx.acierto(this.hechos);
     this.ps.emitir(16, x, y, { f: 'estrella', vel: 230, tam: 7 });

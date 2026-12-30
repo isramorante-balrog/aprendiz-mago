@@ -24,15 +24,23 @@ export const inicial = (): EstadoGuardado => ({
 });
 
 const nuevoPerfil = (d: Pick<Perfil, 'nombre' | 'avatar' | 'tema'>): Perfil => ({
-  ...d, id: id(), mayusculas: true, lectura: 'unidad', plata: 0, oro: 0, lecciones: {}, unidadesOro: [], cuentos: [], dominio: {}, reloj: 0, coleccion: [],
+  ...d, id: id(), mayusculas: true, lectura: 'unidad', plata: 0, oro: 0, lecciones: {}, unidadesOro: [], cuentos: [], dominio: {}, reloj: 0, coleccion: [], regalos: [], armados: [], pelaje: 0,
 });
+/** Plata extra al terminar un cuento o un mundo, una sola vez cada uno. */
+export const REGALO = { cuento: 2, mundo: 3 };
+/** Entrega los regalos pendientes. También alcanza a quien ya había terminado cuentos antes de que existieran. */
+function regala(p: Perfil): Perfil {
+  const ya = new Set(p.regalos ?? []); let plata = p.plata;
+  for (const [k, ns] of [['cuento', p.cuentos], ['mundo', p.unidadesOro]] as const) for (const n of ns) if (!ya.has(`${k}-${n}`)) { ya.add(`${k}-${n}`); plata += REGALO[k]; }
+  return ya.size === (p.regalos ?? []).length ? p : { ...p, plata, regalos: [...ya] };
+}
 
 /** Repara guardados parciales o de versiones anteriores sin perder datos. */
 export function normalizar(crudo: unknown): EstadoGuardado {
   const b = inicial();
   if (!crudo || typeof crudo !== 'object') return b;
   const x = crudo as Partial<EstadoGuardado>;
-  const perfiles = Array.isArray(x.perfiles) ? x.perfiles.map((p) => ({ ...nuevoPerfil({ nombre: 'Aprendiz', avatar: 'mago', tema: 'carros' }), ...p })) : [];
+  const perfiles = Array.isArray(x.perfiles) ? x.perfiles.map((p) => regala({ ...nuevoPerfil({ nombre: 'Aprendiz', avatar: 'mago', tema: 'carros' }), ...p })) : [];
   return {
     version: 1, perfiles,
     activo: perfiles.some((p) => p.id === x.activo) ? x.activo! : (perfiles[0]?.id ?? null),
@@ -54,7 +62,8 @@ interface Acciones {
   cambiarPerfil(cambios: Partial<Perfil>, id?: string): void;
   anotar(claves: string[], alPrimero: boolean): void;
   completarLeccion(leccion: string): ResultadoLeccion;
-  completarCuento(unidad: number): void;
+  /** Devuelve la plata ganada: solo la primera vez. */
+  completarCuento(unidad: number): number;
   comprarPieza(pieza: string): boolean;
   guardarPremio(p: Omit<Premio, 'id'> & { id?: string }): void;
   borrarPremio(id: string): void;
@@ -101,13 +110,18 @@ export const useEstado = create<EstadoGuardado & Acciones>()((set, get) => {
       if (!p || !l) return { plata: 0, oro: 0, unidadCompleta: null };
       const lecciones = { ...p.lecciones, [lid]: { veces: (p.lecciones[lid]?.veces ?? 0) + 1, fecha: new Date().toISOString() } };
       const completa = !p.unidadesOro.includes(l.unidad) && leccionesDeUnidad(l.unidad).every((x) => lecciones[x.id]);
-      editar(() => ({
-        lecciones, reloj: p.reloj + 1, plata: p.plata + 1, oro: p.oro + (completa ? 1 : 0),
+      editar(() => regala({
+        ...p, lecciones, reloj: p.reloj + 1, plata: p.plata + 1, oro: p.oro + (completa ? 1 : 0),
         unidadesOro: completa ? [...p.unidadesOro, l.unidad] : p.unidadesOro,
       }));
-      return { plata: 1, oro: completa ? 1 : 0, unidadCompleta: completa ? l.unidad : null };
+      return { plata: completa ? 1 + REGALO.mundo : 1, oro: completa ? 1 : 0, unidadCompleta: completa ? l.unidad : null };
     },
-    completarCuento: (u) => editar((p) => ({ cuentos: p.cuentos.includes(u) ? p.cuentos : [...p.cuentos, u] })),
+    completarCuento(u) {
+      const p = perfilActivo(get());
+      if (!p || p.cuentos.includes(u)) return 0;
+      editar((q) => regala({ ...q, cuentos: [...q.cuentos, u] }));
+      return REGALO.cuento;
+    },
     comprarPieza(pid) {
       const p = perfilActivo(get());
       const z = piezaPorId(pid);
@@ -146,7 +160,11 @@ export function abierta(p: Perfil, lid: string, exploracion: boolean): boolean {
   return exploracion || i === 0 || !!p.lecciones[lid] || !!p.lecciones[LECCIONES[i - 1].id];
 }
 export const unidadAbierta = (p: Perfil, n: number, exploracion: boolean) => abierta(p, leccionesDeUnidad(n)[0].id, exploracion);
-export const siguienteLeccion = (p: Perfil) => LECCIONES.find((l) => !p.lecciones[l.id]) ?? null;
+/** La primera pendiente después de la más avanzada; así las lecciones nuevas de mundos ya terminados no regresan a nadie. */
+export const siguienteLeccion = (p: Perfil) => {
+  let ultima = -1; LECCIONES.forEach((l, i) => { if (p.lecciones[l.id]) ultima = i; });
+  return LECCIONES.slice(ultima + 1).find((l) => !p.lecciones[l.id]) ?? LECCIONES.find((l) => !p.lecciones[l.id]) ?? null;
+};
 export const progresoUnidad = (p: Perfil, n: number) => {
   const ls = leccionesDeUnidad(n);
   return { hechas: ls.filter((l) => p.lecciones[l.id]).length, total: ls.length };

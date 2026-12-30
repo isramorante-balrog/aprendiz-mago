@@ -2,7 +2,7 @@ import type { Foco, Leccion, Modo, Unidad } from './tipos';
 import { oracionesDe } from './oraciones';
 
 /**
- * Currículo completo: 8 unidades y 76 lecciones.
+ * Currículo completo: 8 unidades y 83 lecciones.
  *
  * Para ampliar: agrega una fila con `leccion(...)` en el orden en que se enseña.
  * `tests/curriculo.test.ts` falla si una palabra usa algo que aún no se ha visto.
@@ -47,10 +47,10 @@ function leccion(unidad: number, titulo: string, icono: string, d: Datos): void 
 const f = (grafema: string, fonema: string, ancla: string): Foco => ({ grafema, fonema, ancla });
 
 // ───────────── Unidad 1 · Vocales ─────────────
-const A = ['auto', 'avión', 'abeja', 'árbol', 'araña', 'anillo', 'águila', 'ancla'];
-const E = ['excavadora', 'estrella', 'elefante', 'escudo', 'espada', 'escalera', 'erizo'];
-const I = ['iguana', 'isla', 'imán', 'iglú', 'iglesia'];
-const O = ['ogro', 'oso', 'ojo', 'ola', 'olla', 'oveja', 'oreja'];
+const A = ['auto', 'avión', 'abeja', 'árbol', 'araña', 'anillo', 'águila', 'ancla', 'abanico', 'ajo'];
+const E = ['excavadora', 'estrella', 'elefante', 'escudo', 'espada', 'escalera', 'erizo', 'escoba', 'espejo', 'esponja'];
+const I = ['iguana', 'isla', 'imán', 'iglú', 'iglesia', 'insecto'];
+const O = ['ogro', 'oso', 'ojo', 'ola', 'olla', 'oveja', 'oreja', 'oruga', 'ocho'];
 const U = ['universo', 'uva', 'unicornio', 'uno', 'uña'];
 const VOC: Modo[] = ['detective', 'trazo', 'detective', 'lluvia', 'detective', 'trazo'];
 leccion(1, 'A de auto', 'auto', { foco: [f('a', 'a', 'auto')], ensena: ['a'], silabas: 'a', iniciales: { a: A, o: O, u: U }, modos: VOC });
@@ -58,13 +58,14 @@ leccion(1, 'E de excavadora', 'excavadora', { foco: [f('e', 'e', 'excavadora')],
 leccion(1, 'I de iguana', 'iguana', { foco: [f('i', 'i', 'iguana')], ensena: ['i'], silabas: 'a e i', iniciales: { i: I, a: A, e: E }, modos: VOC });
 leccion(1, 'O de ogro', 'ogro', { foco: [f('o', 'o', 'ogro')], ensena: ['o'], silabas: 'a e i o', iniciales: { o: O, i: I, e: E }, modos: VOC });
 leccion(1, 'U de universo', 'universo', { foco: [f('u', 'u', 'universo')], ensena: ['u'], silabas: 'a e i o u', iniciales: { u: U, a: A, i: I }, modos: VOC });
-leccion(1, 'Orejas de búho', 'búho', { silabas: 'a e i o u', iniciales: { a: A, e: E, i: I, o: O, u: U }, modos: ['detective', 'lluvia', 'detective', 'detective', 'trazo', 'lluvia'] });
-leccion(1, '¿Con qué empieza?', 'imán', { silabas: 'a e i o u', iniciales: { a: A, e: E, i: I, o: O, u: U }, modos: ['detective', 'parejas', 'detective', 'trazo', 'detective', 'parejas'] });
+leccion(1, 'Orejas de búho', 'búho', { silabas: 'a e i o u', iniciales: { a: A, e: E, i: I, o: O, u: U }, modos: ['silabas', 'lluvia', 'detective', 'inicial', 'trazo', 'detective'] });
+leccion(1, '¿Con qué empieza?', 'imán', { silabas: 'a e i o u', iniciales: { a: A, e: E, i: I, o: O, u: U }, modos: ['inicial', 'parejas', 'detective', 'trazo', 'lluvia', 'silabas'] });
 leccion(1, 'Grandes y chiquitas', 'elefante', { silabas: 'a e i o u', iniciales: { a: A, e: E, i: I, o: O, u: U }, modos: ['parejas', 'detective', 'trazo', 'lluvia', 'parejas', 'detective'] });
+leccion(1, 'Concierto de vocales', 'guitarra', { silabas: 'a e i o u', iniciales: { a: A, e: E, i: I, o: O, u: U }, modos: ['inicial', 'trazo', 'silabas', 'lluvia', 'detective', 'parejas'] });
 
 // ───────────── Unidad 2 · m p s l t d n ─────────────
-const CV: Modo[] = ['detective', 'trazo', 'lluvia', 'constructor', 'detective', 'perdida', 'constructor'];
-const REP: Modo[] = ['parejas', 'lluvia', 'constructor', 'detective', 'perdida', 'parejas', 'constructor'];
+const CV: Modo[] = ['detective', 'trazo', 'silabas', 'lluvia', 'inicial', 'constructor', 'perdida'];
+const REP: Modo[] = ['parejas', 'silabas', 'constructor', 'detective', 'inicial', 'lluvia', 'constructor'];
 leccion(2, 'M de mamá', 'mamá', { foco: [f('m', 'm', 'mamá')], ensena: ['m', 'tilde'], silabas: 'ma me mi mo mu', palabras: 'mamá mimo', extra: 'ama amo mía', modos: CV });
 leccion(2, 'P de papá', 'papá', { foco: [f('p', 'p', 'papá')], ensena: ['p'], silabas: 'pa pe pi po pu', palabras: 'papá mapa puma papa', extra: 'pía mopa', modos: CV });
 leccion(2, 'S de sapo', 'sapo', { foco: [f('s', 's', 'sapo')], ensena: ['s'], silabas: 'sa se si so su', palabras: 'sapo oso sopa mesa pesa', extra: 'masa piso suma osa', modos: CV });
@@ -73,14 +74,18 @@ leccion(2, 'L de lupa', 'lupa', { foco: [f('l', 'l', 'lupa')], ensena: ['l'], si
 leccion(2, 'T de moto', 'moto', { foco: [f('t', 't', 'moto')], ensena: ['t'], silabas: 'ta te ti to tu', palabras: 'moto pato lata meta', extra: 'tapa pata tela tío tía', modos: CV });
 leccion(2, 'D de dado', 'dado', { foco: [f('d', 'd', 'dado')], ensena: ['d'], silabas: 'da de di do du', palabras: 'dado dedo soda lodo', extra: 'todo moda seda lado', modos: CV });
 leccion(2, 'N de nido', 'nido', { foco: [f('n', 'n', 'nido')], ensena: ['n'], silabas: 'na ne ni no nu', palabras: 'nido luna mono pino mano dino', extra: 'nota nene lona mina uno', modos: CV });
-leccion(2, 'Mis primeras palabras', 'luna', { silabas: 'ma pe si lo tu da no', palabras: 'moto sapo luna pato dado nido lupa mono mesa mano', extra: 'todo sala pelo nota', modos: ['parejas', 'constructor', 'perdida', 'detective', 'constructor', 'lluvia', 'parejas'] });
+leccion(2, 'Mis primeras palabras', 'luna', { silabas: 'ma pe si lo tu da no', palabras: 'moto sapo luna pato dado nido lupa mono mesa mano', extra: 'todo sala pelo nota', modos: ['parejas', 'constructor', 'inicial', 'detective', 'constructor', 'lluvia', 'perdida'] });
+
+/** Reto de cierre: se cruzan todas las sílabas del mundo. */
+const SUP: Modo[] = ['silabas', 'constructor', 'detective', 'inicial', 'lluvia', 'parejas', 'perdida'];
+leccion(2, 'Torre de sílabas', 'torre', { silabas: 'ma pe si lu to di ne mo', palabras: 'luna sapo pato dado mapa pino lima sopa', extra: 'sala pelo masa nota', modos: SUP });
 
 // ───────────── Unidad 3 · Expansión ─────────────
-const CV3: Modo[] = ['detective', 'trazo', 'constructor', 'lluvia', 'perdida', 'parejas', 'constructor'];
-const REG: Modo[] = ['detective', 'lluvia', 'perdida', 'constructor', 'detective', 'parejas', 'perdida'];
+const CV3: Modo[] = ['detective', 'trazo', 'silabas', 'lluvia', 'inicial', 'constructor', 'parejas'];
+const REG: Modo[] = ['silabas', 'detective', 'perdida', 'lluvia', 'constructor', 'parejas', 'perdida'];
 leccion(3, 'F de foto', 'foto', { foco: [f('f', 'f', 'foto')], ensena: ['f'], silabas: 'fa fe fi fo fu', palabras: 'foto sofá', extra: 'fila fama fino', modos: CV3 });
 leccion(3, 'R que ruge', 'rana', { foco: [f('r', 'rr', 'rana'), f('rr', 'rr', 'perro')], ensena: ['R', 'rr'], silabas: 'ra re ri ro ru', palabras: 'rana rosa remo perro torre', extra: 'ropa rama risa ruta tarro', modos: CV3 });
-leccion(3, 'R suavecita', 'loro', { foco: [f('r', 'r', 'loro')], ensena: ['r'], silabas: 'ra re ri ro ru', palabras: 'loro pera toro faro', extra: 'aro puré duro mira', modos: ['detective', 'constructor', 'perdida', 'parejas', 'constructor', 'detective', 'perdida'] });
+leccion(3, 'R suavecita', 'loro', { foco: [f('r', 'r', 'loro')], ensena: ['r'], silabas: 'ra re ri ro ru', palabras: 'loro pera toro faro', extra: 'aro puré duro mira', modos: ['silabas', 'constructor', 'perdida', 'parejas', 'constructor', 'detective', 'perdida'] });
 leccion(3, 'B de bota', 'bota', { foco: [f('b', 'b', 'bota')], ensena: ['b'], silabas: 'ba be bi bo bu', palabras: 'bota lobo bebé nube burro banana', extra: 'beso bola bata robo', modos: CV3 });
 leccion(3, 'V de vela', 'vela', { foco: [f('v', 'b', 'vela')], ensena: ['v'], silabas: 'va ve vi vo vu', palabras: 'vela uva vaso nave pavo', extra: 'ave vida lava', modos: CV3 });
 leccion(3, 'Ca, co, cu', 'casa', { foco: [f('c', 'k', 'casa')], ensena: ['c'], silabas: 'ca co cu', palabras: 'casa cama copa carro vaca foca coco', extra: 'cuna boca saco pico', modos: CV3 });
@@ -97,6 +102,7 @@ leccion(3, 'Z, ce y ci', 'zorro', { foco: [f('z', 's', 'zorro'), f('c', 's', 'ce
 leccion(3, 'K, W y X', 'koala', { foco: [f('k', 'k', 'koala'), f('w', 'w', 'kiwi'), f('x', 'x', 'taxi')], ensena: ['k', 'w', 'x'], silabas: 'ka ki ko wi xi', palabras: 'koala kiwi taxi', extra: 'kilo wifi karate', modos: CV3 });
 leccion(3, 'Suenan igual', 'raqueta', { silabas: 'ca que qui co cu ga gue gui go gu', palabras: 'casa queso gato guitarra raqueta águila coco gusano', extra: 'aquí sigue toque lago', modos: REG });
 leccion(3, 'La gran colección', 'ballena', { silabas: 'cha lla ña ja rra fe vi', palabras: 'ballena jirafa mochila piña payaso zorro perro conejo helado araña', extra: 'noche calle joya', modos: REP });
+leccion(3, 'Torneo de letras', 'espada', { silabas: 'fa ro ba ca go ja cho lli', palabras: 'foca gato bota jirafa coche silla perro queso', extra: 'boca lago rojo', modos: SUP });
 
 // ───────────── Unidad 4 · Palabras de 2, 3 y 4 sílabas ─────────────
 const PAL: Modo[] = ['constructor', 'parejas', 'perdida', 'detective', 'constructor', 'trazo', 'perdida'];
@@ -108,9 +114,10 @@ leccion(4, 'Amigos del camino', 'caballo', { silabas: 'ca ba llo za pa to', pala
 leccion(4, 'Cuatro saltos', 'caballero', { silabas: 'ca ba lle ro ma ri', palabras: 'caballero mariposa calabaza chocolate semáforo', extra: 'amarillo cocinero numeroso', modos: PAL });
 leccion(4, 'El dinosaurio', 'dinosaurio', { ensena: ['sil:sau', 'sil:rio'], silabas: 'sau rio di no', palabras: 'dinosaurio caballero mariposa cohete', extra: 'dino saurio', modos: ['detective', 'perdida', 'constructor', 'parejas', 'perdida', 'lluvia', 'constructor'] });
 leccion(4, 'Desfile de palabras', 'mariposa', { silabas: 'pi ra ta sau be lle', palabras: 'dinosaurio pirata calabaza cohete caballo tijera camisa semáforo chocolate', extra: 'tesoro camino amarillo', modos: PAL2 });
+leccion(4, 'Carrera de gigantes', 'tortuga', { silabas: 'ca ma pe lo to mi', palabras: 'pelota mariposa camisa zapato moneda cohete calabaza', extra: 'camino semana vecino', modos: SUP });
 
 // ───────────── Unidad 5 · Sílabas inversas y cerradas ─────────────
-const CER: Modo[] = ['detective', 'constructor', 'lluvia', 'perdida', 'parejas', 'detective', 'constructor'];
+const CER: Modo[] = ['silabas', 'constructor', 'lluvia', 'perdida', 'parejas', 'detective', 'constructor'];
 leccion(5, 'Al, el, il, ol, ul', 'sol', { foco: [f('l', 'l', 'sol')], ensena: ['coda:l'], silabas: 'al el il ol ul sol', palabras: 'sol pulpo caracol gol dulce', extra: 'alto mil sal balde', modos: CER });
 leccion(5, 'As, es, is, os, us', 'escudo', { foco: [f('s', 's', 'escudo')], ensena: ['coda:s'], silabas: 'as es is os us cas', palabras: 'escudo isla espada castillo casco bosque', extra: 'dos pista mosca disco', modos: CER });
 leccion(5, 'An, en, in, on, un', 'volcán', { foco: [f('n', 'n', 'pan')], ensena: ['coda:n'], silabas: 'an en in on un pan', palabras: 'pan volcán león ratón corazón limón balón elefante manzana', extra: 'once tanque ventana', modos: CER });
@@ -119,9 +126,10 @@ leccion(5, 'Finales sorpresa', 'robot', { ensena: ['coda:t', 'coda:z', 'coda:m',
 leccion(5, 'Mezcla de volcán', 'delfín', { silabas: 'fin tel cas tor pin', palabras: 'delfín pastel pincel imán león barco pulpo', extra: 'jardín botón dormir', modos: ['parejas', 'constructor', 'perdida', 'detective', 'constructor', 'lluvia', 'perdida'] });
 leccion(5, 'Tren y dragón', 'dragón', { ensena: ['sil:tren', 'sil:dra'], silabas: 'tren dra gón', palabras: 'tren dragón ratón robot escudo', extra: 'sol volcán casco', modos: CER });
 leccion(5, 'El reto del volcán', 'castillo', { silabas: 'al es in or un', palabras: 'castillo robot dragón árbol elefante tortuga corazón volcán reloj delfín', extra: 'verde jardín carta', modos: REP });
+leccion(5, 'Lava y dragones', 'dragón', { silabas: 'al es in or un as el ar', palabras: 'pastel castillo bosque tambor barco lápiz delfín martillo', extra: 'verde jardín alto', modos: ['silabas', 'constructor', 'lluvia', 'parejas', 'perdida', 'detective', 'constructor'] });
 
 // ───────────── Unidad 6 · Sílabas trabadas ─────────────
-const TRA: Modo[] = ['detective', 'perdida', 'constructor', 'lluvia', 'parejas', 'perdida', 'constructor'];
+const TRA: Modo[] = ['silabas', 'perdida', 'constructor', 'lluvia', 'parejas', 'detective', 'constructor'];
 leccion(6, 'Bra, bre, bri', 'brazo', { ensena: ['grupo:br'], silabas: 'bra bre bri bro bru', palabras: 'brazo cabra cebra libro sombrero', extra: 'abre bruja brinca', modos: TRA });
 leccion(6, 'Cra y fra', 'fresa', { ensena: ['grupo:cr', 'grupo:fr'], silabas: 'cra cre cri fra fre fru', palabras: 'fresa cofre crayón cráter', extra: 'crema fruta frío', modos: TRA });
 leccion(6, 'Dra y tra', 'tractor', { ensena: ['grupo:dr', 'grupo:tr', 'coda:c'], silabas: 'dra dre dri tra tre tri tro', palabras: 'tractor dragón ladrillo trompo trompeta estrella tren', extra: 'tres madre otro', modos: TRA });
@@ -131,9 +139,10 @@ leccion(6, 'Fla y gla', 'flecha', { ensena: ['grupo:fl', 'grupo:gl'], silabas: '
 leccion(6, 'Pla, ple, pli', 'planeta', { ensena: ['grupo:pl'], silabas: 'pla ple pli plo plu', palabras: 'planeta plato pluma plátano', extra: 'playa plaza soplo', modos: TRA });
 leccion(6, '¿R o L?', 'globo', { silabas: 'bra bla fra fla gra gla pra pla', palabras: 'brazo bloque fresa flor grúa globo princesa planeta', extra: 'blanco negro playa', modos: ['detective', 'perdida', 'lluvia', 'perdida', 'constructor', 'parejas', 'detective'] });
 leccion(6, 'El taller de engranes', 'tractor', { silabas: 'tra gru fle dra bra pla', palabras: 'tractor grúa flecha dragón estrella planeta brazo tren cofre trompeta', extra: 'grande tres plaza', modos: REP });
+leccion(6, 'La máquina maravillosa', 'tren', { silabas: 'bra cre tri glo plu fle', palabras: 'libro fresa trompo globo pluma flecha cebra ladrillo', extra: 'playa negro fruta', modos: ['silabas', 'constructor', 'lluvia', 'parejas', 'perdida', 'detective', 'constructor'] });
 
 // ───────────── Unidad 7 · Diptongos y palabras largas ─────────────
-const LAR: Modo[] = ['constructor', 'detective', 'perdida', 'parejas', 'constructor', 'lluvia', 'perdida'];
+const LAR: Modo[] = ['constructor', 'silabas', 'perdida', 'parejas', 'constructor', 'lluvia', 'perdida'];
 leccion(7, 'Ia, ie, io', 'nieve', { ensena: ['dip:ia', 'dip:ie', 'dip:io', 'dip:iu'], silabas: 'pia pie nie mio cie', palabras: 'nieve pie piano piedra premio unicornio', extra: 'cielo siete viento', modos: LAR });
 leccion(7, 'Ua, ue, ui, uo', 'fuego', { ensena: ['dip:ua', 'dip:ue', 'dip:ui', 'dip:uo'], silabas: 'gua hue fue rue pue', palabras: 'fuego huevo puente rueda iguana', extra: 'agua cuatro abuela', modos: LAR });
 leccion(7, 'Ai, au, ei, oi', 'jaula', { ensena: ['dip:ai', 'dip:au', 'dip:ei', 'dip:oi', 'dip:eu', 'dip:ey', 'dip:ay', 'dip:oy', 'dip:uy'], silabas: 'au jau rei bai pei', palabras: 'auto jaula reina peine', extra: 'aire baile rey', modos: LAR });
@@ -141,6 +150,7 @@ leccion(7, 'Rayos y monstruos', 'monstruo', { silabas: 'mons truo re lám pa go'
 leccion(7, 'Máquinas y gigantes', 'astronauta', { ensena: ['coda:x', 'coda:p', 'coda:b'], silabas: 'as tro nau ta ex ca', palabras: 'astronauta excavadora tiranosaurio helicóptero universo', extra: 'explora texto aventura', modos: LAR });
 leccion(7, 'El pingüino', 'pingüino', { ensena: ['gü'], silabas: 'güi güe cié mur te', palabras: 'pingüino murciélago telescopio meteorito', extra: 'agüita invierno ciencia', modos: LAR });
 leccion(7, 'La cumbre', 'tiranosaurio', { silabas: 'truo nau sau cié güi', palabras: 'astronauta excavadora tiranosaurio monstruo relámpago pingüino helicóptero unicornio telescopio', extra: 'aventura explora trueno', modos: REP });
+leccion(7, 'Expedición polar', 'iglú', { silabas: 'pia hue nau rei güi cié', palabras: 'nieve pingüino huevo puente avión jaula murciélago astronauta', extra: 'invierno agua viento', modos: ['silabas', 'constructor', 'lluvia', 'parejas', 'perdida', 'detective', 'constructor'] });
 
 // ───────────── Unidad 8 · Oraciones ─────────────
 const TEA: Modo[] = ['teatro', 'detective', 'teatro', 'parejas', 'teatro', 'detective', 'teatro'];

@@ -9,7 +9,7 @@ import { Escenario, sonarEscena } from '../scenes/Escenario';
 import { Arte } from '../ui/Arte';
 import { Boton, BotonAtras, chispear } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
-import { IcAtras, IcBocina, IcCheck, IcRepetir } from '../ui/iconos';
+import { IcAtras, IcBocina, IcCheck, IcRepetir, Moneda } from '../ui/iconos';
 import { atras, ir } from '../ui/nav';
 import { Palabra } from '../ui/Texto';
 
@@ -21,6 +21,7 @@ export function Cuento({ n }: { n: number }) {
   const [pag, setPag] = useState(-1);
   const [vive, setVive] = useState(false);
   const [tocada, setTocada] = useState<number | null>(null);
+  const [gana, setGana] = useState(0);
   const habla = useHabla((s) => s.si);
   const turno = useRef(0);
   const leyendo = useRef(-1);
@@ -48,11 +49,11 @@ export function Cuento({ n }: { n: number }) {
     const t = setTimeout(() => {
       if (pag < 0) void decir(cuento.titulo);
       else if (fin) {
-        useEstado.getState().completarCuento(n);
+        const g = useEstado.getState().completarCuento(n); if (g) { setGana(g); setTimeout(() => fx.plata(), 900); }
         fx.fanfarria();
         tacto.exito();
         for (let i = 0; i < 6; i++) chispear((innerWidth * (i + 0.5)) / 6, innerHeight * 0.35, 14, { f: 'confeti', vel: 380, tam: 7, g: 300, vida: 2 });
-        void decir('¡Fin! ¡Qué bien lees!');
+        void decir(g ? [{ voz: '¡Fin! ¡Qué bien lees!' }, { voz: 'Ganaste dos monedas de plata' }] : '¡Fin! ¡Qué bien lees!');
       } else if (auto) void leer();
       else if (pag === 0) void decir('Lee con calma. Toca una palabra si quieres oírla');
     }, 700);
@@ -70,6 +71,7 @@ export function Cuento({ n }: { n: number }) {
             <Arte id={fin ? 'estrella' : cuento.portada} vivo className="a-flotar h-full w-full" />
           </div>
           <h1 className="titulo-mago text-[clamp(1.7rem,7.5vmin,3.6rem)] leading-tight">{fin ? '¡Fin!' : cuento.titulo}</h1>
+          {fin && gana > 0 && <div className="a-brotar flex items-center gap-2" aria-label={`Ganaste ${gana} monedas de plata`}>{Array.from({ length: gana }, (_, i) => <Moneda key={i} tipo="plata" className="a-flotar h-16 w-16" />)}</div>}
           <div className="flex items-center gap-4">
             {fin && <Boton color="crema" onClick={() => setPag(-1)}><IcRepetir className="h-8 w-8" />Otra vez</Boton>}
             <Boton color="verde" className="a-latir" data-cuento-sig onClick={() => (fin ? salir() : pasar(1))}>{fin ? <><IcCheck className="h-8 w-8" />Listo</> : 'Abrir el cuento'}</Boton>
