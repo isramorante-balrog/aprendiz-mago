@@ -3,7 +3,7 @@
 
 # Aprendiz de Mago
 
-**App libre para Android que enseña a leer y escribir en español de México, pensada para niñas y niños de 4 a 7 años.**
+**App libre para Android que enseña a leer, escribir y contar en español de México, pensada para niñas y niños de 4 a 7 años.**
 
 Sin anuncios, sin cuentas, sin rastreo y sin internet.
 
@@ -19,6 +19,8 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 | ![Atrapa criaturas](docs/imagenes/criaturas.png) | ![Pesca de letras](docs/imagenes/pesca.png) |
 | ![El piso es lava](docs/imagenes/lava.png) | ![Taller con el Mega Robot](docs/imagenes/taller.png) |
 | ![Torre de cartas](docs/imagenes/torre.png) | ![Melodía de colores](docs/imagenes/melodia.png) |
+| ![La rana que suma saltando](docs/imagenes/rana.png) | ![Centenas, decenas y unidades con bloques](docs/imagenes/bloques.png) |
+| ![Exámenes y medallas](docs/imagenes/examenes.png) | ![Aventura de superhéroes](docs/imagenes/heroes.png) |
 | ![Repaso sílaba por sílaba](docs/imagenes/repaso.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
 | ![Teatro de Oraciones](docs/imagenes/teatro.png) | ![Cuento](docs/imagenes/cuento.png) |
 
@@ -68,25 +70,42 @@ Las lecciones mezclan siete mecánicas de lectura y escritura (trazar, construir
 
 Cada ronda pide diez aciertos (cinco en la olla, seis notas en la melodía; de tres a cinco cuando se forman palabras) y solo usa la letra de la lección. Al elegir un dibujo aparece su palabra escrita, para que el niño vea cómo se escribe lo que oye.
 
+## Misiones de números
+
+En **Misiones** hay dieciséis retos cortos de matemáticas, aparte del camino de lectura, para practicar y ganar más monedas:
+
+| Etapa | Misiones |
+|---|---|
+| Contar y comparar | hasta cinco, hasta diez, dónde hay más, qué número sigue |
+| Sumas y restas | hasta cinco y hasta diez, con cosas que se cuentan y una rana que salta |
+| Unidades y decenas | una decena y unidades, de diez en diez, hasta cien, sumas de decenas |
+| Centenas y millares | armar, leer y comparar números de tres y cuatro cifras con bloques |
+
+Los números siempre se ven como cantidad antes que como símbolo: diez cubos forman una barra, diez barras una placa y diez placas un cubo grande.
+
+## Exámenes con medalla
+
+Al terminar un mundo o un grupo de misiones se abre su examen: diez preguntas de dos a cinco minutos, que solo empiezan con el PIN de mamá o papá. Con nueve respuestas correctas a la primera se gana una **medalla de oro**, y la primera de cada examen trae una moneda de oro. Si no se logra, el niño escucha un mensaje de ánimo y puede volver a intentarlo. Los resultados se ven en la Zona de Padres.
+
 ## Lo que motiva
 
-- **Once aventuras** que se cambian cuando quieran y transforman todo el escenario: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, pieza por pieza y a la vista, un robot, un castillo, un cohete, un pastel… y al final hay una escena animada con lo que se construyó.
+- **Doce aventuras** que se cambian cuando quieran y transforman todo el escenario: superhéroes, carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, pieza por pieza y a la vista, un robot, un castillo, un cohete, un pastel… y al final hay una escena animada con lo que se construyó.
 - **Siempre distinto.** Dieciséis robots, dieciséis kaijus y dieciséis remates que se combinan en varios escenarios. Las batallas tienen golpes, esquives, contraataque y remate; el kaiju pierde de verdad y se va vendado a su cueva, al mar o al espacio.
-- **Treinta y dos personajes** para elegir. El que escojan camina por el mapa y cruza regiones con ríos y puentes. Se cambia desde el mapa en cualquier momento, y lo que hay junto al camino responde al tocarlo.
-- **Un Taller donde el niño decide.** Puede armar, pieza por pieza y en 3D, un Mega Robot, un Kaiju Supremo, un Unicornio Mágico o un Caballero, además de cinco colecciones. Al completar uno, todas sus piezas se unen en una escena de película; con el robot y el kaiju completos se abre la gran batalla.
-- **Monedas de plata**: una por lección, dos por cuento y tres por mundo terminado. Alcanzan para todo.
-- **Música de siempre.** Dieciséis melodías que los niños han cantado y bailado por generaciones, de «Mambrú» a «Sobre las olas», que van cambiando según el momento.
-- **Monedas de oro**, una por mundo terminado, para la Bóveda de Oro. Ahí están los premios reales que ustedes definen, con foto, y que se entregan con su PIN.
+- **Cuarenta y dos personajes** para elegir, entre ellos diez superhéroes originales. El que escojan camina por el mapa y cruza regiones con ríos y puentes. Se cambia desde el mapa en cualquier momento, y lo que hay junto al camino responde al tocarlo.
+- **Un Taller donde el niño decide.** Puede armar, pieza por pieza y en 3D, un Mega Robot, una Superheroína, una Mega Excavadora, una Bailarina Radiante, un Unicornio Mágico, un Kaiju Supremo o un Caballero, además de ocho colecciones de robots, superhéroes, kaijus, autos, construcción, dinosaurios, naves y fantasía. Son 144 piezas. Al completar uno, todas sus piezas se unen en una escena de película; con el robot y el kaiju completos se abre la gran batalla.
+- **Monedas de plata**: una por lección, dos por cuento, y tres por misión de números y por mundo terminado. Alcanzan para todo.
+- **Música de siempre.** Dieciséis melodías que los niños han cantado y bailado por generaciones, de «Mambrú» al «Jarabe tapatío», que van cambiando según el momento.
+- **Monedas de oro**, una por mundo terminado y otra por la primera medalla de cada examen, para la Bóveda de Oro. Ahí están los premios reales que ustedes definen, con foto, y que se entregan con su PIN.
 
 ## Para mamá y papá
 
-En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN. Adentro encuentras el avance por letra y sílaba, los premios, el historial, las monedas, los ajustes de lectura y sonido, los perfiles y las actualizaciones.
+En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN. Adentro encuentras el avance por letra y sílaba, las misiones, los resultados de los exámenes, los premios, el historial, las monedas, los ajustes de lectura y sonido, los perfiles y las actualizaciones.
 
 **Voz en español.** Todas las frases vienen grabadas dentro de la app y suenan igual en cualquier teléfono, sin internet. Es una voz generada por computadora; así se creó: [scripts/voces](scripts/voces). La voz del teléfono solo se usa para leer los premios que ustedes escriben.
 
 **Música a su gusto.** En *Papás → Música* pueden escuchar cada melodía, leer su historia y apagar las que no quieran.
 
-**Privacidad.** El progreso, los nombres y las fotos se quedan en el dispositivo y no se copian a la nube. La única conexión es una consulta a GitHub para saber si hay una versión nueva.
+**Privacidad.** El progreso, los nombres y las fotos se quedan en el dispositivo y no se copian a la nube. La única conexión es una consulta a GitHub para saber si hay una versión nueva, que se hace al abrir la app y, de vez en cuando, al volver a ella.
 
 ## Instalar
 
@@ -107,6 +126,7 @@ npm test             # currículo, repaso, economía, actualizaciones y audio
 npm run build        # revisa tipos y genera dist/
 npm run apk:debug    # APK de prueba en android/app/build/outputs/apk/debug/
 npm run qa           # un robot juega las 83 lecciones (requiere Playwright global)
+npm run qa -- --misiones   # juega las misiones de números y los exámenes
 ```
 
 Los comandos para PowerShell 7, la firma y la publicación están paso a paso en el [runbook](docs/RUNBOOK.md).
@@ -116,12 +136,12 @@ Los comandos para PowerShell 7, la firma y la publicación están paso a paso en
 | Carpeta | Qué contiene |
 |---|---|
 | `src/data` | Currículo, oraciones, cuentos, colección y trazos de cada letra. Para ampliar el contenido se edita aquí. |
-| `src/core` | Lógica sin pantalla: silabeo, repaso espaciado, creación de retos, estado, guardado y actualizaciones. |
+| `src/core` | Lógica sin pantalla: silabeo, repaso espaciado, creación de retos, misiones de números, exámenes, estado, guardado y actualizaciones. |
 | `src/audio` | Web Audio: efectos generados al momento, y reproductores de la voz y la música grabadas. |
-| `src/art` | Más de 310 ilustraciones vectoriales, una por palabra o personaje. |
+| `src/art` | Más de 320 ilustraciones vectoriales, una por palabra o personaje. |
 | `src/tres` | Motor 2.5D sobre Three.js: material de anime, animaciones, cámara, efectos, batallas, finales y entrada. |
 | `src/scenes` | Paisajes y partículas en Canvas para mapas y teatro. |
-| `arte3d` | Cómo se esculpen los modelos: personajes, robots, kaijus, criaturas y piezas, todo con código. |
+| `arte3d` | Cómo se esculpen los modelos: personajes, superhéroes, robots, kaijus, dinosaurios, vehículos y criaturas, todo con código. |
 | `public/modelos`, `public/figuras`, `public/fondos` | Modelos 3D y los retratos que se sacan de ellos. |
 | `public/musica`, `scripts/musica` | Las melodías y sus arreglos. |
 | `src/games` | Las mecánicas de lectura y, en `arcade/`, los quince minijuegos. |

@@ -24,7 +24,7 @@ export const LUGAR: Record<number, { nombre: string; color: string; claro: strin
 export function Bloque({ v, className = '', style }: { v: number; className?: string; style?: React.CSSProperties }) {
   const { color, claro, oscuro } = LUGAR[v]; const t = { fill: color, stroke: oscuro, strokeWidth: 1.6, strokeLinejoin: 'round' as const };
   if (v === 1) return <svg viewBox="0 0 26 26" className={className} style={style} aria-hidden><path d="M2 8L8 2H24V18L18 24H2Z" {...t} /><path d="M2 8L8 2H24L18 8Z" fill={claro} /><path d="M2 8H18V24M18 8L24 2" fill="none" stroke={oscuro} strokeWidth="1.6" /></svg>;
-  if (v === 10) return <svg viewBox="0 0 26 106" className={className} style={style} aria-hidden><path d="M2 8L8 2H24V98L18 104H2Z" {...t} /><path d="M2 8L8 2H24L18 8Z" fill={claro} /><path d={`M18 8L24 2M18 8V104${Array.from({ length: 9 }, (_, i) => `M2 ${17.6 + i * 9.6}H18L24 ${11.6 + i * 9.6}`).join('')}`} fill="none" stroke={oscuro} strokeWidth="1.3" /></svg>;
+  if (v === 10) return <svg viewBox="0 0 26 106" preserveAspectRatio="xMidYMax meet" className={className} style={style} aria-hidden><path d="M2 8L8 2H24V98L18 104H2Z" {...t} /><path d="M2 8L8 2H24L18 8Z" fill={claro} /><path d={`M18 8L24 2M18 8V104${Array.from({ length: 9 }, (_, i) => `M2 ${17.6 + i * 9.6}H18L24 ${11.6 + i * 9.6}`).join('')}`} fill="none" stroke={oscuro} strokeWidth="1.3" /></svg>;
   const mil = v === 1000; const f = mil ? 26 : 8; const L = 100;
   return <svg viewBox={`0 0 ${L + f + 4} ${L + f + 4}`} className={className} style={style} aria-hidden><path d={`M2 ${2 + f}L${2 + f} 2H${L + f + 2}V${L + 2}L${L + 2} ${L + f + 2}H2Z`} {...t} strokeWidth="2.4" /><path d={`M2 ${2 + f}L${2 + f} 2H${L + f + 2}L${L + 2} ${2 + f}Z`} fill={claro} /><path d={`M${L + 2} ${2 + f}L${L + f + 2} 2M2 ${2 + f}H${L + 2}V${L + f + 2}${Array.from({ length: 9 }, (_, i) => `M${12 + i * 10} ${2 + f}V${L + f + 2}M2 ${12 + f + i * 10}H${L + 2}${mil ? `L${L + f + 2} ${12 + i * 10}M${12 + i * 10} ${2 + f}L${12 + f + i * 10} 2` : ''}`).join('')}`} fill="none" stroke={oscuro} strokeWidth="1.3" /></svg>;
 }
@@ -210,6 +210,13 @@ function Armar({ r, onAcierto }: Props<'bloques'>) {
     if (d > 0 && k === quiere(v) + 1) return fallo([{ voz: 'Hay de más. Toca uno para quitarlo' }]);
     if (d > 0) void decir(digo(k * v));
   };
+  // Todos los bloques caben siempre enteros: contarlos es el chiste
+  const { w, h } = useVentana(); const W = Math.min(34, 97 / vs.length) - 3; const H = 33;
+  const rejilla = (v: number) => {
+    const n = Math.max(hay[v] ?? 0, quiere(v), 1); const ancho = (W * Math.min(w, 1100)) / 100; const alto = (H * (h - 100)) / 100; let cols = 1; let mejor = 0;
+    for (let c = 1; c <= n; c++) { const l = Math.min(ancho / c, alto / Math.ceil(n / c)); if (l > mejor) { mejor = l; cols = c; } }
+    return { cols, lado: `min(${(W / cols - 0.6).toFixed(1)}cqw, ${(H / Math.ceil(n / cols) - 1).toFixed(1)}cqh, ${v === 1 ? 9 : 26}cqmin)` };
+  };
   return (
     <div className={CAJA}>
       <div className="flex items-center gap-[4cqmin]"><span className="lee rounded-3xl bg-white/90 px-[5cqmin] tabular-nums" style={{ fontSize: '15cqmin', lineHeight: 1.2 }}>{[...String(r.n)].map((c, i) => <span key={i} style={{ color: LUGAR[vs[i]].oscuro }}>{c}</span>)}</span><span className="lee tabular-nums text-white" style={{ fontSize: '9cqmin' }}>{bien ? '¡' : ''}{total}{bien ? '!' : ''}</span></div>
@@ -218,7 +225,8 @@ function Armar({ r, onAcierto }: Props<'bloques'>) {
           const k = hay[v] ?? 0; const L = LUGAR[v]; const pide = ayuda && k < quiere(v);
           return (
             <button key={v} type="button" data-lugar={v} aria-label={`${L.nombre}: ${k}. Toca para quitar`} onClick={() => k && pon(v, -1)} className={`relative flex min-w-0 flex-1 flex-col items-center justify-end overflow-hidden rounded-3xl border-4 pb-1 ${pide ? 'a-brillar' : ''}`} style={{ borderColor: L.color, background: 'rgba(255,255,255,.88)', maxWidth: '34cqw' }}>
-              <span className={`flex min-h-0 w-full flex-1 items-end justify-center gap-[2%] px-1 ${v === 10 ? '' : 'flex-wrap content-end'}`}>{Array.from({ length: k }, (_, i) => <Bloque key={i} v={v} className="a-brotar" style={v === 10 ? { height: '92%', maxWidth: '10.4%', animationDuration: '.3s' } : { width: v === 1 ? `min(30%, ${k > 6 ? 9 : 10}cqh)` : k > 4 ? '30%' : k > 1 ? '45%' : 'min(80%, 34cqh)', animationDuration: '.3s' }} />)}</span>
+              {v === 10 ? <span className="flex min-h-0 w-full flex-1 items-end justify-center gap-[2%] px-1">{Array.from({ length: k }, (_, i) => <Bloque key={i} v={v} className="a-brotar" style={{ height: '92%', maxWidth: '10.4%', animationDuration: '.3s' }} />)}</span>
+                : <span className="grid min-h-0 w-full flex-1 content-end justify-center gap-[.5cqmin]" style={{ gridTemplateColumns: `repeat(${rejilla(v).cols}, auto)` }}>{Array.from({ length: k }, (_, i) => <Bloque key={i} v={v} className="a-brotar" style={{ width: rejilla(v).lado, height: rejilla(v).lado, animationDuration: '.3s' }} />)}</span>}
               <span className="lee mt-1 leading-none tabular-nums" style={{ color: L.oscuro, fontSize: '8cqmin' }}>{k}</span>
             </button>
           );
