@@ -9,7 +9,7 @@ import { leccionPorId, UNIDADES } from '../data/curriculo';
 import type { Leccion as TLeccion } from '../data/tipos';
 import { Constructor, Perdida } from '../games/Constructor';
 import { Detective } from '../games/Detective';
-import { Arcade } from '../games/Arcade';
+import { Arcade, DE_CONTROL } from '../games/Arcade';
 import { Parejas } from '../games/Parejas';
 import { Repaso } from '../games/Repaso';
 import { Teatro } from '../games/Teatro';
@@ -102,8 +102,8 @@ export function Leccion({ id }: { id: string }) {
     if (saltando.current) return;
     const r = retos[n];
     // Pasado a puro toque: se juega una vez más, ya con el oído atento.
-    // Al cortar es fácil rozar una fruta de más, así que ahí se perdona un poco
-    if (fallos >= (r.modo === 'arcade' && r.juego === 'corta' ? 8 : 5) && otra !== n) { useEstado.getState().anotar(r.claves, false); setOtra(n); fx.desbloqueo(); void decir([{ voz: '¡Casi lo dominas! Una vez más, escuchando con calma' }, { pausa: 250 }, ...consignaDe(r, autoLee)]); return; }
+    // Donde es fácil rozar algo de más se perdona un poco
+    if (fallos >= (r.modo === 'arcade' && DE_CONTROL.has(r.juego) ? 8 : 5) && otra !== n) { useEstado.getState().anotar(r.claves, false); setOtra(n); fx.desbloqueo(); void decir([{ voz: '¡Casi lo dominas! Una vez más, escuchando con calma' }, { pausa: 250 }, ...consignaDe(r, autoLee)]); return; }
     saltando.current = true;
     useEstado.getState().anotar(r.claves, alPrimero);
     fx.acierto(n);
