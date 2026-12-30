@@ -1,16 +1,31 @@
 import type { Leccion, Modo, Oracion } from '../data/tipos';
 import { LECCIONES, indiceDe } from '../data/curriculo';
 import { dividirSilabas } from './silabas';
-import { seConfunden } from '../art/indice';
+import { ARTE, seConfunden, SIN_NOMBRE } from '../art/indice';
 import { pendientes, type Dominios } from './repaso';
 
 export type Dicho = { voz: string } | { fon: string } | { pausa: number };
+/** Lo que flota, vuela o se corta en un minijuego: texto o dibujo. */
+export interface Carga { t?: string; arte?: string }
+export type JuegoId = 'cubos' | 'olla' | 'criaturas' | 'corta' | 'serpiente' | 'corredor' | 'globo' | 'goles' | 'canastas' | 'linterna' | 'lava' | 'pastel' | 'garra';
+export interface RetoArcade {
+  modo: 'arcade'; juego: JuegoId; claves: string[]; consigna: Dicho[]; repite: Dicho[];
+  buenas: Carga[]; malas: Carga[]; cuantos: number;
+  /** Las buenas se piden una por una, en ese orden. */
+  orden: boolean;
+  /** Letra que sale de la olla o que se muestra como ayuda. */
+  lema: string;
+  /** Palabra que se arma con las sílabas. */
+  palabra?: string;
+  /** Palabras que se leen una tras otra: la voz pide la siguiente. */
+  pide?: string[];
+}
 export interface Opcion { texto?: string; arte?: string; /** no cambia con la preferencia de mayúsculas */ fija?: boolean }
 
 interface Base { claves: string[] }
 export type Reto =
   | (Base & { modo: 'detective'; consigna: Dicho[]; repite: Dicho[]; muestra?: Opcion; frase?: string; opciones: Opcion[]; correcta: number; soloOido: boolean; pista?: string })
-  | (Base & { modo: 'lluvia'; consigna: Dicho[]; repite: Dicho[]; objetivo: string; otras: string[]; cuantos: number })
+  | RetoArcade
   | (Base & { modo: 'trazo'; consigna: Dicho[]; repite: Dicho[]; texto: string; caso: 'preferido' | 'contrario' })
   | (Base & { modo: 'constructor'; consigna: Dicho[]; repite: Dicho[]; palabra: string; silabas: string[]; fichas: string[] })
   | (Base & { modo: 'perdida'; consigna: Dicho[]; repite: Dicho[]; palabra: string; silabas: string[]; hueco: number; opciones: string[] })
@@ -62,6 +77,44 @@ function conocido(i: number) {
   };
 }
 
+const MISION: Record<JuegoId, { suena: string; dice: string; orden: string }> = {
+  cubos: { suena: '¡A minar! Rompe los cubos que suenan así:', dice: '¡A minar! Rompe los cubos que dicen:', orden: '¡A minar! Rompe los cubos en orden y forma la palabra:' },
+  olla: { suena: 'Echa a la olla mágica todo lo que empieza con:', dice: 'Echa a la olla mágica todo lo que empieza con:', orden: 'Echa a la olla mágica todo lo que empieza con:' },
+  criaturas: { suena: 'Lanza tu orbe y atrapa a las criaturas que traen:', dice: 'Lanza tu orbe y atrapa a las criaturas que traen:', orden: 'Lanza tu orbe y atrapa en orden la palabra:' },
+  corta: { suena: 'Corta con tu dedo las frutas que suenan así:', dice: 'Corta con tu dedo las frutas que dicen:', orden: 'Corta las frutas en orden y forma la palabra:' },
+  serpiente: { suena: 'Guía a la serpiente para que se coma las que suenan así:', dice: 'Guía a la serpiente para que se coma las que dicen:', orden: 'Guía a la serpiente y come en orden la palabra:' },
+  corredor: { suena: '¡Corre y salta! Alcanza las que suenan así:', dice: '¡Corre y salta! Alcanza las que dicen:', orden: '¡Corre y salta! Alcanza en orden la palabra:' },
+  globo: { suena: '¡Que no caiga el globo! Toca las estrellas que suenan así:', dice: '¡Que no caiga el globo! Toca las estrellas que dicen:', orden: '¡Que no caiga el globo! Toca en orden la palabra:' },
+  goles: { suena: '¡A meter goles! Jala el balón, mide tu fuerza y apunta a:', dice: '¡A meter goles! Jala el balón, mide tu fuerza y apunta a:', orden: '¡A meter goles! Jala el balón, mide tu fuerza y apunta a:' },
+  canastas: { suena: '¡A encestar! Jala el balón, mide tu fuerza y apunta a:', dice: '¡A encestar! Jala el balón, mide tu fuerza y apunta a:', orden: '¡A encestar! Jala el balón, mide tu fuerza y apunta a:' },
+  linterna: { suena: 'Todo está muy oscuro. Busca con tu linterna las que suenan así:', dice: 'Todo está muy oscuro. Busca con tu linterna las que dicen:', orden: 'Todo está muy oscuro. Encuentra en orden la palabra:' },
+  lava: { suena: '¡El piso es lava! Salta a las piedras que suenan así:', dice: '¡El piso es lava! Salta a las piedras que dicen:', orden: '¡El piso es lava! Salta de piedra en piedra y forma la palabra:' },
+  pastel: { suena: 'Hagamos un pastel. Suelta las capas que suenan así:', dice: 'Hagamos un pastel. Suelta las capas que dicen:', orden: 'Hagamos un pastel. Suelta las capas en orden y forma la palabra:' },
+  garra: { suena: 'Usa la garra y saca las cápsulas que suenan así:', dice: 'Usa la garra y saca las cápsulas que dicen:', orden: 'Usa la garra y saca en orden la palabra:' },
+};
+/** Todas las consignas, para grabarlas con la voz de la app. */
+export const CONSIGNAS = [...new Set(Object.values(MISION).flatMap((x) => Object.values(x)))];
+const EMPIEZA: Partial<Record<JuegoId, string>> = { olla: MISION.olla.dice, linterna: 'Todo está muy oscuro. Busca con tu linterna lo que empieza con:', garra: 'Usa la garra y saca lo que empieza con:' };
+const PIDE: Partial<Record<JuegoId, string>> = { garra: 'Usa la garra. Lee y saca la palabra:', criaturas: 'Lanza tu orbe. Lee y atrapa la palabra:', goles: '¡A meter goles! Lee y apunta a la palabra:', canastas: '¡A encestar! Lee y apunta a la palabra:', linterna: 'Todo está muy oscuro. Lee y encuentra la palabra:' };
+CONSIGNAS.push(...Object.values(EMPIEZA), ...Object.values(PIDE));
+
+/** Juegos que sirven para cada tipo de práctica. */
+const PARA = {
+  letras: ['corta', 'criaturas', 'corredor', 'serpiente', 'goles', 'globo', 'cubos', 'garra', 'canastas', 'lava', 'linterna', 'pastel'],
+  empieza: ['olla', 'linterna', 'olla', 'garra'],
+  orden: ['lava', 'cubos', 'pastel', 'serpiente', 'criaturas', 'corta'],
+  palabras: ['garra', 'criaturas', 'goles', 'linterna', 'canastas'],
+} satisfies Record<string, JuegoId[]>;
+const VECES: Partial<Record<JuegoId, number>> = { goles: 3, canastas: 3, criaturas: 3, garra: 3, corta: 5, cubos: 4 };
+
+/** Primer sonido de una palabra, con las claves del sintetizador. */
+export function primerSonido(w: string): string {
+  const s = sonido(w);
+  return s.startsWith('ch') ? 'ch' : s[0] === 'G' ? 'g' : s[0] === 'r' ? 'rr' : s[0];
+}
+const DIBUJOS = Object.keys(ARTE).filter((x) => !SIN_NOMBRE.has(x));
+const conSonido = (fon: string) => DIBUJOS.filter((x) => primerSonido(x) === fon);
+
 export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Azar = Math.random): Reto[] {
   const i = indiceDe(l.id);
   const sabe = conocido(i);
@@ -102,12 +155,43 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
     }
     return r;
   };
-  const nOpc = l.unidad <= 1 ? 3 : 4;
   const vecinas = (s: string) => [...barajar(l.silabas, az), ...barajar(sabe.silabas, az)].filter((x) => x !== s);
   const chocaSonido = (a: string, b: string) => sonido(a) === sonido(b);
+  /** Dibujos con otro sonido inicial y que no se presten a confusión. */
+  const sinSonido = (fon: string) => barajar(DIBUJOS.filter((x) => primerSonido(x) !== fon), az).slice(0, 6);
   let vez = 0;
   let nOracion = 0;
   let nTeatro = 0;
+
+  // ── Minijuegos: rotan para que ninguna lección se sienta igual a la anterior ──
+  const jugados = new Set<JuegoId>();
+  const giro = i * 5 + reloj;
+  function juegoPara(tipo: keyof typeof PARA): JuegoId {
+    const fijo = import.meta.env.DEV ? (globalThis as { __juegoFijo?: JuegoId }).__juegoFijo : undefined;
+    const xs = PARA[tipo] as JuegoId[];
+    if (fijo && xs.includes(fijo)) return fijo;
+    const j = Array.from({ length: xs.length }, (_, k) => xs[(giro + k) % xs.length]).find((x) => !jugados.has(x)) ?? xs[giro % xs.length];
+    jugados.add(j);
+    return j;
+  }
+  function letras(meta: string, otras: string[], clave: string, dice: Dicho, suena: boolean): RetoArcade {
+    const juego = juegoPara('letras');
+    return { modo: 'arcade', juego, claves: [clave], buenas: [{ t: meta }], malas: otras.map((t) => ({ t })), cuantos: VECES[juego] ?? 4, orden: false, lema: meta, consigna: [{ voz: MISION[juego][suena ? 'suena' : 'dice'] }, dice], repite: [dice] };
+  }
+  function empieza(grafema: string, fon: string, buenas: string[], malas: string[]): RetoArcade {
+    const juego = juegoPara('empieza');
+    const cuantos = Math.min(juego === 'olla' ? 4 : 3, buenas.length);
+    return { modo: 'arcade', juego, claves: [`f:${grafema}`], buenas: barajar(buenas, az).slice(0, 5).map((arte) => ({ arte })), malas: malas.map((arte) => ({ arte })), cuantos, orden: false, lema: grafema, consigna: [{ voz: EMPIEZA[juego]! }, { fon }], repite: [{ fon }] };
+  }
+  function enOrden(w: string, silabas: string[], extra: string[]): RetoArcade {
+    const juego = juegoPara('orden');
+    return { modo: 'arcade', juego, claves: [`p:${w}`], buenas: silabas.map((t) => ({ t })), malas: extra.map((t) => ({ t })), cuantos: silabas.length, orden: true, lema: silabas[0], palabra: w, consigna: [{ voz: MISION[juego].orden }, { voz: w }], repite: [{ voz: w }] };
+  }
+  function leerPalabras(ws: string[], otras: string[]): RetoArcade {
+    const juego = juegoPara('palabras');
+    return { modo: 'arcade', juego, claves: ws.map((w) => `p:${w}`), buenas: ws.map((t) => ({ t })), malas: otras.map((t) => ({ t })), cuantos: ws.length, orden: true, lema: ws[0], pide: ws, consigna: [{ voz: PIDE[juego]! }, { voz: ws[0] }], repite: [{ voz: ws[0] }] };
+  }
+  let nConstruye = 0;
 
   const hacer: Record<Modo, (turno: number) => Reto> = {
     detective(turno) {
@@ -117,64 +201,45 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
         const nueva = l.foco[0]?.grafema;
         const v = nueva && az() < 0.75 ? nueva : objetivo('f', l.silabas.filter((s) => ini[s] || s === nueva), (x) => !!ini[x], turno);
         if (vez % 2 === 1 || !ini[v]) {
-          const otras = barajar(l.silabas.filter((x) => x !== v), az).slice(0, nOpc - 1);
-          const ops = barajar([v, ...otras, ...FIGURAS].slice(0, nOpc), az);
-          return {
-            modo: 'detective', claves: [`f:${v}`], soloOido: true, consigna: [{ voz: '¡Escucha! Atrapa la burbuja que suena así:' }, { fon: v }], repite: [{ fon: v }],
-            opciones: ops.map((t) => ({ texto: t })), correcta: ops.indexOf(v), pista: ini[v]?.[0],
-          };
+          const otras = l.silabas.filter((x) => x !== v);
+          return letras(v, otras.length ? otras : FIGURAS, `f:${v}`, { fon: v }, true);
         }
-        const bien = barajar(ini[v], az)[0];
-        const mal = barajar(Object.entries(ini).filter(([k]) => k !== v).map(([, xs]) => barajar(xs, az)[0]), az).slice(0, 2);
-        const ops = barajar([bien, ...mal], az);
-        return {
-          modo: 'detective', claves: [`f:${v}`], soloOido: false, muestra: { texto: v }, consigna: [{ voz: '¿Cuál empieza con' }, { fon: v }, { voz: '?' }], repite: [{ fon: v }],
-          opciones: ops.map((x) => ({ arte: x })), correcta: ops.indexOf(bien), pista: bien,
-        };
+        const mal = barajar(Object.entries(ini).filter(([k]) => k !== v).flatMap(([, xs]) => xs), az).slice(0, 5);
+        return empieza(v, v, ini[v], mal);
       }
       if (l.oraciones?.length) {
         const o = l.oraciones[nOracion++ % l.oraciones.length];
         const ops = barajar([o.pregunta.respuesta, ...o.pregunta.otras], az);
         return {
-          modo: 'detective', claves: [], soloOido: false, frase: o.texto + '.', consigna: [{ voz: 'Lee la oración. ' + o.pregunta.texto }], repite: [{ voz: o.texto }, { pausa: 250 }, { voz: o.pregunta.texto }],
+          modo: 'detective', claves: [], soloOido: false, frase: o.texto + '.', consigna: [{ voz: 'Lee la oración' }, { pausa: 200 }, { voz: o.pregunta.texto }], repite: [{ voz: o.texto }, { pausa: 250 }, { voz: o.pregunta.texto }],
           opciones: ops.map((x) => ({ arte: x })), correcta: ops.indexOf(o.pregunta.respuesta), pista: o.pregunta.respuesta,
         };
       }
       const foco = l.foco[0];
       if (vez === 1 && foco && foco.fonema && foco.grafema.length <= 2 && sabe.letras.length >= 4 && l.unidad <= 3) {
         const v = foco.grafema;
-        const otras = distintas(barajar(sabe.letras.filter((x) => !VOCALES.includes(x) && x !== 'h'), az), nOpc - 1, [v], (a, b) => fonemaDe(a) === fonemaDe(b) || (a[0] === 'r' && b[0] === 'r'));
-        const ops = barajar([v, ...otras, ...VOCALES].slice(0, nOpc), az);
-        return {
-          modo: 'detective', claves: [`f:${v}`], soloOido: true, consigna: [{ voz: 'Atrapa el sonido' }, { fon: foco.fonema }, { voz: `como en ${foco.ancla}` }], repite: [{ fon: foco.fonema }, { voz: foco.ancla }],
-          opciones: ops.map((t) => ({ texto: t })), correcta: ops.indexOf(v), pista: foco.ancla,
-        };
+        const suyas = conSonido(foco.fonema);
+        if (suyas.length >= 3 && foco.fonema !== 'r' && i % 2 === 0) return empieza(v, foco.fonema, suyas, sinSonido(foco.fonema));
+        const otras = distintas(barajar(sabe.letras.filter((x) => !VOCALES.includes(x) && x !== 'h'), az), 4, [v], (a, b) => fonemaDe(a) === fonemaDe(b) || (a[0] === 'r' && b[0] === 'r'));
+        return letras(v, [...otras, ...VOCALES].slice(0, 4), `f:${v}`, { fon: foco.fonema }, true);
       }
       if (vez % 2 === 1 || !l.palabras.length) {
         const s = objetivo('s', l.silabas, undefined, turno);
-        const ops = barajar([s, ...distintas(vecinas(s), nOpc - 1, [s], chocaSonido)], az);
-        return {
-          modo: 'detective', claves: [`s:${s}`], soloOido: true, consigna: [{ voz: '¡Atrapa la burbuja que dice' }, { voz: s }], repite: [{ voz: s }],
-          opciones: ops.map((t) => ({ texto: t })), correcta: ops.indexOf(s),
-        };
+        return letras(s, distintas(vecinas(s), 4, [s], chocaSonido), `s:${s}`, { voz: s }, false);
       }
       const lee = barajar([...l.palabras, ...l.extra], az);
       const w = objetivo('p', l.palabras, undefined, turno);
-      const ops = barajar([w, ...distintas([...lee, ...barajar(sabe.palabras, az)], 2, [w], (a, b) => a === b || seConfunden(a, b))], az);
-      return {
-        modo: 'detective', claves: [`p:${w}`], soloOido: false, muestra: { arte: w }, consigna: [{ voz: '¿Dónde dice' }, { voz: w }, { voz: '?' }], repite: [{ voz: w }],
-        opciones: ops.map((t) => ({ texto: t })), correcta: ops.indexOf(w),
-      };
+      const ws = distintas([w, ...barajar(l.palabras, az), ...barajar(sabe.palabras, az)], 3, [], (a, b) => chocaSonido(a, b) || seConfunden(a, b));
+      return leerPalabras(ws, distintas([...lee, ...barajar(sabe.palabras, az)], 3, ws, (a, b) => chocaSonido(a, b) || seConfunden(a, b)));
     },
     lluvia(turno) {
       if (l.unidad === 1) {
         const v = objetivo('f', l.foco[0] && az() < 0.7 ? [l.foco[0].grafema] : l.silabas, undefined, turno);
         const otras = l.silabas.filter((x) => x !== v);
-        return { modo: 'lluvia', claves: [`f:${v}`], objetivo: v, otras: otras.length ? otras : FIGURAS, cuantos: 5, consigna: [{ voz: '¡Lluvia de letras! Toca todas las que suenan' }, { fon: v }], repite: [{ fon: v }] };
+        return letras(v, otras.length ? otras : FIGURAS, `f:${v}`, { fon: v }, true);
       }
       const s = objetivo('s', l.silabas, undefined, turno);
-      const otras = distintas(vecinas(s), 4, [s], chocaSonido);
-      return { modo: 'lluvia', claves: [`s:${s}`], objetivo: s, otras, cuantos: 5, consigna: [{ voz: '¡Lluvia mágica! Toca todas las que dicen' }, { voz: s }], repite: [{ voz: s }] };
+      return letras(s, distintas(vecinas(s), 4, [s], chocaSonido), `s:${s}`, { voz: s }, false);
     },
     trazo(turno) {
       const foco = l.foco[0];
@@ -182,17 +247,18 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
         const v = foco?.grafema ?? objetivo('f', l.silabas, undefined, turno);
         const contrario = usados.has(`t:${v}`);
         usados.add(`t:${v}`);
-        const dice: Dicho[] = v === 'h' ? [{ voz: 'La hache es calladita' }] : [{ fon: fonemaDe(v) }];
-        return { modo: 'trazo', claves: [`f:${v}`], texto: v, caso: contrario ? 'contrario' : 'preferido', consigna: [{ voz: 'Sigue el camino de estrellas y dibuja' }, ...dice], repite: dice };
+        const dice: Dicho[] = v === 'h' ? [{ voz: 'La hache es calladita. No suena.' }] : [{ fon: fonemaDe(v) }];
+        return { modo: 'trazo', claves: [`f:${v}`], texto: v, caso: contrario ? 'contrario' : 'preferido', consigna: [{ voz: 'Sigue el camino de estrellas y dibuja:' }, ...dice], repite: dice };
       }
       const s = barajar(l.silabas.filter((x) => x.length === 2), az)[0] ?? l.silabas[0];
-      return { modo: 'trazo', claves: [`s:${s}`], texto: s, caso: 'preferido', consigna: [{ voz: 'Dibuja con tu pincel mágico' }, { voz: s }], repite: [{ voz: s }] };
+      return { modo: 'trazo', claves: [`s:${s}`], texto: s, caso: 'preferido', consigna: [{ voz: 'Dibuja con tu pincel mágico:' }, { voz: s }], repite: [{ voz: s }] };
     },
     constructor(turno) {
       const w = objetivo('p', palabrasPara(2), (x) => dividirSilabas(x).length >= 2, turno);
       const silabas = dividirSilabas(w);
       const extra = distintas(vecinas(''), silabas.length >= 4 ? 1 : l.unidad <= 2 && l.id < '2-4' ? 1 : 2, silabas, (a, b) => a === b || chocaSonido(a, b));
-      return { modo: 'constructor', claves: [`p:${w}`], palabra: w, silabas, fichas: barajar([...silabas, ...extra], az), consigna: [{ voz: 'Construye la palabra' }, { voz: w }], repite: [{ voz: w }] };
+      if (nConstruye++ % 2 === 0) return enOrden(w, silabas, extra);
+      return { modo: 'constructor', claves: [`p:${w}`], palabra: w, silabas, fichas: barajar([...silabas, ...extra], az), consigna: [{ voz: 'Construye la palabra:' }, { voz: w }], repite: [{ voz: w }] };
     },
     perdida(turno) {
       const w = objetivo('p', palabrasPara(2), (x) => dividirSilabas(x).length >= 2, turno);
@@ -201,7 +267,7 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
       const interesa = idx.filter((k) => l.silabas.includes(silabas[k]));
       const hueco = barajar(interesa.length && l.palabras.includes(w) ? interesa : idx, az)[0];
       const opciones = barajar([silabas[hueco], ...distintas(vecinas(silabas[hueco]), 2, [silabas[hueco]], chocaSonido)], az);
-      return { modo: 'perdida', claves: [`p:${w}`, `s:${silabas[hueco]}`], palabra: w, silabas, hueco, opciones, consigna: [{ voz: 'Se perdió una sílaba de' }, { voz: w }, { voz: '¿Cuál es?' }], repite: [{ voz: w }] };
+      return { modo: 'perdida', claves: [`p:${w}`, `s:${silabas[hueco]}`], palabra: w, silabas, hueco, opciones, consigna: [{ voz: w }, { pausa: 200 }, { voz: 'Se perdió una sílaba. ¿Cuál es?' }], repite: [{ voz: w }] };
     },
     parejas() {
       if (l.unidad === 1) {
@@ -224,7 +290,7 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
       const o = l.oraciones![nTeatro++ % l.oraciones!.length];
       const bloques = barajar(o.texto.split(' '), az);
       if (bloques.join(' ') === o.texto) bloques.push(bloques.shift()!);
-      return { modo: 'teatro', claves: [], oracion: o, bloques, consigna: [{ voz: '¡Arriba el telón! Ordena la oración' }, { voz: o.texto }], repite: [{ voz: o.texto }] };
+      return { modo: 'teatro', claves: [], oracion: o, bloques, consigna: [{ voz: '¡Arriba el telón! Ordena la oración:' }, { voz: o.texto }], repite: [{ voz: o.texto }] };
     },
   };
 

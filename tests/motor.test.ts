@@ -5,7 +5,7 @@ import { LECCIONES, leccionPorId, indiceDe, rasgosHasta } from '../src/data/curr
 import { analizar } from '../src/core/silabas';
 import { abierta, normalizar, perfilActivo, useEstado, inicial } from '../src/core/estado';
 import { PIEZAS } from '../src/data/coleccion';
-import { seConfunden } from '../src/art/indice';
+import { ARTE, seConfunden } from '../src/art/indice';
 
 describe('repaso espaciado', () => {
   it('sube con aciertos, baja con ayudas y nunca se pierde', () => {
@@ -51,7 +51,17 @@ describe('generador de retos', () => {
           }
           if (r.modo === 'constructor') { expect(legible(r.palabra), pista).toBe(true); r.silabas.forEach((s) => expect(r.fichas, pista).toContain(s)); expect(r.silabas.length).toBeGreaterThan(1); }
           if (r.modo === 'perdida') { expect(r.opciones, pista).toContain(r.silabas[r.hueco]); expect(new Set(r.opciones.map(sonido)).size, pista).toBe(r.opciones.length); expect(r.opciones.length, pista).toBe(3); }
-          if (r.modo === 'lluvia') { expect(r.otras.length, pista).toBeGreaterThan(0); expect(r.otras.map(sonido), pista).not.toContain(sonido(r.objetivo)); }
+          if (r.modo === 'arcade') {
+            const id = (q: { t?: string; arte?: string }) => (q.t ? sonido(q.t) || q.t : q.arte!);
+            expect(r.buenas.length, pista).toBeGreaterThan(0);
+            expect(r.malas.length, pista).toBeGreaterThan(0);
+            expect(r.cuantos, pista).toBeGreaterThan(0);
+            if (r.orden) expect(r.cuantos, pista).toBe(r.buenas.length);
+            r.malas.forEach((m) => { expect(r.buenas.map(id), pista).not.toContain(id(m)); if (m.arte) expect(ARTE[m.arte], pista).toBeTruthy(); });
+            if (l.unidad > 1) [...r.buenas, ...r.malas].forEach((q) => q.t && q.t.length > 2 && expect(legible(q.t), pista).toBe(true));
+            if (r.palabra) expect(r.buenas.map((q) => q.t).join(''), pista).toBe(r.palabra);
+            if (r.pide) r.pide.forEach((w) => expect(ARTE[w], pista).toBeTruthy());
+          }
           if (r.modo === 'parejas') { const bs = r.pares.map((p) => p.b.arte ?? p.b.texto!); expect(bs.length, pista).toBeGreaterThanOrEqual(3); bs.forEach((a, i) => bs.forEach((b, j) => { if (i < j && l.unidad > 1) expect(seConfunden(a, b), pista).toBe(false); })); }
           if (r.modo === 'teatro') expect([...r.bloques].sort()).toEqual(r.oracion.texto.split(' ').sort());
         });
@@ -66,6 +76,18 @@ describe('generador de retos', () => {
     expect(sonido('ha')).toBe('a');
     expect(sonido('cha')).toBe('cha');
     expect(sonido('gue')).not.toBe(sonido('ge'));
+  });
+});
+
+describe('minijuegos', () => {
+  it('aparecen los 13 y varían de una lección a otra', () => {
+    const vistos = new Set<string>();
+    LECCIONES.forEach((l) => {
+      const js = crearRetos(l, {}, 0, azarDe(1)).flatMap((r) => (r.modo === 'arcade' ? [r.juego] : []));
+      js.forEach((j) => vistos.add(j));
+      expect(new Set(js).size, `${l.id}: ${js}`).toBe(js.length);
+    });
+    expect(vistos.size).toBe(13);
   });
 });
 

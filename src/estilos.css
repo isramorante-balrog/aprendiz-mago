@@ -221,4 +221,14 @@
   .armar { --aw: 60cqw; display: grid; grid-template: 1fr 1fr / 34% 1fr; align-items: center; justify-items: center; }
   .armar-dibujo { grid-row: 1 / 3; width: 58cqh; height: 58cqh; }
 }
+/* Minijuegos: ocupan toda la pantalla y la escena vuelve a celebrar */
+.arcade { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.arcade-marca { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: calc(max(8px, var(--s-arriba)) + 4px); }
+.accion .lec-juego { left: 0; right: 0; top: 0; bottom: 0; width: 100%; transition: none; }
+.accion .lec-barra { width: auto; pointer-events: none; }
+.accion .lec-barra button { pointer-events: auto; }
+.accion .lec-barra [role=progressbar] { display: none; }
+.accion .lec-compa { top: max(8px, var(--s-arriba)); right: calc(10px + var(--s-der)); bottom: auto; height: 74px; z-index: 11; }
+@media (orientation: landscape) { .accion .lec-escena { left: 101%; } }
+@media (orientation: portrait) { .accion .lec-escena { top: -36%; } }
 .fase-final .lec-escena, .fase-premio .lec-escena { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; z-index: 5; }

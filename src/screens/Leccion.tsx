@@ -9,7 +9,7 @@ import { leccionPorId, UNIDADES } from '../data/curriculo';
 import type { Leccion as TLeccion } from '../data/tipos';
 import { Constructor, Perdida } from '../games/Constructor';
 import { Detective } from '../games/Detective';
-import { Lluvia } from '../games/Lluvia';
+import { Arcade } from '../games/Arcade';
 import { Parejas } from '../games/Parejas';
 import { Teatro } from '../games/Teatro';
 import { Trazo } from '../games/Trazo';
@@ -27,6 +27,7 @@ import { Palabra, useCaso } from '../ui/Texto';
 function consignaDe(r: Reto, autoLee: boolean): Dicho[] {
   if (autoLee) return r.consigna;
   switch (r.modo) {
+    case 'arcade': return r.palabra ? [{ voz: 'Mira el dibujo. Junta las sílabas en orden' }] : r.pide ? [r.consigna[0]] : r.consigna;
     case 'constructor': return [{ voz: 'Construye el nombre de este dibujo' }];
     case 'perdida': return [{ voz: 'Se perdió una sílaba. Lee y encuéntrala' }];
     case 'detective': return r.muestra?.arte ? [{ voz: '¿Dónde está escrito el nombre de este dibujo?' }] : r.consigna;
@@ -37,7 +38,8 @@ function consignaDe(r: Reto, autoLee: boolean): Dicho[] {
 function refuerzo(r: Reto): Dicho[] {
   switch (r.modo) {
     case 'constructor': case 'perdida': return [{ voz: `¡${r.palabra}!` }];
-    case 'detective': case 'lluvia': case 'trazo': return r.repite.filter((d) => !('pausa' in d)).slice(0, 1);
+    case 'arcade': return r.palabra ? [{ voz: `¡${r.palabra}!` }] : [];
+    case 'detective': case 'trazo': return r.repite.filter((d) => !('pausa' in d)).slice(0, 1);
     default: return [];
   }
 }
@@ -98,7 +100,7 @@ export function Leccion({ id }: { id: string }) {
   const r = retos[n];
   const props = { tema, autoLee, onAcierto: acierto };
   return (
-    <main className={`leccion fase-${fase} ${fase === 'juego' && r.modo === 'teatro' && !celebra ? 'cine' : ''}`} style={{ ['--a' as string]: UNIDADES[l.unidad - 1].colores.cielo, ['--b' as string]: UNIDADES[l.unidad - 1].colores.cielo2 }}>
+    <main className={`leccion fase-${fase} ${fase === 'juego' && !celebra ? (r.modo === 'teatro' ? 'cine' : r.modo === 'arcade' ? 'accion' : '') : ''}`} style={{ ['--a' as string]: UNIDADES[l.unidad - 1].colores.cielo, ['--b' as string]: UNIDADES[l.unidad - 1].colores.cielo2 }}>
       <section className="lec-escena" onPointerDown={(e) => { if (fase !== 'presenta') chispear(e.clientX, e.clientY, 8); }}>
         <EscenaCanvas escena={escena} />
         {grito && <div key={grito.k} className="a-brotar titulo-mago pointer-events-none absolute inset-x-0 top-[26%] text-center text-[clamp(1.6rem,5vmin,3.2rem)]">{grito.t}</div>}
@@ -108,7 +110,7 @@ export function Leccion({ id }: { id: string }) {
         {fase === 'juego' && (
           <div key={n} className="a-entrar h-full w-full" data-modo={r.modo}>
             {r.modo === 'detective' && <Detective reto={r} {...props} />}
-            {r.modo === 'lluvia' && <Lluvia reto={r} {...props} />}
+            {r.modo === 'arcade' && <Arcade reto={r} {...props} />}
             {r.modo === 'trazo' && <Trazo reto={r} {...props} />}
             {r.modo === 'constructor' && <Constructor reto={r} {...props} />}
             {r.modo === 'perdida' && <Perdida reto={r} {...props} />}
