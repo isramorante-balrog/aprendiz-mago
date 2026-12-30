@@ -57,7 +57,7 @@ export class Cubos extends Juego {
     const i = this.cubos.findIndex((x) => x.sale < 0 && x.nace > 0.9 && this.esBuena(x.q));
     if (i < 0) return null;
     const [x, y] = this.pos(i);
-    return { tipo: 'toque', pts: [[x + this.lado / 2, y + this.lado / 2]], veces: 3 };
+    return { tipo: 'toque', pts: [[x + this.lado / 2, y + this.lado / 2]], veces: 2 };
   }
   abajo(x: number, y: number) {
     if (this.acabado) return;
@@ -74,13 +74,15 @@ export class Cubos extends Juego {
     z.gol++;
     tacto.leve();
     fx.crujido();
-    if (z.gol < 3) return;
+    if (z.gol < 2) return;
     fx.pieza();
     z.sale = 0;
     this.sacude = 0.4;
     this.ps.emitir(26, cx, cy, { f: 'tierra', c: [TIERRA[z.tono], '#fff', '#ffe28a'], vel: 280, tam: 6 });
     this.vuelan.push({ q: z.q, x: cx, y: cy, k: 0 });
     this.acerto(z.q, cx, cy);
+    // Cada vez se reacomodan más bloques: hay que volver a buscar
+    for (let k = 0; k < Math.round(this.nivel * 3); k++) { const w = this.cubos[Math.floor(Math.random() * this.cubos.length)]; if (w.sale < 0) Object.assign(w, this.nuevo()); }
     this.asegura();
   }
   private cubo(c: CanvasRenderingContext2D, x: number, y: number, l: number, color: string, vetas = 0) {
@@ -89,6 +91,7 @@ export class Cubos extends Juego {
     c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y); c.lineTo(x + l - d, y + d); c.lineTo(x + d, y + d); c.fill();
     c.fillStyle = 'rgba(20,10,50,.24)'; c.beginPath(); c.moveTo(x + l, y); c.lineTo(x + l, y + l); c.lineTo(x + l - d, y + l - d); c.lineTo(x + l - d, y + d); c.fill();
     c.fillStyle = 'rgba(20,10,50,.34)'; c.beginPath(); c.moveTo(x, y + l); c.lineTo(x + l, y + l); c.lineTo(x + l - d, y + l - d); c.lineTo(x + d, y + l - d); c.fill();
+    if (l > 30) { c.beginPath(); c.roundRect(x, y, l, l, l * 0.05); this.tinta(c, 3.2); }
     for (let i = 0; i < vetas; i++) { const p = l / 8; this.caja(c, x + d + Math.floor(azarFijo(i * 3 + vetas) * 5) * p, y + d + Math.floor(azarFijo(i * 7 + vetas) * 5) * p, p, p, 0, i % 2 ? 'rgba(255,255,255,.17)' : 'rgba(20,10,50,.14)'); }
   }
   protected escena(c: CanvasRenderingContext2D, dt: number) {
@@ -131,9 +134,9 @@ export class Cubos extends Juego {
       c.translate(x + this.lado / 2 + Math.sin(this.t * 60) * 3 * z.tiembla, y + this.lado / 2 - (1 - suave(z.nace)) * 60);
       c.globalAlpha = z.nace;
       this.cubo(c, -l / 2, -l / 2, l, TIERRA[z.tono], 7);
-      this.caja(c, -l * 0.33, -l * 0.3, l * 0.66, l * 0.6, l * 0.06, 'rgba(255,255,255,.93)');
+      this.placa(c, -l * 0.34, -l * 0.31, l * 0.68, l * 0.62, l * 0.08, '#fffdf5', 2.6);
       this.carga(c, z.q, 0, 0, l * 0.3, undefined, undefined, l * 0.62);
-      if (z.gol) { c.strokeStyle = '#2b2350'; c.lineWidth = 3; c.lineCap = 'round'; for (let q = 0; q < z.gol * 3; q++) { const a = q * 2.1 + i; c.beginPath(); c.moveTo(Math.cos(a) * l * 0.12, Math.sin(a) * l * 0.12); c.lineTo(Math.cos(a + 0.3) * l * 0.3, Math.sin(a + 0.3) * l * 0.3); c.lineTo(Math.cos(a - 0.1) * l * 0.46, Math.sin(a - 0.1) * l * 0.46); c.stroke(); } }
+      if (z.gol) { c.strokeStyle = '#2b2350'; c.lineWidth = 3; c.lineCap = 'round'; for (let q = 0; q < z.gol * 4; q++) { const a = q * 2.1 + i; c.beginPath(); c.moveTo(Math.cos(a) * l * 0.12, Math.sin(a) * l * 0.12); c.lineTo(Math.cos(a + 0.3) * l * 0.3, Math.sin(a + 0.3) * l * 0.3); c.lineTo(Math.cos(a - 0.1) * l * 0.46, Math.sin(a - 0.1) * l * 0.46); c.stroke(); } }
       c.restore();
       if (this.ayuda && this.esBuena(z.q)) this.halo(c, x + this.lado / 2, y + this.lado / 2, l * 0.5);
     });
@@ -148,8 +151,8 @@ export class Cubos extends Juego {
     this.pico.k = Math.max(0, this.pico.k - dt * 4.5);
     if (this.pico.k > 0) {
       c.save(); c.translate(this.pico.x + 34, this.pico.y + 24); c.rotate(-0.9 + this.pico.k * 1.4); c.lineCap = 'round';
-      c.strokeStyle = '#8a5330'; c.lineWidth = 8; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -52); c.stroke();
-      c.strokeStyle = '#7ff0ff'; c.lineWidth = 10; c.beginPath(); c.moveTo(-28, -42); c.quadraticCurveTo(0, -66, 28, -42); c.stroke(); c.restore();
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -52); this.tinta(c, 14); c.strokeStyle = '#b9824e'; c.lineWidth = 8; c.stroke();
+      c.beginPath(); c.moveTo(-28, -42); c.quadraticCurveTo(0, -66, 28, -42); this.tinta(c, 17); c.strokeStyle = '#7ff0ff'; c.lineWidth = 10; c.stroke(); c.restore();
     }
   }
 }

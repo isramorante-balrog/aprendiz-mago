@@ -24,4 +24,6 @@ await Promise.all([0, 1, 2, 3].map(async () => {
   await p.goto(`${URL}arte3d/hojas.html`); await p.waitForFunction(() => window.hoja);
   for (let x; (x = cola.shift()); ) { const [k, [f, cols, celda, o]] = x; const id = k.replace('-foto', ''); const d = await p.evaluate((a) => window.hoja(...a), [id, f, cols, celda, o]); writeFileSync(`${sal}${k}.webp`, Buffer.from(d, 'base64')); }
 }));
+// Partes sueltas del Mega Robot y del caballero
+if (!args.length || args.includes('piezas')) { const p = await b.newPage(); await p.goto(`${URL}arte3d/hojas.html`); await p.waitForFunction(() => window.piezas); for (const [k, d] of Object.entries(await p.evaluate(() => window.piezas()))) writeFileSync(`${sal}pieza-${k}.webp`, Buffer.from(d, 'base64')); }
 await b.close();

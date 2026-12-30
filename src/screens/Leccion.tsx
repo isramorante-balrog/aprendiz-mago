@@ -30,7 +30,7 @@ import { Palabra, useCaso } from '../ui/Texto';
 function consignaDe(r: Reto, autoLee: boolean): Dicho[] {
   if (autoLee) return r.consigna;
   switch (r.modo) {
-    case 'arcade': return r.palabra ? [{ voz: 'Mira el dibujo. Junta las sílabas en orden' }] : r.pide ? [r.consigna[0]] : r.consigna;
+    case 'arcade': return r.palabras ? [{ voz: 'Mira el dibujo. Junta las sílabas en orden' }] : r.pide ? [r.consigna[0]] : r.consigna;
     case 'constructor': return [{ voz: 'Construye el nombre de este dibujo' }];
     case 'perdida': return [{ voz: 'Se perdió una sílaba. Lee y encuéntrala' }];
     case 'detective': return r.muestra?.arte ? [{ voz: '¿Dónde está escrito el nombre de este dibujo?' }] : r.consigna;
@@ -41,8 +41,7 @@ function consignaDe(r: Reto, autoLee: boolean): Dicho[] {
 function refuerzo(r: Reto): Dicho[] {
   switch (r.modo) {
     case 'constructor': case 'perdida': return [{ voz: `¡${r.palabra}!` }];
-    case 'arcade': return r.palabra ? [{ voz: `¡${r.palabra}!` }] : [];
-    case 'detective': case 'trazo': return r.repite.filter((d) => !('pausa' in d)).slice(0, 1);
+        case 'detective': case 'trazo': return r.repite.filter((d) => !('pausa' in d)).slice(0, 1);
     default: return [];
   }
 }

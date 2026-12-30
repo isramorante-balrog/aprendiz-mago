@@ -24,10 +24,10 @@ const ANIMOS = ['Escuchemos otra vez', 'Casi, casi. Escucha', 'Vamos de nuevo. O
 export function useIntentos(repite: Dicho[]) {
   const [fallos, setFallos] = useState(0);
   const cuenta = useRef(0);
-  const fallo = useCallback(() => {
+  const fallo = useCallback((antes: Dicho[] = []) => {
     fx.suave();
     tacto.leve();
-    void decir([{ voz: ANIMOS[cuenta.current++ % ANIMOS.length] }, { pausa: 120 }, ...repite]);
+    void decir([...antes, { voz: ANIMOS[cuenta.current++ % ANIMOS.length] }, { pausa: 120 }, ...repite]);
     setFallos(cuenta.current);
   }, [repite]);
   return { fallos, fallo, ayuda: fallos >= 2, alPrimero: fallos === 0 };

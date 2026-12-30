@@ -2,13 +2,40 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fx } from '../audio/efectos';
 import { decir } from '../audio/voz';
 import { usePerfil } from '../core/estado';
-import type { Carga, Dicho } from '../core/retos';
+import type { Carga, Dicho, RetoArcade } from '../core/retos';
 import { EscenaCanvas } from '../scenes/EscenaCanvas';
 import { Arte } from '../ui/Arte';
+import { dividirSilabas } from '../core/silabas';
 import { Palabra, useCaso } from '../ui/Texto';
 import { crearJuego } from './arcade/indice';
-import type { Olla } from './arcade/olla';
 import { useIntentos, type PropsJuego } from './comun';
+
+/** Tarjeta que enseña un par de segundos cómo se escribe lo que se eligió. */
+function Escrita({ palabra, inicial }: { palabra: string; inicial: string }) {
+  const corte = palabra.toLowerCase().startsWith('ch') || palabra.toLowerCase().startsWith('ll') ? 2 : 1;
+  let van = 0;
+  return (
+    <div className="escrita" role="status" aria-label={palabra} data-inicial={inicial}>
+      <Arte id={palabra} className="escrita-arte" />
+      <span className="escrita-letras lee">
+        {dividirSilabas(palabra).map((s, i) => {
+          const desde = van;
+          van += s.length;
+          return <span key={i} style={{ color: i % 2 ? 'var(--color-silaba-b)' : 'var(--color-silaba-a)' }}>{desde ? s : <><b>{s.slice(0, corte)}</b>{s.slice(corte)}</>}</span>;
+        })}
+      </span>
+    </div>
+  );
+}
+/** Palabra en turno cuando se forman varias seguidas. */
+export function palabraEn(reto: RetoArcade, hechos: number) {
+  let desde = 0;
+  for (const [n, p] of (reto.palabras ?? []).entries()) {
+    if (hechos < desde + p.silabas.length || n === reto.palabras!.length - 1) return { ...p, desde, n, fin: hechos === desde + p.silabas.length };
+    desde += p.silabas.length;
+  }
+  return null;
+}
 
 /** Monta un minijuego de canvas y lo conecta con la voz, las pistas y el marcador. */
 export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
@@ -16,7 +43,13 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
   const caso = useCaso();
   const [hechos, setHechos] = useState(0);
   const paso = Math.min(hechos, reto.cuantos - 1);
-  const repite = useMemo<Dicho[]>(() => (reto.pide ? [{ voz: autoLee ? reto.pide[paso] : 'Lee la palabra del dibujo' }] : reto.repite), [reto, paso, autoLee]);
+  const enTurno = palabraEn(reto, hechos);
+  const arma = enTurno?.texto;
+  const [vista, setVista] = useState<{ w: string; k: number } | null>(null);
+  const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const ensena = useCallback((w: string) => { clearTimeout(reloj.current); setVista((v) => ({ w, k: (v?.k ?? 0) + 1 })); reloj.current = setTimeout(() => setVista(null), 2300); }, []);
+  useEffect(() => () => clearTimeout(reloj.current), []);
+  const repite = useMemo<Dicho[]>(() => (arma ? [{ voz: autoLee ? arma : 'Mira el dibujo. Junta las sílabas en orden' }] : reto.pide ? [{ voz: autoLee ? reto.pide[paso] : 'Lee la palabra del dibujo' }] : reto.repite), [reto, paso, autoLee, arma]);
   const { fallo, ayuda, alPrimero } = useIntentos(repite);
   const avisos = useRef({ fallo, alPrimero, onAcierto, autoLee });
   avisos.current = { fallo, alPrimero, onAcierto, autoLee };
@@ -27,12 +60,19 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
         setHechos(n);
         const sig = reto.pide?.[n];
         const dice: Dicho[] = q.t && !/[★●▲]/.test(q.t) ? (reto.claves[0]?.startsWith('f:') ? reto.repite : [{ voz: q.t }]) : q.arte ? [{ voz: q.arte }] : [];
-        void decir(sig ? [...dice, { pausa: 350 }, { voz: 'Ahora busca:' }, ...(avisos.current.autoLee ? [{ voz: sig }] : [{ voz: 'la palabra del dibujo' }])] : dice);
+        const antes = palabraEn(reto, n - 1);
+        if (q.arte && reto.juego !== 'olla') ensena(q.arte);
+        if (antes && n === antes.desde + antes.silabas.length) {
+          // Palabra completa: se oye entera y luego se pide la siguiente
+          const otra = palabraEn(reto, n);
+          const mas = otra && n < reto.cuantos;
+          void decir([...dice, { pausa: 200 }, { voz: antes.texto }, ...(mas ? [{ pausa: 350 }, { voz: avisos.current.autoLee ? 'Ahora forma la palabra:' : 'Mira el dibujo. Junta las sílabas en orden' }, ...(avisos.current.autoLee ? [{ voz: otra.texto }] : [])] : [])]);
+        } else void decir(sig ? [...dice, { pausa: 350 }, { voz: 'Ahora busca:' }, ...(avisos.current.autoLee ? [{ voz: sig }] : [{ voz: 'la palabra del dibujo' }])] : dice);
       },
-      mal: () => avisos.current.fallo(),
+      mal: (q: Carga) => { if (q.arte) ensena(q.arte); avisos.current.fallo(q.arte && reto.juego !== 'olla' ? [{ voz: q.arte }, { pausa: 200 }] : undefined); },
+      elige: (q: Carga) => { if (q.arte) { ensena(q.arte); void decir(q.arte); } },
       fin: () => avisos.current.onAcierto(avisos.current.alPrimero),
     }, { avatar: p.avatar, caso, semilla: p.reloj * 7 + Object.keys(p.lecciones).length + reto.lema.charCodeAt(0) });
-    if (reto.juego === 'olla') (j as Olla).alTomar = (q) => { if (q.arte) void decir(q.arte); };
     if (import.meta.env.DEV) Object.assign(window, { __juego: j });
     return j;
   }, [reto]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -53,17 +93,19 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
       onPointerUp={(e) => juego.arriba(...punto(e))}
       onPointerCancel={(e) => juego.arriba(...punto(e))}>
       <EscenaCanvas escena={juego} className="absolute inset-0" />
-      <div className="arcade-marca">
-        {reto.palabra ? (
-          <button type="button" className="carta flex items-center gap-2 px-3 py-1" aria-label={`Escuchar ${reto.palabra}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => { fx.toque(); void decir(reto.palabra!); }}>
-            <Arte id={reto.palabra} className="h-12 w-12" />
-            {reto.buenas.map((b, i) => <span key={i} className={`lee flex h-11 min-w-10 items-center justify-center rounded-xl px-2 text-2xl ${i < hechos ? 'a-brotar' : ''}`} style={{ background: i < hechos ? '#fff3c4' : '#e9e4f7', color: i % 2 ? 'var(--color-silaba-b)' : 'var(--color-silaba-a)', boxShadow: i === hechos ? 'inset 0 0 0 3px #ffb02e' : undefined }}>{i < hechos || ayuda ? caso(b.t!) : ' '}</span>)}
+      {vista && <Escrita key={vista.k} palabra={vista.w} inicial={reto.lema} />}
+      <div className={`arcade-marca ${vista ? 'cede' : ''}`}>
+        {enTurno ? (
+          <button type="button" className="carta flex items-center gap-2 px-3 py-1" aria-label={`Escuchar ${enTurno.texto}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => { fx.toque(); void decir(enTurno.texto); }}>
+            <Arte key={enTurno.n} id={enTurno.texto} className="a-brotar h-12 w-12" />
+            {enTurno.silabas.map((b, k) => { const i = enTurno.desde + k; return <span key={i} className={`lee flex h-11 min-w-10 items-center justify-center rounded-xl px-2 text-2xl ${i < hechos ? 'a-brotar' : ''}`} style={{ background: i < hechos ? '#fff3c4' : '#e9e4f7', color: k % 2 ? 'var(--color-silaba-b)' : 'var(--color-silaba-a)', boxShadow: i === hechos ? 'inset 0 0 0 3px #ffb02e' : undefined }}>{i < hechos || ayuda ? caso(b) : ' '}</span>; })}
+            <span className="ml-1 text-lg opacity-70">{enTurno.n + 1}/{reto.palabras!.length}</span>
           </button>
         ) : (
-          <div className="flex items-center gap-2 rounded-full bg-tinta/60 px-3 py-1.5" aria-label={`${hechos} de ${reto.cuantos}`}>
+          <div className="arcade-cuenta flex items-center rounded-full bg-tinta/60 px-3 py-1.5" aria-label={`${hechos} de ${reto.cuantos}`}>
             {reto.pide && hechos < reto.cuantos && <span key={hechos} className="a-brotar flex items-center gap-2 rounded-2xl bg-white px-2 py-0.5"><Arte id={reto.pide[paso]} className="h-12 w-12" />{ayuda && <span className="text-2xl"><Palabra texto={reto.pide[paso]} /></span>}</span>}
             {!reto.pide && ayuda && <span className="lee a-brotar flex h-11 min-w-11 items-center justify-center rounded-xl bg-white px-2 text-2xl text-silaba-a">{caso(reto.lema)}</span>}
-            {Array.from({ length: reto.cuantos }, (_, i) => <svg key={i} viewBox="0 0 24 24" className={`h-7 w-7 ${i < hechos ? 'a-brotar' : ''}`} aria-hidden><path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300L12 18.100l-6.500 3.500 1.300-7.300L1.500 9.200l7.300-1z" fill={i < hechos ? '#ffd84a' : 'rgba(255,255,255,.3)'} /></svg>)}
+            {Array.from({ length: reto.cuantos }, (_, i) => <svg key={i} viewBox="0 0 24 24" className={`${reto.cuantos > 7 ? 'chica' : ''} ${i < hechos ? 'a-brotar' : ''}`} aria-hidden><path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300L12 18.100l-6.500 3.500 1.300-7.300L1.500 9.200l7.300-1z" fill={i < hechos ? '#ffd84a' : 'rgba(255,255,255,.3)'} /></svg>)}
           </div>
         )}
       </div>

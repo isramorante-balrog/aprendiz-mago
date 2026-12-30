@@ -28,7 +28,7 @@ function Pantalla({ r }: { r: Ruta }) {
     case 'leccion': return <Leccion key={`${r.id}-${r.vuelta}`} id={r.id} />;
     case 'cuento': return <Cuento key={r.n} n={r.n} />;
     case 'taller': return <Taller />;
-    case 'museo': return <Museo />;
+    case 'museo': return <Museo key={r.pieza ?? ''} pieza={r.pieza} />;
     case 'boveda': return <Boveda />;
     case 'padres': return <Padres />;
   }

@@ -63,13 +63,14 @@ export class Corta extends Juego {
   private fruta(c: Cx, f: Fruta, abierta: boolean) {
     const p = FRUTAS[f.tipo];
     const { r } = f;
-    this.circulo(c, 0, 0, r, p.piel);
+    c.fillStyle = '#5fb04a'; c.beginPath(); c.ellipse(9, -r - 5, 14, 7, -0.5, 0, 6.3); c.fill(); if (!abierta) this.tinta(c, 2.6);
+    this.circulo(c, 0, 0, r, p.piel); this.tinta(c, 4);
     if (abierta) { this.circulo(c, 0, 0, r * 0.9, p.aro); this.circulo(c, 0, 0, r * 0.8, p.pulpa); if (p.pepa) for (let i = 0; i < 9; i++) { const a = i * 0.7; c.fillStyle = p.pepa; c.beginPath(); c.ellipse(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 3, 5, a + 1.57, 0, 6.3); c.fill(); } return; }
     this.circulo(c, r * 0.12, r * 0.14, r * 0.86, p.raya); this.circulo(c, -r * 0.04, -r * 0.06, r * 0.9, p.piel);
     if (f.tipo === 0) { c.save(); c.beginPath(); c.arc(0, 0, r, 0, 6.3); c.clip(); c.strokeStyle = p.raya; c.lineWidth = r * 0.12; for (let i = -2; i < 3; i++) { c.beginPath(); c.ellipse(0, 0, Math.abs(i) * r * 0.4 + 0.1, r, 0, i < 0 ? 1.57 : -1.57, i < 0 ? 4.71 : 1.57); c.stroke(); } c.restore(); }
     if (f.tipo === 1 || f.tipo === 5) for (let i = 0; i < 14; i++) this.circulo(c, Math.cos(i * 2.4) * r * (0.72 + (i % 3) * 0.09), Math.sin(i * 2.4) * r * (0.72 + (i % 3) * 0.09), 1.3, p.raya);
     if (f.tipo === 3) for (let i = 0; i < 22; i++) { const a = i * 0.286; c.strokeStyle = p.raya; c.lineWidth = 1.6; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.88, Math.sin(a) * r * 0.88); c.lineTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05); c.stroke(); }
-    c.fillStyle = '#4f9a3a'; c.beginPath(); c.ellipse(8, -r - 5, 13, 6, -0.5, 0, 6.3); c.fill(); this.caja(c, -2.5, -r - 9, 5, 12, 2, '#6f4a28');
+    this.placa(c, -3, -r - 10, 6, 12, 2, '#8a5c32', 2.4);
     this.brillo(c, 0, 0, r);
   }
   protected escena(c: Cx, dt: number) {
@@ -80,7 +81,7 @@ export class Corta extends Juego {
     this.manchas.forEach((m) => { m.a = Math.max(0, m.a - dt * 0.07); c.globalAlpha = m.a; for (let i = 0; i < 9; i++) { const a = i * 0.9; this.circulo(c, m.x + Math.cos(a) * m.r * azarFijo(i + 3), m.y + Math.sin(a) * m.r * azarFijo(i + 9), m.r * (0.2 + azarFijo(i) * 0.35), m.c); } c.globalAlpha = 1; });
     this.espera -= dt;
     const vivas = this.fs.filter((f) => f.corte < 0).length;
-    if (this.espera <= 0 && !this.acabado && vivas < (this.W > 500 ? 5 : 4)) { this.lanza(); this.espera = vivas < 2 ? 0.35 : 0.75; }
+    if (this.espera <= 0 && !this.acabado && vivas < (this.W > 500 ? 5 : 4) + Math.round(this.nivel)) { this.lanza(); if (this.nivel > 0.5 && Math.random() < 0.35) this.lanza(); this.espera = (vivas < 2 ? 0.35 : 0.8) * (1 - this.nivel * 0.4); }
     this.fs = this.fs.filter((f) => {
       f.vy += 250 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.giro += f.vg * dt; f.vg *= 1 - dt * 0.6; f.giro *= 1 - dt * 0.5;
       if (f.corte < 0) {
@@ -88,7 +89,7 @@ export class Corta extends Juego {
         if (this.ayuda && this.esBuena(f.q)) this.halo(c, f.x, f.y, f.r);
         c.save(); c.translate(f.x + m, f.y); c.rotate(f.giro);
         this.fruta(c, f, false);
-        this.circulo(c, 0, 0, f.r * 0.68, 'rgba(255,253,245,.95)'); this.carga(c, f.q, 0, 0, f.r * 0.62);
+        this.circulo(c, 0, 0, f.r * 0.7, '#fffdf5'); this.tinta(c, 2.6); c.rotate(-f.giro + Math.sin(f.giro) * 0.2); this.carga(c, f.q, 0, 0, f.r * 0.64);
         c.restore();
       } else {
         f.corte += dt;

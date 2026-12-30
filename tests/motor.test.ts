@@ -59,7 +59,11 @@ describe('generador de retos', () => {
             if (r.orden) expect(r.cuantos, pista).toBe(r.buenas.length);
             r.malas.forEach((m) => { expect(r.buenas.map(id), pista).not.toContain(id(m)); if (m.arte) expect(ARTE[m.arte], pista).toBeTruthy(); });
             if (l.unidad > 1) [...r.buenas, ...r.malas].forEach((q) => q.t && q.t.length > 2 && expect(legible(q.t), pista).toBe(true));
-            if (r.palabra) expect(r.buenas.map((q) => q.t).join(''), pista).toBe(r.palabra);
+            if (r.palabras) { expect(r.buenas.map((q) => q.t).join(''), pista).toBe(r.palabras.map((p) => p.texto).join('')); expect(r.cuantos, pista).toBeGreaterThanOrEqual(8); }
+            // En la lección de una letra, los minijuegos de letras y de dibujos solo piden esa letra
+            if (l.unidad === 1 && l.foco[0]) expect(r.lema, pista).toBe(l.foco[0].grafema);
+            if (!r.orden) expect(r.cuantos, pista).toBe(r.juego === 'olla' ? 5 : 10);
+            if (r.juego === 'olla') expect(new Set(r.buenas.map((q) => q.arte)).size, pista).toBeGreaterThanOrEqual(5);
             if (r.pide) r.pide.forEach((w) => expect(ARTE[w], pista).toBeTruthy());
           }
           if (r.modo === 'parejas') { const bs = r.pares.map((p) => p.b.arte ?? p.b.texto!); expect(bs.length, pista).toBeGreaterThanOrEqual(3); bs.forEach((a, i) => bs.forEach((b, j) => { if (i < j && l.unidad > 1) expect(seConfunden(a, b), pista).toBe(false); })); }

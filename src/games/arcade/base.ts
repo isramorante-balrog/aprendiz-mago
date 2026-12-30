@@ -1,17 +1,22 @@
 import { fx } from '../../audio/efectos';
 import { ARTE } from '../../art/indice';
 import { tacto } from '../../core/haptica';
-import type { Carga, RetoArcade } from '../../core/retos';
+import { sonido, type Carga, type RetoArcade } from '../../core/retos';
 import { EscenaTema } from '../../scenes/base';
 import { sprite } from '../../scenes/maqueta';
 import { estrella } from '../../scenes/particulas';
+import { CUADROS, POSES, esFigura, fotoDe, hojaDe, imagen, modeloDe, pintaCuadro, pintaFoto, type Pose } from '../../ui/figuras';
 
 /** Lo que el juego le cuenta a la lección. */
 export interface Avisos {
   bien(q: Carga, hechos: number): void;
   mal(q: Carga): void;
   fin(): void;
+  /** El niño levantó o señaló un dibujo: se enseña cómo se escribe. */
+  elige?(q: Carga): void;
 }
+export type Fondo = 'bosque' | 'cancha' | 'cielo' | 'cocina' | 'desierto' | 'duela' | 'luna' | 'mar' | 'nieve' | 'playa' | 'reino' | 'salon' | 'torre' | 'volcan';
+export const TINTA = '#2b2350';
 export interface Ajustes { avatar: string; caso: (s: string) => string; semilla: number }
 /** Gesto que resuelve el momento actual: lo usan la manita que enseña y el robot de pruebas. */
 export interface Gesto { tipo: 'toque' | 'arrastre'; pts: [number, number][]; /** Repite el toque. */ veces?: number }
@@ -21,6 +26,7 @@ export const COL = ['#ff7a9a', '#ffb02e', '#58c98a', '#47b5e6', '#a98cf0', '#ff8
 export const dist = (a: number, b: number, x: number, y: number) => Math.hypot(a - x, b - y);
 
 export function pintaArte(c: CanvasRenderingContext2D, id: string, x: number, y: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number } = {}) {
+  if (esFigura(id)) return pintaFoto(c, modeloDe(id), x, y, alto * 1.06, o);
   const svg = ARTE[id];
   if (!svg) return;
   const mt = c.getTransform();
@@ -49,7 +55,7 @@ export abstract class Juego extends EscenaTema {
   techo = 66;
   private cierre = -1;
   private racha = 0;
-  constructor(readonly reto: RetoArcade, protected avisos: Avisos, protected aj: Ajustes) { super(reto.cuantos); }
+  constructor(readonly reto: RetoArcade, protected avisos: Avisos, protected aj: Ajustes) { super(reto.cuantos); imagen(hojaDe(modeloDe(aj.avatar))); [...reto.buenas, ...reto.malas].forEach((q) => { if (q.arte && esFigura(q.arte)) imagen(fotoDe(modeloDe(q.arte))); }); }
   protected alAcertar() { /* cada juego usa `acerto` */ }
   protected alTerminar() { /* sin uso */ }
   abajo(_x: number, _y: number) { /* opcional */ }
@@ -60,6 +66,8 @@ export abstract class Juego extends EscenaTema {
   /** Segundos que dura la celebración propia del juego. */
   protected remate = 1.1;
 
+  /** Dificultad de 0 a 1: sube con cada acierto. */
+  get nivel() { return Math.min(1, this.hechos / Math.max(1, this.reto.cuantos - 1)); }
   get meta(): Carga { return this.reto.orden ? this.reto.buenas[Math.min(this.hechos, this.reto.buenas.length - 1)] : this.reto.buenas[0]; }
   esBuena(q: Carga) {
     const igual = (a: Carga) => (a.t ? a.t === q.t : a.arte === q.arte);
@@ -68,10 +76,11 @@ export abstract class Juego extends EscenaTema {
   /** Siguiente cosa que aparece: siempre hay una buena al alcance. */
   protected saca(faltaBuena: boolean): Carga {
     const { buenas, malas, orden } = this.reto;
-    const toca = faltaBuena || this.racha >= 2 || Math.random() < 0.4;
+    // Conforme avanza hay más distractores
+    const toca = faltaBuena || this.racha >= (this.nivel > 0.4 ? 4 : 3) || Math.random() < 0.32 - this.nivel * 0.14;
     this.racha = toca ? 0 : this.racha + 1;
     if (toca || !malas.length) return orden ? this.meta : buenas[Math.floor(Math.random() * buenas.length)];
-    const otras = orden ? [...malas, ...buenas.filter((b) => b.t !== this.meta.t)] : malas;
+    const otras = orden ? [...malas, ...buenas.filter((b) => sonido(b.t!) !== sonido(this.meta.t!))] : malas;
     return otras[Math.floor(Math.random() * otras.length)];
   }
   protected acerto(q: Carga, x: number, y: number) {
@@ -118,7 +127,43 @@ export abstract class Juego extends EscenaTema {
     c.lineWidth = 4 + k * 3;
     c.beginPath(); c.arc(x, y, r + 3 + k * 4, 0, 6.3); c.stroke();
   }
-  protected avatar(c: CanvasRenderingContext2D, x: number, base: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number } = {}) { pintaArte(c, this.aj.avatar, x, base - alto / 2, alto, o); }
+  /** Avatar animado con los pies en `base`. `cuadro` fija un momento de la acción, de 0 a 1. */
+  protected avatar(c: CanvasRenderingContext2D, x: number, base: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number; pose?: Pose; cuadro?: number } = {}) {
+    const [fila, dura] = POSES[o.pose ?? 'quieto'];
+    const n = o.cuadro !== undefined ? Math.min(CUADROS - 1, Math.max(0, o.cuadro) * CUADROS) : (this.t / dura) * CUADROS;
+    pintaCuadro(c, hojaDe(modeloDe(this.aj.avatar)), fila, n, x, base, alto, o);
+  }
+  /** Escenario ilustrado que cubre toda la pantalla. */
+  protected fondo(c: CanvasRenderingContext2D, id: Fondo, dx = 0, zoom = 1) {
+    const { W, H } = this;
+    const im = imagen(`${import.meta.env.BASE_URL}fondos/${id}-${H > W ? 'v' : 'h'}.webp`);
+    if (!im) { this.cielo(c, '#3a4f9c', '#6a5fa8'); return; }
+    const k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * zoom;
+    const w = im.naturalWidth * k; const h = im.naturalHeight * k;
+    c.drawImage(im, (W - w) / 2 + dx, (H - h) * 0.6, w, h);
+  }
+  /** Contorno de tinta del trazo actual, como en las ilustraciones. */
+  protected tinta(c: CanvasRenderingContext2D, ancho = 3, color = TINTA) { c.strokeStyle = color; c.lineWidth = ancho; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
+  /** Ficha redonda entintada con su letra, sílaba o dibujo. */
+  protected ficha(c: CanvasRenderingContext2D, q: Carga, x: number, y: number, r: number, borde = '#ffc72e', letra = 0.86) {
+    if (r <= 1) return;
+    this.circulo(c, x + r * 0.05, y + r * 0.12, r * 1.05, 'rgba(25,15,55,.28)');
+    this.circulo(c, x, y, r, borde); this.tinta(c, Math.max(1.6, r * 0.08));
+    this.circulo(c, x, y, r * 0.84, '#fffdf5');
+    c.fillStyle = 'rgba(43,35,80,.09)'; c.beginPath(); c.arc(x, y, r * 0.84, 0.35, 2.3); c.arc(x - r * 0.12, y - r * 0.16, r * 0.84, 2.1, 0.55, true); c.fill();
+    this.carga(c, q, x, y, r * letra);
+  }
+  /** Placa rectangular entintada. */
+  protected placa(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, color: string, tinta = 3) {
+    c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); this.tinta(c, tinta);
+  }
+  /** Placa con lo que se lee. */
+  protected letrero(c: CanvasRenderingContext2D, q: Carga, x: number, y: number, w: number, h: number, borde = '#ffc72e') {
+    c.fillStyle = 'rgba(25,15,55,.25)'; c.beginPath(); c.roundRect(x - w / 2 + 2, y - h / 2 + 4, w, h, h * 0.26); c.fill();
+    this.placa(c, x - w / 2, y - h / 2, w, h, h * 0.26, borde, Math.max(1.6, h * 0.05));
+    c.fillStyle = '#fffdf5'; c.beginPath(); c.roundRect(x - w / 2 + h * 0.09, y - h / 2 + h * 0.09, w - h * 0.18, h * 0.82, h * 0.18); c.fill();
+    this.carga(c, q, x, y, h * (q.arte ? 0.48 : 0.5), undefined, undefined, w * 0.84);
+  }
   protected brillo(c: CanvasRenderingContext2D, x: number, y: number, r: number) { c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.42, r * 0.28, r * 0.16, -0.6, 0, 6.3); c.fill(); }
   protected resplandor(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, a = 0.7) {
     const g = c.createRadialGradient(x, y, 2, x, y, r);

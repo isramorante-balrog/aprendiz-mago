@@ -15,13 +15,15 @@ import { VistaPieza } from '../ui/Pieza';
 
 export function Pestanas({ valor, onElegir, compacta }: { valor: Categoria; onElegir: (c: Categoria) => void; /** Solo íconos, para la barra superior en teléfonos horizontales. */ compacta?: boolean }) {
   return (
-    <div className={`pointer-events-auto relative z-10 flex justify-center gap-2 ${compacta ? '' : 'px-3 py-2'}`} role="tablist">
+    <div className={`pointer-events-auto relative z-10 sin-barra flex max-w-full gap-2 overflow-x-auto ${compacta ? 'px-1' : 'px-3 py-2'}`} role="tablist">
+      <span className="m-auto" />
       {CATEGORIAS.map((c) => (
-        <button key={c.id} type="button" role="tab" aria-selected={valor === c.id} aria-label={c.nombre} onClick={() => { fx.toque(); void decir(c.nombre); onElegir(c.id); }}
-          className="flex h-[68px] min-w-[68px] items-center justify-center gap-2 rounded-[22px] px-2 text-lg font-semibold text-white transition-transform active:scale-95" style={{ background: valor === c.id ? c.color : 'rgba(27,20,66,.45)', boxShadow: valor === c.id ? 'inset 0 0 0 4px #fff, 0 6px 0 rgba(0,0,0,.25)' : undefined }}>
-          <Arte id={c.icono} vivo={valor === c.id} className="h-12 w-12" />{!compacta && <span className="hidden pr-2 md:inline">{c.nombre}</span>}
+        <button key={c.id} type="button" role="tab" aria-selected={valor === c.id} aria-label={c.nombre} onClick={() => { fx.toque(); void decir(c.nombre); onElegir(c.id); }} ref={(b) => { if (b && valor === c.id) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }}
+          className="flex h-[68px] shrink-0 min-w-[68px] items-center justify-center gap-2 rounded-[22px] px-2 text-lg font-semibold text-white transition-transform active:scale-95" style={{ background: valor === c.id ? c.color : 'rgba(27,20,66,.45)', boxShadow: valor === c.id ? 'inset 0 0 0 4px #fff, 0 6px 0 rgba(0,0,0,.25)' : undefined }}>
+          <Arte id={c.icono} vivo={valor === c.id} className="h-12 w-12" />{!compacta && <span className={`pr-2 ${valor === c.id ? '' : 'hidden xl:inline'}`}>{c.nombre}</span>}
         </button>
       ))}
+      <span className="m-auto" />
     </div>
   );
 }
@@ -75,7 +77,7 @@ export function Taller() {
           <p className="mb-4 text-lg text-tinta/75">{ver.dato}</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Boton color="crema" onClick={() => setVer(null)}>{ganada ? 'Cerrar' : 'Después'}</Boton>
-            {ganada ? <Boton color="uva" onClick={() => { useNav.setState((s) => ({ pila: s.pila.filter((r) => r.p !== 'museo') })); ir({ p: 'museo' }); }}>Ver en mi Garaje</Boton>
+            {ganada ? <Boton color="uva" onClick={() => { useNav.setState((s) => ({ pila: s.pila.filter((r) => r.p !== 'museo') })); ir({ p: 'museo', pieza: nueva ? ver.id : undefined }); }}>Ver en mi Garaje</Boton>
               : <Boton color="verde" data-comprar className={p.plata >= ver.costo ? 'a-latir' : 'opacity-70'} onClick={() => llevar(ver)}><Moneda tipo="plata" className="h-10 w-10" />{ver.costo} ¡Lo quiero!</Boton>}
           </div>
         </Modal>

@@ -16,7 +16,7 @@ const PARECIDOS = [
   ['rayo', 'relámpago', 'nube'], ['cohete', 'nave', 'astronauta'], ['vaso', 'taza', 'copa', 'soda', 'jugo', 'leche'], ['lápiz', 'crayón', 'pincel'], ['casa', 'iglú'],
   ['planeta', 'universo'], ['caja', 'paquete', 'cofre'], ['vaca', 'toro'], ['piedra', 'papa', 'meteorito'], ['anillo', 'gema'], ['excavadora', 'grúa', 'tractor', 'camión'],
   ['caballero', 'mago'], ['ogro', 'monstruo'], ['casco', 'sombrero'], ['águila', 'loro', 'paloma', 'búho', 'pavo'], ['ballena', 'delfín', 'tiburón', 'pez', 'foca'],
-  ['bebé', 'niño'], ['ratón', 'conejo', 'koala'], ['luna', 'sol', 'estrella'], ['ola', 'isla'], ['mano', 'dedo'], ['tomate', 'manzana'], ['lima', 'limón'],
+  ['bebé', 'niño'], ['ratón', 'conejo', 'koala'], ['luna', 'sol', 'estrella'], ['ola', 'isla'], ['mano', 'dedo', 'uña'], ['casa', 'iglesia'], ['olla', 'caldero'], ['tomate', 'manzana'], ['lima', 'limón'],
 ];
 export const seConfunden = (a: string, b: string) => a === b || PARECIDOS.some((g) => g.includes(a) && g.includes(b));
 /** Dibujos que un niño nombraría de otra forma: no sirven para adivinar cómo empiezan. */

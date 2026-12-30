@@ -1,21 +1,11 @@
 import { fx } from '../../audio/efectos';
 import { tacto } from '../../core/haptica';
 import type { Carga } from '../../core/retos';
-import { azarFijo, limita, suave } from '../../scenes/base';
+import { limita, suave } from '../../scenes/base';
+import { hojaDe, pintaCuadro } from '../../ui/figuras';
 import { Juego, dist, type Gesto } from './base';
 
 type Cx = CanvasRenderingContext2D;
-function gradas(s: Juego, c: Cx, y0: number, y1: number, anima: number) {
-  const t = s as unknown as { caja: (...a: unknown[]) => void; circulo: (...a: unknown[]) => void };
-  t.caja(c, -10, y0, s.W + 20, y1 - y0, 0, '#37427a');
-  const f = Math.max(2, Math.round((y1 - y0) / 21));
-  for (let k = 0; k < f; k++) for (let i = 0; i < s.W / 21 + 1; i++) {
-    const h = azarFijo(i * 7 + k * 31);
-    const y = y0 + 14 + k * 21 - Math.abs(Math.sin(s.t * 6 + h * 9)) * (1 + anima * 7);
-    t.circulo(c, i * 21 + (k % 2) * 10, y + 9, 9, ['#e6455a', '#ffc72e', '#58c98a', '#47b5e6', '#fff', '#a98cf0'][Math.floor(h * 6)]);
-    t.circulo(c, i * 21 + (k % 2) * 10, y - 2, 5.5, h > 0.5 ? '#d59a6c' : '#8a5a3c');
-  }
-}
 /** Resortera compartida: se jala hacia atrás y se suelta. */
 abstract class Tiro extends Juego {
   protected jala: { x0: number; y0: number; x: number; y: number } | null = null;
@@ -43,7 +33,7 @@ abstract class Tiro extends Juego {
     return { dx: (dx / l) * f, dy: (dy / l) * f, f };
   }
   protected medidor(c: Cx, x: number, y: number, f: number, ok: boolean) {
-    this.caja(c, x - 9, y - 84, 18, 88, 9, 'rgba(20,15,50,.55)');
+    this.placa(c, x - 10, y - 85, 20, 90, 10, '#fffdf5', 3);
     const h = 80 * f;
     this.caja(c, x - 6, y - h, 12, h, 6, ok ? '#58e08a' : f > 0.8 ? '#ff5a4a' : '#ffc72e');
   }
@@ -57,9 +47,12 @@ export class Goles extends Tiro {
   private va: { x: number; y: number; b: Blanco | null; f: number } | null = null;
   private red = 0;
   private gol = 0;
+  private mov = 0;
   protected remate = 1.7;
-  protected get base(): [number, number] { return [this.W / 2, this.H - (this.H > this.W ? 150 : 74)]; }
-  private get arco() { const w = Math.min(this.W * 0.86, 400); const h = Math.min((this.H - this.techo) * 0.42, w * 0.46); const y = this.H > this.W ? this.techo + this.H * 0.16 : this.techo + 4; return { x: this.W / 2 - w / 2, y, w, h }; }
+  protected get base(): [number, number] { return [this.W / 2, this.H - (this.H > this.W ? 150 : 46)]; }
+  private get arco() { const w = Math.min(this.W * 0.86, 400); const pie = this.H * 0.69; const h = Math.min(pie - this.techo - 2, w * 0.5); const y = pie - h; return { x: this.W / 2 - w / 2, y, w, h }; }
+  /** En horizontal hay poco espacio abajo: el jalón completo es más corto. */
+  protected get tope() { return this.H > this.W ? 95 : 62; }
   private repartir() {
     const a = this.arco;
     const n = 3;
@@ -108,34 +101,30 @@ export class Goles extends Tiro {
     const [bx, by] = this.base;
     if (!this.bl.length || Math.abs(this.bl[0].r - Math.min(a.h * 0.3, a.w * 0.13)) > 1) { this.repartir(); this.portero.x = this.W / 2; this.portero.meta = this.W / 2; }
     this.gol = Math.max(0, this.gol - dt * 0.7);
-    this.cielo(c, '#2f6fd0', '#7fbdf0');
+    this.fondo(c, 'cancha', 0, 1 + this.gol * 0.02);
+    // Con la práctica, los blancos se mueven
+    if (this.bola.k < 0) this.mov += dt * limita(this.nivel * 2 - 0.35);
+    this.bl.forEach((b, i) => { b.x = a.x + a.w * ((i + 0.5) / this.bl.length) + Math.sin(this.mov * 1.5) * a.w * 0.075; b.y = a.y + a.h * (i % 2 ? 0.34 : 0.46) + Math.sin(this.mov * 1.9 + i * 2) * a.h * 0.09; });
     const pasto = a.y + a.h;
-    gradas(this, c, Math.max(0, a.y - 40), pasto, this.gol);
-    c.fillStyle = '#58b555'; c.fillRect(-20, pasto, this.W + 40, this.H);
-    for (let i = 0; i < 7; i++) { const y = pasto + (this.H - pasto) * (i / 7) ** 1.3; if (i % 2) this.caja(c, -20, y, this.W + 40, (this.H - pasto) * (((i + 1) / 7) ** 1.3 - (i / 7) ** 1.3), 0, '#4ea84c'); }
-    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.strokeRect(a.x - 40, pasto + 1, a.w + 80, (by - pasto) * 0.6); c.beginPath(); c.ellipse(bx, by + 14, 9, 4, 0, 0, 6.3); c.stroke();
+    c.beginPath(); c.moveTo(a.x - 6, pasto); c.lineTo(a.x + a.w + 6, pasto); c.lineTo(a.x + a.w * 1.22, by + 30); c.lineTo(a.x - a.w * 0.22, by + 30); c.closePath(); c.fillStyle = 'rgba(70,190,90,.35)'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke();
+    c.beginPath(); c.ellipse(bx, by + 16, 11, 5, 0, 0, 6.3); c.fillStyle = '#fff'; c.fill();
     // Red
     this.red = Math.max(0, this.red - dt * 1.6);
-    c.fillStyle = 'rgba(20,30,80,.35)'; c.fillRect(a.x, a.y, a.w, a.h);
+    c.fillStyle = 'rgba(20,30,80,.5)'; c.fillRect(a.x, a.y, a.w, a.h);
     c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.4;
     const inf = (x: number, y: number) => { const p = this.va ?? { x: 0, y: 0 }; const k = this.red * 13 * Math.exp(-(((x - p.x) ** 2 + (y - p.y) ** 2) / 2600)); return y - k; };
     for (let i = 1; i < 18; i++) { const x = a.x + (a.w * i) / 18; c.beginPath(); for (let q = 0; q <= 8; q++) c.lineTo(x, inf(x, a.y + (a.h * q) / 8)); c.stroke(); }
     for (let i = 1; i < 8; i++) { const y = a.y + (a.h * i) / 8; c.beginPath(); for (let q = 0; q <= 18; q++) { const x = a.x + (a.w * q) / 18; c.lineTo(x, inf(x, y)); } c.stroke(); }
-    c.strokeStyle = '#fff'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(a.x, pasto + 3); c.lineTo(a.x, a.y); c.lineTo(a.x + a.w, a.y); c.lineTo(a.x + a.w, pasto + 3); c.stroke();
-    this.bl.forEach((b) => { if (this.ayuda && this.esBuena(b.q)) this.halo(c, b.x, b.y, b.r); this.circulo(c, b.x, b.y, b.r, '#e6455a'); this.circulo(c, b.x, b.y, b.r * 0.86, '#fffdf5'); this.carga(c, b.q, b.x, b.y, b.r * 0.78); });
-    // Portero: un osito muy entusiasta
+    c.beginPath(); c.moveTo(a.x, pasto + 3); c.lineTo(a.x, a.y); c.lineTo(a.x + a.w, a.y); c.lineTo(a.x + a.w, pasto + 3); this.tinta(c, 15); c.strokeStyle = '#fff'; c.lineWidth = 9; c.stroke();
+    this.bl.forEach((b) => { if (this.ayuda && this.esBuena(b.q)) this.halo(c, b.x, b.y, b.r); this.ficha(c, b.q, b.x, b.y, b.r, '#e6455a', 0.76); });
+    // Portero: un dinosaurio muy entusiasta
     const p = this.portero;
     p.salta = Math.max(0, p.salta - dt * 1.1);
-    if (this.bola.k < 0) p.meta = this.W / 2 + Math.sin(this.t * 1.1) * a.w * 0.1;
+    if (this.bola.k < 0) p.meta = this.W / 2 + Math.sin(this.t * 1.1) * a.w * 0.12;
     p.x += (p.meta - p.x) * Math.min(1, dt * (this.bola.k >= 0 ? 7 : 3));
-    const ph = a.h * 0.52;
-    c.save(); c.translate(p.x, pasto + 6 - Math.sin(p.salta * Math.PI) * a.h * 0.25); c.rotate((p.meta - p.x) * 0.006);
-    const k = ph / 100;
-    c.scale(k, k);
-    this.circulo(c, -26, -92, 11, '#a8713f'); this.circulo(c, 26, -92, 11, '#a8713f'); this.caja(c, -24, -56, 48, 44, 16, '#ff8a2b'); this.caja(c, -20, -16, 16, 18, 6, '#a8713f'); this.caja(c, 4, -16, 16, 18, 6, '#a8713f'); this.circulo(c, 0, -76, 30, '#b9824e');
-    const br = Math.sin(this.t * 7) * 6; this.circulo(c, -42, -64 - br - p.salta * 26, 13, '#58e08a'); this.circulo(c, 42, -64 + br - p.salta * 26, 13, '#58e08a');
-    this.circulo(c, -10, -80, 4, '#2b2350'); this.circulo(c, 10, -80, 4, '#2b2350'); c.fillStyle = '#f0d3a8'; c.beginPath(); c.ellipse(0, -66, 13, 9, 0, 0, 6.3); c.fill(); this.circulo(c, 0, -70, 4, '#2b2350');
-    c.restore();
+    this.sombra(c, p.x, pasto + 9, a.h * 0.24, 0.35);
+    const vuela = p.salta > 0.02;
+    pintaCuadro(c, hojaDe('dinosaurio'), vuela ? 3 : 1, vuela ? 2 + (1 - p.salta) * 6 : (this.t / 0.62) * 10, p.x, pasto + 9 - Math.sin(p.salta * Math.PI) * a.h * 0.22, a.h * 0.62, { giro: (p.meta - p.x) * 0.006, voltear: p.meta < p.x });
     // Balón y puntería
     const o = this.bola;
     let x = bx; let y = by; let R = 23;
@@ -165,14 +154,13 @@ export class Goles extends Tiro {
     }
     if (this.acabado && this.va) { x = this.va.x; y = pasto - 9; R = 14; }
     this.sombra(c, x, Math.max(y + R, o.k >= 0 ? pasto : y + R), R * 0.9);
-    c.save(); c.translate(x, y); c.rotate(o.giro); this.circulo(c, 0, 0, R, '#fff'); c.fillStyle = '#2b2350'; for (let i = 0; i < 6; i++) { const g = i * 1.257; const q = i === 5 ? 0 : R * 0.78; c.beginPath(); for (let z = 0; z < 5; z++) c.lineTo(Math.cos(g) * q + Math.cos(z * 1.257 + g) * R * 0.28, Math.sin(g) * q + Math.sin(z * 1.257 + g) * R * 0.28); c.fill(); } c.restore();
-    c.strokeStyle = 'rgba(30,20,70,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R, 0, 6.3); c.stroke();
-    this.avatar(c, bx - (this.H > this.W ? 78 : 92), by + 34, Math.min(88, this.H * 0.28), { giro: o.k >= 0 && o.k < 0.3 ? 0.25 : 0 });
+    c.save(); c.translate(x, y); c.rotate(o.giro); this.circulo(c, 0, 0, R, '#fff'); this.tinta(c, 3); c.fillStyle = '#2b2350'; for (let i = 0; i < 6; i++) { const g = i * 1.257; const q = i === 5 ? 0 : R * 0.78; c.beginPath(); for (let z = 0; z < 5; z++) c.lineTo(Math.cos(g) * q + Math.cos(z * 1.257 + g) * R * 0.28, Math.sin(g) * q + Math.sin(z * 1.257 + g) * R * 0.28); c.fill(); } c.restore();
+    this.sombra(c, bx - (this.H > this.W ? 84 : 96), by + 34, 28, 0.35); this.avatar(c, bx - (this.H > this.W ? 84 : 96), by + 34, Math.min(112, this.H * 0.33), { giro: o.k >= 0 && o.k < 0.3 ? 0.22 : 0, pose: this.gol > 0.1 ? 'brinca' : o.k >= 0 && o.k < 0.4 ? 'corre' : 'quieto' });
     if (this.gol > 0.25) { c.save(); c.translate(this.W / 2, a.y + a.h * 0.5); c.scale(1 + this.gol * 0.3, 1 + this.gol * 0.3); c.globalAlpha = limita(this.gol * 2); c.font = '700 58px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 12; c.lineJoin = 'round'; c.strokeStyle = '#2b2350'; c.strokeText('¡GOOOL!', 0, 0); c.fillStyle = '#ffd84a'; c.fillText('¡GOOOL!', 0, 0); c.restore(); }
   }
 }
 
-interface Aro { q: Carga; x: number; y: number; red: number }
+interface Aro { q: Carga; x: number; y: number; ox: number; oy: number; red: number }
 /** Encesta: la parábola depende de la dirección y de la fuerza del jalón. */
 export class Canastas extends Tiro {
   private aros: Aro[] = [];
@@ -180,6 +168,7 @@ export class Canastas extends Tiro {
   private vivo = 0;
   private forma = '';
   private fiestaK = 0;
+  private mov = 0;
   protected remate = 1.6;
   private static G = 620;
   protected get base(): [number, number] { return this.H > this.W ? [this.W * 0.5, this.H - 158] : [this.W * 0.17, this.piso - 48]; }
@@ -191,7 +180,7 @@ export class Canastas extends Tiro {
     qs.sort(() => Math.random() - 0.5);
     const t = this.techo;
     const P: [number, number][] = v ? [[0.2, t + 112], [0.5, t + 70 + 130], [0.8, t + 112]] : [[0.46, t + 92], [0.68, t + 76], [0.89, t + 92]];
-    this.aros = qs.map((q, i) => ({ q, x: P[i][0] * this.W, y: P[i][1], red: 0 }));
+    this.aros = qs.map((q, i) => ({ q, x: P[i][0] * this.W, y: P[i][1], ox: P[i][0] * this.W, oy: P[i][1], red: 0 }));
     this.forma = `${v}`;
   }
   /** La fuerza máxima alcanza siempre el aro más lejano con un poco de sobra. */
@@ -225,34 +214,32 @@ export class Canastas extends Tiro {
     if (this.forma !== `${this.H > this.W}`) this.repartir();
     const { W, piso, R } = this;
     this.fiestaK = Math.max(0, this.fiestaK - dt * 0.7);
-    this.cielo(c, '#28305e', '#4a5596');
-    gradas(this, c, piso - 92, piso - 26, this.fiestaK);
-    [0.25, 0.75].forEach((k) => { const g = c.createLinearGradient(0, 0, 0, piso); g.addColorStop(0, 'rgba(255,250,210,.3)'); g.addColorStop(1, 'rgba(255,250,210,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(W * k - 12, 0); c.lineTo(W * k + 12, 0); c.lineTo(W * k + 120, piso); c.lineTo(W * k - 120, piso); c.fill(); });
-    this.suelo(c, '#d99a5c', '#a8683a', piso - 26);
-    for (let x = -20; x < W + 40; x += 34) this.caja(c, x, piso - 26, 2, this.H, 0, 'rgba(90,40,20,.2)');
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 4; c.beginPath(); c.ellipse(W / 2, piso + 12, W * 0.3, 18, 0, 0, 6.3); c.stroke();
+    this.fondo(c, 'duela', 0, 1 + this.fiestaK * 0.02);
+    // Con la práctica, los aros se pasean mientras no hay tiro
+    if (this.bola.k < 0 && !this.jala) this.mov += dt * limita(this.nivel * 2 - 0.35);
+    this.aros.forEach((a, i) => { a.x = a.ox + Math.sin(this.mov * 1.3) * W * 0.045; a.y = a.oy + Math.sin(this.mov * 1.7 + i * 2) * 9; });
     const [bx, by] = this.base;
     const o = this.bola;
     const atras = (a: Aro) => {
       const w = Math.min(84, W * 0.25); const h = 62;
-      this.caja(c, a.x - 4, a.y - 16, 8, piso - a.y - 6, 2, '#5a6796');
+      this.sombra(c, a.x, piso + 4, 22, 0.35); this.placa(c, a.x - 4.5, a.y - 16, 9, piso - a.y + 20, 2, '#5a6796', 3);
       if (this.ayuda && this.esBuena(a.q)) { c.strokeStyle = `rgba(255,224,90,${0.6 + 0.4 * Math.sin(this.t * 6)})`; c.lineWidth = 9; c.strokeRect(a.x - w / 2, a.y - h - 9, w, h); }
-      this.caja(c, a.x - w / 2, a.y - h - 9, w, h, 7, '#fffdf5'); c.strokeStyle = '#e6455a'; c.lineWidth = 4; c.strokeRect(a.x - w / 2 + 3, a.y - h - 6, w - 6, h - 6);
+      this.placa(c, a.x - w / 2, a.y - h - 9, w, h, 7, '#e6455a', 3.4); this.caja(c, a.x - w / 2 + 5, a.y - h - 4, w - 10, h - 10, 4, '#fffdf5');
       this.carga(c, a.q, a.x, a.y - h / 2 - 10, 27, undefined, undefined, w * 0.82);
-      c.strokeStyle = '#c24a1a'; c.lineWidth = 5; c.beginPath(); c.ellipse(a.x, a.y, 28, 7, 0, Math.PI, 0); c.stroke();
+      c.beginPath(); c.ellipse(a.x, a.y, 28, 7, 0, Math.PI, 0); this.tinta(c, 9); c.strokeStyle = '#c24a1a'; c.lineWidth = 5; c.stroke();
     };
     const frente = (a: Aro) => {
       a.red = Math.max(0, a.red - dt * 2);
       c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; const e = a.red * 9;
       for (let i = 0; i <= 6; i++) { const k = i / 6 - 0.5; c.beginPath(); c.moveTo(a.x + k * 54, a.y + 5); c.lineTo(a.x + k * (30 + e) + (i % 2 ? 4 : -4), a.y + 34 + e * Math.sin(this.t * 30)); c.stroke(); }
       [16, 27].forEach((q) => { c.beginPath(); c.moveTo(a.x - 27 + q * 0.4, a.y + q); c.quadraticCurveTo(a.x, a.y + q + 5, a.x + 27 - q * 0.4, a.y + q); c.stroke(); });
-      c.strokeStyle = '#ff6a2b'; c.lineWidth = 5.5; c.beginPath(); c.ellipse(a.x, a.y, 28, 7, 0, 0, Math.PI); c.stroke();
+      c.beginPath(); c.ellipse(a.x, a.y, 28, 7, 0, 0, Math.PI); this.tinta(c, 10); c.strokeStyle = '#ff6a2b'; c.lineWidth = 5.5; c.stroke();
     };
     this.aros.forEach(atras);
     this.sombra(c, bx - 36, piso + 14, 30);
     const h = Math.min(100, this.H * 0.3);
     const salto = o.k >= 0 ? Math.max(0, Math.sin(this.vivo * 5)) * 16 * (this.vivo < 0.62 ? 1 : 0) : 0;
-    this.avatar(c, bx - 38, piso + 14 - salto - (this.H > W ? 52 : 0), h, { giro: this.jala ? -0.08 : 0 });
+    this.avatar(c, bx - 38, piso + 14 - salto - (this.H > W ? 52 : 0), h * 1.12, { giro: this.jala ? -0.08 : 0, pose: this.fiestaK > 0.1 || (o.k >= 0 && this.vivo < 0.6) ? 'brinca' : 'quieto', cuadro: o.k >= 0 && this.vivo < 0.6 ? 0.2 + this.vivo : undefined });
     let x = bx; let y = by + (this.jala || o.k >= 0 ? 0 : Math.sin(this.t * 4) * 3);
     if (this.jala) {
       const d = this.tiron();
@@ -273,7 +260,7 @@ export class Canastas extends Tiro {
       if (o.y > piso + 10) { fx.pisada(); if (this.v.y > 160 && this.vivo < 3) { this.v.y *= -0.5; o.y = piso + 10; } else o.k = -1; }
     }
     if (this.cambia > 0 && (this.cambia -= dt) <= 0 && !this.acabado) this.repartir();
-    c.save(); c.translate(x, y); c.rotate(o.giro); this.circulo(c, 0, 0, R, '#f0802b'); c.strokeStyle = '#4a2413'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, -R); c.lineTo(0, R); c.stroke(); c.beginPath(); c.arc(-R * 1.1, 0, R * 0.9, -0.95, 0.95); c.stroke(); c.beginPath(); c.arc(R * 1.1, 0, R * 0.9, 2.2, 4.1); c.stroke(); c.restore();
+    c.save(); c.translate(x, y); c.rotate(o.giro); this.circulo(c, 0, 0, R, '#f0802b'); this.tinta(c, 3.4); c.strokeStyle = '#4a2413'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, -R); c.lineTo(0, R); c.stroke(); c.beginPath(); c.arc(-R * 1.1, 0, R * 0.9, -0.95, 0.95); c.stroke(); c.beginPath(); c.arc(R * 1.1, 0, R * 0.9, 2.2, 4.1); c.stroke(); c.restore();
     this.aros.forEach(frente);
   }
   private cambia = 0;

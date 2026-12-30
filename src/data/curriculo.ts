@@ -47,11 +47,11 @@ function leccion(unidad: number, titulo: string, icono: string, d: Datos): void 
 const f = (grafema: string, fonema: string, ancla: string): Foco => ({ grafema, fonema, ancla });
 
 // ───────────── Unidad 1 · Vocales ─────────────
-const A = ['auto', 'avión', 'abeja', 'árbol', 'araña'];
-const E = ['excavadora', 'estrella', 'elefante', 'escudo'];
-const I = ['iguana', 'isla', 'imán', 'iglú'];
-const O = ['ogro', 'oso', 'ojo', 'ola'];
-const U = ['universo', 'uva', 'unicornio', 'uno'];
+const A = ['auto', 'avión', 'abeja', 'árbol', 'araña', 'anillo', 'águila', 'ancla'];
+const E = ['excavadora', 'estrella', 'elefante', 'escudo', 'espada', 'escalera', 'erizo'];
+const I = ['iguana', 'isla', 'imán', 'iglú', 'iglesia'];
+const O = ['ogro', 'oso', 'ojo', 'ola', 'olla', 'oveja', 'oreja'];
+const U = ['universo', 'uva', 'unicornio', 'uno', 'uña'];
 const VOC: Modo[] = ['detective', 'trazo', 'detective', 'lluvia', 'detective', 'trazo'];
 leccion(1, 'A de auto', 'auto', { foco: [f('a', 'a', 'auto')], ensena: ['a'], silabas: 'a', iniciales: { a: A, o: O, u: U }, modos: VOC });
 leccion(1, 'E de excavadora', 'excavadora', { foco: [f('e', 'e', 'excavadora')], ensena: ['e'], silabas: 'a e', iniciales: { e: E, a: A, o: O }, modos: VOC });

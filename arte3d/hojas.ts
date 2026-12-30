@@ -3,6 +3,10 @@ import { molde } from '../src/tres/modelo';
 import { Actor, type Clip } from '../src/tres/actor';
 import * as clips from '../src/tres/clips';
 import { LUZ } from '../src/tres/material';
+import { Obra } from '../src/tres/obra';
+import { lanza } from '../src/tres/vitrina';
+import { PIEZAS } from '../src/data/coleccion';
+type THREE_O = T.Object3D;
 
 /** Retrata a un modelo en una hoja de cuadros con fondo transparente. La usa `hojas.mjs`. */
 export interface Fila { clip: string; giro?: number; alza?: number; mira?: [number, number]; desde?: number; hasta?: number; habla?: boolean; parpadea?: boolean; vel?: number }
@@ -39,4 +43,15 @@ async function hoja(id: string, filas: Fila[], cols: number, celda: number, o: {
   }
   return new Promise<string>((ok) => sal.toBlob((b) => { const l = new FileReader(); l.onload = () => ok((l.result as string).split(',')[1]); l.readAsDataURL(b!); }, 'image/webp', 0.86));
 }
-Object.assign(window, { hoja, huesos: async (id: string) => (await molde(id)).cab.huesos.map((h) => h[0]) });
+/** Retrata una sola parte de un modelo, para las piezas que se arman. */
+async function parte(id: string, huesos: string[], celda: number, giro: number, todas: string[][]) {
+  const m = await molde(id); const a = new Actor(m); a.rotation.y = (giro * Math.PI) / 180; s.add(a); a.updateMatrixWorld(true);
+  let solo: THREE_O;
+  if (huesos[0] === 'lanza') { s.remove(a); solo = lanza(); solo.rotation.z = -0.5; s.add(solo); } else { const o = new Obra(a, todas.map((h) => ({ t: '', h }))); const j = todas.indexOf(huesos); o.pon(j); o.fantasma.visible = false; for (const k of [a.piel.skeleton, a.tinta.skeleton]) { const ya = k.update; const son = new Set(o.e[j].i); k.update = () => { ya.call(k); k.bones.forEach((_, i) => { if (!son.has(i)) k.boneMatrices!.fill(0, i * 16, i * 16 + 16); }); }; } solo = a; }
+  const caja = new T.Box3(); const v = new T.Vector3();
+  if (solo === a) { const g = m.geo; const p = g.attributes.position; const si = g.attributes.skinIndex; const nom = m.cab.huesos.map((h) => h[0]); a.h.raiz.updateWorldMatrix(true, true); for (let i = 0; i < p.count; i++) if (huesos.includes(nom[si.getX(i)])) caja.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(a.matrixWorld)); } else caja.setFromObject(solo);
+  const c = caja.getCenter(new T.Vector3()); const t = caja.getSize(new T.Vector3()); const lado = Math.max(t.x, t.y) * (t.z > t.x ? 1.3 : 1.16); const cam = new T.PerspectiveCamera(16, 1, 0.1, 200); const d = lado / 2 / Math.tan((8 * Math.PI) / 180); cam.position.set(c.x, c.y + d * 0.1, c.z + d); cam.lookAt(c);
+  r.setPixelRatio(1); r.setSize(celda * 2, celda * 2, false); r.render(s, cam); const sal = document.createElement('canvas'); sal.width = sal.height = celda; const q = sal.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(r.domElement, 0, 0, celda, celda); s.remove(solo);
+  return new Promise<string>((ok) => sal.toBlob((b) => { const l = new FileReader(); l.onload = () => ok((l.result as string).split(',')[1]); l.readAsDataURL(b!); }, 'image/webp', 0.88));
+}
+Object.assign(window, { hoja, piezas: async () => { const f: Record<string, string> = {}; for (const z of PIEZAS) if (z.parte) f[z.id] = await parte(z.modelo, z.parte, 288, z.id === 'alas' ? 200 : z.parte.length === 1 && z.parte[0] === 'arma' ? -62 : -24, PIEZAS.filter((x) => x.modelo === z.modelo && x.parte).map((x) => x.parte!)); return f; }, huesos: async (id: string) => (await molde(id)).cab.huesos.map((h) => h[0]) });

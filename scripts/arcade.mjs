@@ -8,7 +8,7 @@ const salida = arg('salida') ?? '/tmp/arcade';
 mkdirSync(salida, { recursive: true });
 const VISTAS = { 'tel-h': [800, 360], 'tel-v': [390, 844], 'tab-h': [1280, 800], 'tab-v': [800, 1280], 'mini-v': [360, 640] };
 /** Lección donde aparece cada juego según el tipo de práctica. */
-const JUEGOS = { cubos: '2-3', olla: '1-1', criaturas: '3-2', corta: '2-2', serpiente: '2-3', corredor: '1-3', globo: '1-2', goles: '3-3', canastas: '2-4', linterna: '1-4', lava: '4-2', pastel: '3-4', garra: '5-2' };
+const JUEGOS = { cubos: '2-3', olla: '1-1', criaturas: '3-2', corta: '2-2', serpiente: '2-3', corredor: '1-3', globo: '1-2', goles: '3-3', canastas: '2-4', linterna: '1-4', lava: '4-2', pastel: '3-4', pesca: '5-2' };
 const b = await chromium.launch();
 const fallas = [];
 const cola = Object.entries(VISTAS).filter(([v]) => v.includes(arg('vista') ?? '')).flatMap(([v, d]) => Object.entries(JUEGOS).filter(([j]) => !arg('juegos') || arg('juegos').split(',').includes(j)).map(([j, l]) => [v, d, j, l]));
@@ -20,7 +20,7 @@ await Promise.all([0, 1, 2, 3].map(async () => {
     await pg.addInitScript((j) => { window.__juegoFijo = j; }, j);
     await pg.goto(arg('url') ?? 'http://localhost:5170/');
     await pg.waitForFunction(() => window.__qa);
-    await pg.evaluate((l) => { const s = window.__qa.useEstado.getState(); s.crearPerfil({ nombre: 'Leo', avatar: 'dragón', tema: 'carros' }); s.ajustar({ exploracion: true }); window.__qa.useNav.setState({ ruta: { p: 'leccion', id: l }, pila: [{ p: 'mapa' }] }); }, l);
+    await pg.evaluate((l) => { const s = window.__qa.useEstado.getState(); s.crearPerfil({ nombre: 'Leo', avatar: 'niño', tema: 'carros' }); s.ajustar({ exploracion: true }); window.__qa.useNav.setState({ ruta: { p: 'leccion', id: l }, pila: [{ p: 'mapa' }] }); }, l);
     await pg.waitForFunction(() => window.__retos);
     // Semillas distintas hasta que la lección use el juego pedido
     let i = -1;
@@ -35,7 +35,7 @@ await Promise.all([0, 1, 2, 3].map(async () => {
     const t0 = Date.now();
     let foto = false;
     while (!(await pg.evaluate(() => window.__juego.acabado))) {
-      if (Date.now() - t0 > 60000) { fallas.push(`${j} ${v}: sin terminar, ${await pg.evaluate(() => `${window.__juego.hechos}/${window.__juego.reto.cuantos}`)}`); break; }
+      if (Date.now() - t0 > 150000) { fallas.push(`${j} ${v}: sin terminar, ${await pg.evaluate(() => `${window.__juego.hechos}/${window.__juego.reto.cuantos}`)}`); break; }
       const g = await pg.evaluate(() => { const j = window.__juego; const g = j.gesto(); const b = document.querySelector('.arcade').getBoundingClientRect(); const k = 1 / j.aUnidades(1); return g && { ...g, pts: g.pts.map(([x, y]) => [b.left + x * k, b.top + y * k]) }; });
       if (g?.pts.length) {
         await pg.mouse.move(...g.pts[0]); await pg.mouse.down();
