@@ -97,7 +97,7 @@ def letra(n):
 
 def escrito(x):
     """Cómo se escribe para que la voz lo lea bien."""
-    x = x.replace('4x4', 'cuatro por cuatro').replace('Fórmula 1', 'Fórmula uno').replace('Muscle Car', 'Másel Car')
+    x = x.replace('4x4', 'cuatro por cuatro').replace('Fórmula 1', 'Fórmula uno').replace('Muscle Car', 'Másel Car').replace('¿R o L?', '¿Erre o ele?').replace('Kaiju', 'Káiyu')
     return re.sub(r'\d+', lambda q: letra(q[0]), x)
 
 

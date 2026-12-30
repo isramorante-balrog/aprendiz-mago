@@ -30,6 +30,7 @@ for f, d in [x for x in fichas if x[1]['tipo'] == 'silaba'][i::n]:
         k = suena(x)
         if k != suena(t) and esqueleto(x) == esqueleto(t) and ([c for c in k if c in 'aeiou'] == v or k[0] == suena(t)[0]): r.setdefault(k, x)
     rivales = list(r.values())[:14]
+    if not rivales: continue
 
     def mide(y, sr):
         """Cuántas veces más probable es la sílaba que su mejor rival."""
