@@ -290,7 +290,7 @@ python -m venv "$Mus\v"
 **9.2 Tocar en una carpeta aparte**
 
 ```powershell
-& "$Mus\v\Scripts\python.exe" scripts/musica/arreglos.py --salida "$Mus\sal" --banco $Banco --solo olas,nana
+& "$Mus\v\Scripts\python.exe" scripts/musica/arreglos.py --salida "$Mus\sal" --banco $Banco --solo jarabe,rema
 ```
 
 - `--salida`: dónde quedan el MIDI, el WAV y el `.ogg`. No toca la app.

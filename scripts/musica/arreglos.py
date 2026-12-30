@@ -83,10 +83,7 @@ class Pieza:
             if a == '-': continue
             r, q = acorde(a); t = en + i * paso; s.ac.append((t, t + paso, a)); b = 36 + r if r >= 4 else 48 + r; ac = [60 + (r + x) % 12 for x in q]; quinta = b + (7 if b + 7 < 55 else -5)
             P = lambda n, dt, d, vv=v, c=.8: s.pon(ins, n, t + dt, d, vv, pan, c); B = lambda n, dt, d, vv=vb, c=.8: bajo and s.pon(bajo, n, t + dt, d, vv, 64, c)
-            if estilo == 'vals':
-                B(b, 0, 1)
-                for z in range(1, int(paso)): [P(n, z, .8, v - 4) for n in ac[:3]]
-            elif estilo == 'marcha':
+            if estilo == 'marcha':
                 for z in range(int(paso)):
                     if z % 2 == 0: B(b if z % 4 == 0 else quinta, z, .9)
                     else: [P(n, z, .5) for n in ac[:3]]
@@ -149,17 +146,9 @@ class Pieza:
 
 # ── Transformaciones de una melodía ──
 def mas(m, k): return [(t, n + k, d) for t, n, d in m[0]], m[1]
-def menor(m): return [(t, n - (1 if n % 12 in (4, 9, 11) else 0), d) for t, n, d in m[0]], m[1]
 def diat(n, k):
     o, g = divmod(n, 12); i = MAYOR.index(g) if g in MAYOR else min(range(7), key=lambda q: abs(MAYOR[q] - g)); i += k
     return 12 * (o + i // 7) + MAYOR[i % 7]
-def corre(m):
-    """Bordados de semicorcheas alrededor de cada nota, a la manera de las variaciones clásicas."""
-    r = []
-    for t, n, d in m[0]:
-        k = int(round(d / .25))
-        for i in range(k): r.append((t + i * .25, [diat(n, 1), n, diat(n, -1), n][i % 4] if i < 4 else diat(n, [2, 1, 0, 1][i % 4]), .25))
-    return r, m[1]
 def terceras(m, *_): return m[0], m[1], 'segunda voz'
 def junta(*ms):
     r = []; t = 0
@@ -168,20 +157,8 @@ def junta(*ms):
 
 
 # ───────── Las piezas ─────────
-def estrellita():
-    s = Pieza(104, 4)
-    A = mel('c5 1 c5 1 g5 1 g5 1 | a5 1 a5 1 g5 2 | f5 1 f5 1 e5 1 e5 1 | d5 1 d5 1 c5 2'); B = mel('g5 1 g5 1 f5 1 f5 1 | e5 1 e5 1 d5 2'); T = junta(A, B, B, A)
-    ca = 'C C F C F C G C'.split(); cb = 'C F C G'.split(); CT = ca + cb + cb + ca
-    s.base(['C', 'F', 'C', 'G'], 'arpa', 'arpa', None, 50); s.voz(mel('g6 .5 e6 .5 c6 1 r 2 a6 .5 f6 .5 c6 1 r 2 g6 .5 e6 .5 c6 1 r 2 b5 .5 d6 .5 g6 1 r 2'), 'celesta', 62); s.sigue(16)
-    s.voz(T, 'cajita', 86); s.base(CT, 'arpa', 'arpa', 'cello', 50, 52, paso=2); s.sigue(48)
-    s.voz(corre(A), 'flauta', 74, pan=78); s.voz(A, 'pizz', 72, -1); s.base(ca, 'marcha', 'guitarra', 'bajo', 54, 66, paso=2); s.bat({'triangulo': 'x...x...', 'escobilla': '..x...x.'}, 4, 40); s.sigue(16)
-    s.voz(corre(junta(B, B)), 'clarinete', 74, pan=50); s.voz(junta(B, B), 'glock', 60, 0); s.base(cb + cb, 'marcha', 'guitarra', 'bajo', 54, 66, paso=2); s.bat({'triangulo': 'x...x...', 'escobilla': '..x...x.'}, 4, 40); s.sigue(16)
-    s.voz(menor(A), 'oboe', 78); s.voz(terceras(menor(A)), 'clarinete', 52, 0, 50); s.base('Cm Cm Fm Cm Fm Cm G Cm'.split(), 'colchon', 'cuerdas', 'cello', 48, 56, paso=2); s.sigue(16)
-    s.voz(A, 'cuerdas', 84, 0); s.voz(A, 'glock', 70, 1); s.voz(terceras(A), 'corno', 62, -1, 50); s.base(ca, 'arpa', 'arpa', 'bajo', 58, 70, paso=2); s.bat({'bombo': 'x...x...', 'triangulo': '..x...x.'}, 4, 46); s.sigue(16)
-    s.voz(mel('c6 1 g5 1 e5 1 g5 1 c6 3 r 1'), 'celesta', 64); s.base(['C', 'C'], 'arpa', 'arpa', 'cello', 48, 50); s.sigue(8); return s
-
 def primavera():
-    s = Pieza(100, 4, 0)
+    s = Pieza(108, 4, 0)
     p1 = 'e5 .5 e5 .5 e5 .5 d5 .25 c5 .25 g5 1.5 g5 .25 f5 .25'; A = mel(f'{p1} {p1} e5 .5 f5 .25 g5 .25 f5 .5 e5 .5 d5 1 r .5 c5 .5')
     q = 'g5 .5 f5 .25 e5 .25 f5 .5 g5 .5 a5 .5 g5 1 c5 .5'; B = mel(f'{q} {q} a5 .5 g5 .5 f5 .5 e5 .5 d5 .75 c5 .25 c5 1')
     ca = 'C C C C C G'.split(); cb = 'C C C C F G'.split()
@@ -197,7 +174,7 @@ def primavera():
     s.voz(mel('c6 2 g5 1 e5 1 c5 3 r 1'), 'cuerdas', 70); s.base(['C', 'C'], 'arpa', 'arpa', 'cello', 50, 54); s.sigue(8); return s
 
 def martinillo():
-    s = Pieza(112, 4, 0, .1)
+    s = Pieza(124, 4, 0, .1)
     T = mel('f5 1 g5 1 a5 1 f5 1 f5 1 g5 1 a5 1 f5 1 a5 1 bb5 1 c6 2 a5 1 bb5 1 c6 2 c6 .5 d6 .5 c6 .5 bb5 .5 a5 1 f5 1 c6 .5 d6 .5 c6 .5 bb5 .5 a5 1 f5 1 f5 1 c5 1 f5 2 f5 1 c5 1 f5 2')
     F2 = 'F Dm F Dm F F F F F Dm F Dm F F F F'.split()
     g = {'cerrado': 'x.x.x.x.', 'palma': '..x...x.', 'bombo': 'x...x...'}
@@ -205,7 +182,7 @@ def martinillo():
     s.voz(T, 'clarinete', 84, 0, 50); s.base(F2, 'marcha', 'guitarra', 'bajo', 56, 72, paso=2); s.bat({'cerrado': 'x.x.x.x.', 'palma': '..x...x.'}, 8, 38); s.sigue(32)
     for i, (ins, pan, o) in enumerate((('marimba', 30, 0), ('silbido', 98, 0), ('acordeon', 64, 0))): s.voz(T, ins, 82 - 8 * i, o, pan, en=s.t + 8 * i)
     s.base(F2 + F2[:8], 'marcha', 'pizz', 'bajo', 58, 74, paso=2); s.bat(g, 12, 44); s.sigue(48)
-    s.voz(menor(T) if 0 else T, 'trombon', 78, -1, 54); s.voz(terceras(T, 2), 'trompeta', 64, 0, 80, .7); s.base(F2, 'polca', 'guitarra', 'tuba', 54, 74, paso=2); s.bat(g, 8, 50); s.sigue(32)
+    s.voz(T, 'trombon', 78, -1, 54); s.voz(terceras(T, 2), 'trompeta', 64, 0, 80, .7); s.base(F2, 'polca', 'guitarra', 'tuba', 54, 74, paso=2); s.bat(g, 8, 50); s.sigue(32)
     s.voz(mel('f6 .5 c6 .5 a5 .5 c6 .5 f6 2 r 4'), 'glock', 70); s.base(['F', 'F'], 'marcha', 'guitarra', 'bajo', 50, 66); s.sigue(8); return s
 
 def mambru():
@@ -231,22 +208,6 @@ def cucaracha():
         s.voz(junta(B, B), 'violin' if l2 else 'acordeon', 82, 1); s.voz(terceras(junta(B, B)), 'violin' if l2 else 'clarinete', 62, 1 if l2 else 0, 44); s.base(cb + cb, 'son', 'guitarra', 'bajo', 58, 80); s.bat(R, 8, v + 4); s.voz(mel('r 30.5 c4 .5 c4 .5 c4 .5'), l2 or 'marimba', 80, 1); s.sigue(32)
     s.voz(A, 'trompeta', 92, 1, 74); s.voz(terceras(A), 'trompeta', 74, 1, 50); s.voz(A, 'marimba', 74, 2); s.base(ca, 'son', 'guitarra', 'bajo', 64, 84); s.bat({**R, 'palma': '..x...x.'}, 8, 56); s.sigue(32)
     s.voz(mel('f5 .5 f5 .5 c5 1 f5 1 r 5'), 'trompeta', 84); s.base(['F', '-'], 'son', 'guitarra', 'bajo', 60, 80); s.sigue(6); return s
-
-def olas():
-    s = Pieza(168, 3)
-    A = mel("""b4 3 a#4 1 b4 1 d5 1 g5 4 f#5 1 g5 1 a5 1 g5 1 f#5 1 g5 1 b4 1 d5 1 f#5 3 r 3 | c5 3 b4 1 c5 1 d5 1 f#5 4 e#5 1 f#5 1 g5 1 f#5 1 e#5 1 f#5 1 c5 1 f#5 1 b4 3 r 3
-        b4 3 a#4 1 b4 1 d5 1 g5 4 f#5 1 g5 1 a5 1 g5 1 f#5 1 g5 1 b4 1 d5 1 e5 3 r 3 | e5 3 a5 1 c6 1 e6 1 d6 4 c6 1 b5 1 a5 1 g5 1 f#5 1 e5 1 f#5 1 a5 1 g5 3 r 3""")
-    B = mel("""b4 1 a#4 1 b4 1 g5 1 f#5 1.5 e5 .5 g5 4 f#5 1 e5 1 b4 1 a#4 1 b4 1 e5 1 d5 1.5 c5 .5 f#4 3 r 3 | f#4 1 e#4 1 f#4 1 e5 1 d5 1.5 c#5 .5 e5 4 d5 1 c5 1 f#4 1 e#4 1 f#4 1 c5 1 b4 1 a4 1 g4 3 r 3
-        b4 1 a#4 1 b4 1 g5 1 f#5 1.5 e5 .5 g5 4 f#5 1 e5 1 b4 1 a#4 1 b4 1 e5 1 d5 1.5 c5 .5 e4 3 r 3 | e4 1 d#4 1 e4 1 c5 1 b4 1 a4 1 g4 4 f#4 1 e#4 1 f#4 1 a4 1 c5 1 e5 2 d5 1 g4 3 r 3""")
-    ca = 'G G G G G G D7 D7 Am Am D7 D7 D7 D7 G G G G G G G G C C Am Am G G D7 D7 G G'.split()
-    cb = 'G G G G G G D7 D7 D7 D7 D7 D7 D7 D7 G G G G G G E7 E7 Am Am Am Am G G D7 D7 G G'.split()
-    s.base(['G', 'D7', 'G', 'D7'], 'vals', 'acordeon', 'tuba', 44, 64); s.sigue(12)
-    # organillo de carrusel, salón y desfile
-    for i, (l, l2, l3) in enumerate((('ocarina', None, 'flauta'), ('acordeon', 'glock', 'violin'))):
-        s.voz(A, l, 82, 0); l2 and s.voz(A, l2, 52, 1, 84); i and s.voz(terceras(A), 'clarinete', 50, 0, 44); s.base(ca, 'vals', 'pizz' if i else 'acordeon', 'tuba', 48, 66); s.bat({'triangulo': 'x..'} if not i else {'escobilla': '.xx', 'bombo': 'x..'}, 32, 34); s.sigue(96)
-        s.voz(B, l3, 80, 1); i and s.voz(terceras(B), 'cuerdas', 50, 0, 44); s.base(cb, 'vals', 'arpa' if not i else 'pizz', 'cello' if not i else 'tuba', 48, 62); i and s.bat({'pandero': '.xx'}, 32, 30); s.sigue(96)
-    s.voz(mel('g5 1 d5 1 b4 1 g4 3'), 'acordeon', 70); s.base(['G', 'G'], 'vals', 'pizz', 'tuba', 46, 60); s.sigue(7); return s
-
 
 def cancan():
     s = Pieza(152, 4)
@@ -325,36 +286,6 @@ def serenata():
         s.voz(junta(C, C), ('clarinete', 'celesta', 'cuerdas')[i], 78, 1); s.voz(terceras(junta(C, C)), 'fagot', 54, 0, 44); s.base(cc + cc, 'marcha', 'pizz', 'cello', 54, 68); s.bat({'escobilla': '..x...x.'}, 8, 32 + 4 * i); s.sigue(32)
     s.voz(A, 'cuerdas', 94, 1); s.voz(A, 'glock', 60, 2); s.voz(mas(A, -12), 'corno', 66, 1, 44); s.base(ca, 'polca', 'pizz', 'cello', 54, 76); s.sigue(16); s.voz(mel('g5 1 d5 .5 b4 .5 g4 2 r 4'), 'cuerdas', 76); s.base(['G', '-'], 'marcha', 'pizz', 'cello', 56, 70); s.sigue(8); return s
 
-def minueto():
-    s = Pieza(112, 3)
-    a = 'd5 1 g4 .5 a4 .5 b4 .5 c5 .5 d5 1 g4 1 g4 1 e5 1 c5 .5 d5 .5 e5 .5 f#5 .5 g5 1 g4 1 g4 1 c5 1 d5 .5 c5 .5 b4 .5 a4 .5 b4 1 c5 .5 b4 .5 a4 .5 g4 .5'; A = mel(f'{a} f#4 1 g4 .5 a4 .5 b4 .5 g4 .5 b4 .5 a4 2.5'); Z = mel(f'{a} a4 1 b4 .5 a4 .5 g4 .5 f#4 .5 g4 3')
-    B = mel('b5 1 g5 .5 a5 .5 b5 .5 g5 .5 a5 1 d5 .5 e5 .5 f#5 .5 d5 .5 g5 1 e5 .5 f#5 .5 g5 .5 d5 .5 c#5 1 b4 .5 c#5 .5 a4 1 a4 .5 b4 .5 c#5 .5 d5 .5 e5 .5 f#5 .5 g5 1 f#5 1 e5 1 f#5 1 a4 1 c#5 1 d5 3')
-    ca = 'G G C G Am G D7 D7'.split(); cz = 'G G C G Am G D7 G'.split(); cb = 'G D Em A7 A7 A7 D D7'.split()
-    s.base(['G', 'D7', 'G', 'D7'], 'arpa3', 'arpa', None, 46); s.sigue(12)
-    for i, l in enumerate(('celesta', 'flauta')):
-        for m, c in ((A, ca), (Z, cz)): s.voz(m, l, 80, 0 if l == 'flauta' else 1); s.base(c, 'arpa3' if i == 0 else 'vals', 'arpa' if i == 0 else 'pizz', 'cello', 46, 56); s.sigue(24)
-        for m, c in ((B, cb), (Z, cz)): s.voz(m, ('clarinete', 'oboe')[i], 78, 0); s.voz(m, 'cajita' if i == 0 else 'glock', 48, 1, 84); s.base(c, 'vals', 'guitarra' if i == 0 else 'pizz', 'cello', 48, 58); s.sigue(24)
-    for m, c in ((A, ca), (Z, cz)): s.voz(m, 'cuerdas', 78, 0); s.voz(m, 'celesta', 56, 1); s.base(c, 'arpa3', 'arpa', 'cello', 48, 60); s.sigue(24)
-    s.voz(mel('g5 1 d5 1 b4 1 g4 3'), 'celesta', 60); s.base(['G', 'G'], 'arpa3', 'arpa', 'cello', 44, 50); s.sigue(7); return s
-
-def nana():
-    s = Pieza(76, 3)
-    T = mel('c5 1.5 a4 .5 a4 1 c5 2 a4 .5 c5 .5 f5 1 e5 1.5 d5 .5 d5 1 c5 1 g4 .5 a4 .5 bb4 1 g4 1 g4 .5 a4 .5 bb4 2 g4 .5 bb4 .5 e5 .5 d5 .5 c5 1 e5 1 f5 2 f4 .5 f4 .5 f5 2 d5 .5 bb4 .5 c5 2 a4 .5 f4 .5 bb4 1 c5 1 d5 1 c5 2 f4 .5 f4 .5 f5 2 d5 .5 bb4 .5 c5 2 a4 .5 f4 .5 bb4 1 a4 1 g4 1 f4 2 a4 .5 a4 .5')
-    c = 'F F F F C7 C7 C7 F Bb F C7 F Bb F C7 F'.split()
-    s.base(['F', 'C7'], 'arpa3', 'arpa', None, 44); s.voz(mel('r 5 a4 .5 a4 .5'), 'cajita', 66, 1); s.sigue(6)
-    for i, (l, o, l2) in enumerate((('cajita', 1, None), ('cello', -1, 'celesta'), ('flauta', 0, 'cuerdas'))):
-        s.voz(T, l, 72 + 2 * i, o); l2 and s.voz(terceras(T) if l2 == 'cuerdas' else T, l2, 44, 0 if l2 == 'cuerdas' else 1, 44, 1); s.base(c, 'arpa3', 'arpa', 'cello' if i else None, 44, 48); i == 2 and s.base(c, 'colchon', 'cuerdas', None, 32); s.sigue(48)
-    s.voz(mel('f5 1 c5 1 a4 1 f4 3'), 'cajita', 56, 1); s.base(['F', 'F'], 'arpa3', 'arpa', 'cello', 40, 44); s.sigue(7); return s
-
-def danubio():
-    s = Pieza(150, 3)
-    T = mel('d4 1 f#4 1 a4 1 a4 2 a5 1 a5 2 f#5 1 f#5 2 d4 1 d4 1 f#4 1 a4 1 a4 2 a5 1 a5 2 g5 1 g5 2 c#4 1 c#4 1 e4 1 b4 1 b4 2 b5 1 b5 2 g5 1 g5 2 c#4 1 c#4 1 e4 1 b4 1 b4 2 b5 1 b5 2 f#5 1 f#5 2 d4 1 d4 1 f#4 1 a4 1 d5 2 d6 1 d6 2 a5 1 a5 2 d4 1 d4 1 f#4 1 a4 1 d5 2 d6 1 d6 2 b5 1 b5 2 e4 1 e4 1 g4 1 b4 1 b4 3 g#4 1 a4 2 f#5 3 d5 1 f#4 2 f#4 1 e4 2 b4 1 a4 2 d4 2 d4 1')
-    c = 'D D D D D D A7 A7 A7 A7 A7 A7 A7 A7 D D D D D D D D G G Em Em D D D A7 D D'.split()
-    s.base(['D', 'A7', 'D', 'A7'], 'vals', 'pizz', 'cello', 48, 62); s.voz(mel('r 11 d4 1'), 'clarinete', 70, 0); s.sigue(12)
-    for i, (l, l2) in enumerate((('clarinete', None), ('cuerdas', 'flauta'), ('celesta', 'cuerdas'))):
-        s.voz(T, l, 82, 1 if l == 'celesta' else 0); l2 and s.voz(T, l2, 58, 0 if l2 == 'cuerdas' else 1, 80); s.base(c, 'vals', 'pizz' if i else 'arpa', 'cello', 46 + 4 * i, 62); i and s.bat({'triangulo': 'x..'}, 32, 32); s.sigue(96)
-    s.voz(mel('d5 1 a4 1 f#4 1 d4 3'), 'cuerdas', 66); s.base(['D', 'D'], 'vals', 'pizz', 'cello', 44, 56); s.sigue(7); return s
-
 def ragtime():
     s = Pieza(150, 4)
     A = mel('e4 .5 c5 1 e4 .5 c5 1 e4 .5 c5 3 r .5 c6 .5 d6 .5 d#6 .5 e6 .5 c6 .5 d6 .5 e6 1 b5 .5 d6 1 c6 3 d4 .5 d#4 .5 e4 .5 c5 1 e4 .5 c5 1 e4 .5 c5 3 r .5 a5 .5 g5 .5 f#5 .5 a5 .5 c6 .5 e6 1 d6 .5 c6 .5 a5 .5 d6 1 r 2 d4 .5 d#4 .5'.replace('c5 3 r .5 c6', 'c5 3 c6').replace('c5 3 r .5 a5 .5 g5 .5 f#5', 'c5 3.5 a5 .5 g5 .5 f#5'))
@@ -368,7 +299,78 @@ def ragtime():
     s.voz(mel('c5 1 g5 1 c6 1 r 3'), 'piano', 84); s.base(['C', '-'], 'rag', 'piano', 'tuba', 56, 74, paso=3); s.sigue(5); return s
 
 
-PIEZAS = dict(estrellita=estrellita, primavera=primavera, martinillo=martinillo, mambru=mambru, cucaracha=cucaracha, olas=olas, cancan=cancan, tell=tell, turca=turca, gruta=gruta, oda=oda, serenata=serenata, minueto=minueto, nana=nana, danubio=danubio, ragtime=ragtime)
+def jarabe():
+    s = Pieza(330, 6)
+    A = mel('a5 1 f#5 1 f5 1 f#5 1 d5 1 c#5 1 | d5 1 a4 2 r 1 f#4 1 g4 1 | a4 1 b4 1 c#5 1 d5 1 e5 1 f#5 1 | g5 1 e5 2 r 1 g5 1 f#5 1 | g5 1 e5 1 d#5 1 e5 1 c#5 1 b4 1 | c#5 1 a4 2 r 1 a5 1 g#5 1 | a5 1 b5 1 a5 1 g5 1 f#5 1 e5 1 | d5 3 r 1 a5 1 g#5 1')
+    ca = 'D D D A7 A7 A7 A7 D'.split(); R = {'maraca': 'x.xx.x', 'bombo': 'x..x..'}; Q = {**R, 'madera': '..x..x', 'palma': '...x..'}
+    s.base(['D', 'A7', 'D', 'A7'], 'jiga', 'guitarra', 'bajo', 62, 80); s.bat({'maraca': 'x.xx.x'}, 4, 44); s.voz(mel('r 22 a5 1 g#5 1'), 'trompeta', 82); s.sigue(24)
+    for l1, l2, v in (('trompeta', None, 42), ('violin', 'violin', 48), ('trompeta', 'trompeta', 54)):
+        s.voz(A, l1, 88, 0, 74); l2 and s.voz(terceras(A), l2, 66, 0, 46); s.base(ca, 'jiga', 'guitarra', 'bajo', 60, 80); s.bat(R if v < 54 else Q, 8, v); s.sigue(48)
+    # La respuesta, una cuarta arriba: marimba y acordeón se turnan
+    G = [('G' if a == 'D' else 'D7') for a in ca]
+    s.voz(mas(A, 5), 'marimba', 90, 0, 60); s.base(G, 'jiga', 'guitarra', 'bajo', 58, 78); s.bat({'maraca': 'x.xx.x', 'madera': '..x..x'}, 8, 44); s.sigue(48)
+    s.voz(mas(A, 5), 'acordeon', 82, -1, 60); s.voz(terceras(mas(A, 5)), 'marimba', 64, 0, 40); s.base(G, 'jiga', 'guitarra', 'bajo', 58, 78); s.bat(R, 8, 48); s.sigue(48)
+    s.voz(A, 'trompeta', 92, 0, 76); s.voz(terceras(A), 'trompeta', 72, 0, 50); s.voz(A, 'violin', 72, 0, 36); s.base(ca, 'jiga', 'guitarra', 'bajo', 64, 84); s.bat(Q, 8, 60); s.sigue(48)
+    s.voz(mel('d5 1 d5 1 d5 1 a5 2 r 1 d6 2 r 7'), 'trompeta', 86); s.base(['D', 'D'], 'jiga', 'guitarra', 'bajo', 60, 78); s.sigue(12); return s
+
+def tarantela():
+    s = Pieza(372, 6)
+    A = mel('e5 2 e5 1 a5 2 a5 1 | e5 2 e5 1 e5 1 f5 1 e5 1 | f5 2 f5 1 a5 1 g5 1 f5 1 | e5 2 e5 1 c5 1 d5 1 e5 1 | d5 2 d5 1 b4 1 c5 1 d5 1 | c5 2 c5 1 a4 1 b4 1 c5 1 | b4 1 a4 1 b4 1 d5 1 c5 1 b4 1 | a4 3 a5 2 a5 1')
+    B = mel('c5 1 b4 1 c5 1 d5 1 c5 1 b4 1 | c5 2 c5 1 a4 1 b4 1 c5 1 | b4 1 a4 1 b4 1 d5 1 c5 1 b4 1 | a4 3 a4 2 b4 1')
+    ca = 'Am Am F Am E7 Am E7 Am'.split(); cb = 'Am Am E7 Am'.split(); R = {'pandero': 'x.xx.x', 'bombo': 'x..x..'}
+    s.base(['Am', 'E7', 'Am', 'E7'], 'jiga', 'guitarra', 'bajo', 62, 78); s.bat({'pandero': 'x.xx.x'}, 4, 48); s.voz(mel('r 21 a5 2 a5 1'), 'acordeon', 80); s.sigue(24)
+    for l1, l2, l3, v in (('acordeon', None, 'clarinete', 44), ('violin', 'acordeon', 'flauta', 50), ('clarinete', 'violin', 'acordeon', 54)):
+        for _ in range(2 if v > 44 else 1): s.voz(A, l1, 86); l2 and s.voz(terceras(A), l2, 62, 0, 42); s.base(ca, 'jiga', 'guitarra', 'bajo', 58, 78); s.bat(R, 8, v); s.sigue(48)
+        s.voz(junta(B, B), l3, 82, 1 if l3 == 'flauta' else 0, 72); s.voz(terceras(junta(B, B)), 'violin', 60, 0, 44); s.base(cb + cb, 'jiga', 'guitarra', 'bajo', 58, 78); s.bat({**R, 'triangulo': 'x.....'}, 8, v); s.sigue(48)
+    # Un respiro en tono mayor, y otra vez a bailar
+    C_ = mel('e5 2 e5 1 g5 2 g5 1 | c6 3 g5 3 | a5 2 a5 1 g5 1 f5 1 e5 1 | d5 3 r 3 | d5 2 d5 1 f5 2 f5 1 | b5 3 g5 3 | a5 1 b5 1 a5 1 g5 1 f5 1 d5 1 | c5 3 a5 2 a5 1')
+    s.voz(C_, 'flauta', 84); s.voz(terceras(C_), 'clarinete', 62, 0, 44); s.base('C C F G G7 G7 G7 C'.split(), 'jiga', 'guitarra', 'bajo', 56, 74); s.bat(R, 8, 44); s.sigue(48)
+    s.voz(A, 'acordeon', 90); s.voz(A, 'violin', 76, 0, 36); s.voz(terceras(A), 'clarinete', 64, 0, 86); s.base(ca, 'jiga', 'guitarra', 'bajo', 64, 84); s.bat({**R, 'palma': '...x..'}, 8, 60); s.sigue(48)
+    s.voz(mel('a5 1 e5 1 c5 1 a4 3 a5 3 r 3'), 'acordeon', 82); s.base(['Am', 'Am'], 'jiga', 'guitarra', 'bajo', 58, 76); s.sigue(12); return s
+
+def yankee():
+    s = Pieza(204, 4, -5)
+    A = mel('c5 1 c5 1 d5 1 e5 1 | c5 1 e5 1 d5 1 g4 1 | c5 1 c5 1 d5 1 e5 1 | c5 2 b4 2 | c5 1 c5 1 d5 1 e5 1 | f5 1 e5 1 d5 1 c5 1 | b4 1 g4 1 a4 1 b4 1 | c5 2 c5 2')
+    B = mel('a4 1.5 b4 .5 a4 1 g4 1 | a4 1 b4 1 c5 2 | g4 1.5 a4 .5 g4 1 f4 1 | e4 2 g4 2 | a4 1.5 b4 .5 a4 1 g4 1 | a4 1 b4 1 c5 1 a4 1 | g4 1 c5 1 b4 1 d5 1 | c5 2 c5 2')
+    ca = 'C C C G C C C G C C F F G G C C'.split(); cb = 'F F F F C C C C F F F F C G C C'.split(); R = {'tarola': 'x.xxx.x.', 'bombo': 'x...x...'}
+    s.bat({'tarola': 'X.xxX.x.'}, 4, 40); s.base(['C', 'G', 'C', 'G'], 'marcha', 'pizz', 'bajo', 54, 72); s.sigue(16)
+    for i, (l1, l2, l3, o) in enumerate((('piccolo', None, 'flauta', 0), ('clarinete', 'marimba', 'silbido', 0), ('trompeta', 'corno', 'piccolo', 0))):
+        s.voz(A, l1, 82, 0, 72); l2 and s.voz(terceras(A), l2, 60, 0, 44); s.base(ca, 'marcha', 'pizz', 'bajo' if i < 2 else 'tuba', 56, 74, paso=2); s.bat(R if i else {'tarola': 'x.xxx.x.'}, 8, 34 + 8 * i); s.sigue(32)
+        s.voz(B, l3, 82, 1 if l3 != 'silbido' else 0, 60); s.voz(B, 'clarinete' if i != 1 else 'guitarra', 64, 0, 44); s.base(cb, 'marcha', 'pizz', 'bajo' if i < 2 else 'tuba', 56, 74, paso=2); s.bat({**R, 'triangulo': 'x...x...'}, 8, 34 + 8 * i); s.sigue(32)
+    s.voz(junta(A, B), 'trompeta', 86, 0, 76); s.voz(junta(A, B), 'piccolo', 66, 1, 40); s.voz(terceras(junta(A, B)), 'trombon', 62, -1, 50); s.base(ca + cb, 'marcha', 'pizz', 'tuba', 60, 80, paso=2); s.bat({**R, 'palma': '..x...x.'}, 16, 54); s.sigue(64)
+    s.voz(mel('g5 1 e5 1 c5 1 e5 1 g5 1 c6 1 r 2'), 'piccolo', 78, 0); s.base(['C', 'C'], 'marcha', 'pizz', 'bajo', 54, 72); s.sigue(8); return s
+
+def rema():
+    s = Pieza(318, 6)
+    A = mel('c5 3 c5 3 | c5 2 d5 1 e5 3 | e5 2 d5 1 e5 2 f5 1 | g5 6 | c6 1 c6 1 c6 1 g5 1 g5 1 g5 1 | e5 1 e5 1 e5 1 c5 1 c5 1 c5 1 | g5 2 f5 1 e5 2 d5 1 | c5 6')
+    ca = 'C C C C C C G7 C'.split(); R = {'maraca': 'x.xx.x', 'bombo': 'x..x..'}
+    s.base(['C', 'F', 'C', 'G7'], 'jiga', 'guitarra', 'bajo', 56, 72); s.bat({'maraca': 'x.xx.x'}, 4, 34); s.voz(mel('g5 2 e5 1 c5 2 e5 1 a5 2 f5 1 c5 3 g5 2 e5 1 c5 2 e5 1 d5 2 b4 1 g4 3'), 'marimba', 74, 0, 40); s.sigue(24)
+    s.voz(A, 'silbido', 82, 0); s.base(ca, 'jiga', 'guitarra', 'bajo', 56, 72); s.bat({'maraca': 'x.xx.x'}, 8, 36); s.sigue(48)
+    s.voz(A, 'marimba', 88, 0); s.voz(terceras(A), 'clarinete', 60, 0, 44); s.base(ca, 'jiga', 'guitarra', 'bajo', 56, 74); s.bat(R, 8, 40); s.sigue(48)
+    # En canon: cada barquita sale dos compases después
+    for i, (ins, pan) in enumerate((('flauta', 30), ('clarinete', 98), ('acordeon', 64))): s.voz(junta(A, A), ins, 80 - 6 * i, 0, pan, en=s.t + 12 * i)
+    s.base(['C'] * 20, 'jiga', 'pizz', 'bajo', 56, 74); s.bat(R, 20, 42); s.sigue(120)
+    F = mas(A, 5); s.voz(F, 'violin', 82, 0, 40); s.voz(terceras(F), 'marimba', 62, 0, 84); s.base('F F F F F F C7 F'.split(), 'jiga', 'guitarra', 'bajo', 58, 74); s.bat({**R, 'triangulo': 'x.....'}, 8, 44); s.sigue(48)
+    s.voz(A, 'acordeon', 86); s.voz(A, 'glock', 58, 1); s.voz(terceras(A), 'violin', 64, 0, 40); s.base(ca, 'jiga', 'guitarra', 'bajo', 60, 78); s.bat({**R, 'palma': '...x..'}, 8, 50); s.sigue(48)
+    s.voz(mel('g5 2 e5 1 c5 2 e5 1 c6 3 r 3'), 'marimba', 76); s.base(['C', 'C'], 'jiga', 'guitarra', 'bajo', 52, 68); s.sigue(12); return s
+
+def comadreja():
+    s = Pieza(342, 6)
+    A = mel('c5 2 c5 1 d5 2 d5 1 | e5 1 g5 1 e5 1 c5 2 g4 1 | c5 2 c5 1 d5 2 d5 1 | e5 3 c5 2 g4 1 | c5 2 c5 1 d5 2 d5 1 | e5 1 g5 1 e5 1 c5 3 | a5 3 d5 2 f5 1 | e5 3 c5 3')
+    ca = 'C G C C C G C C C G C C F G7 C C'.split(); R = {'madera': 'x.xx.x', 'bombo': 'x..x..'}
+    # El «¡pop!» suena siempre en la nota alta de la penúltima frase
+    pop = lambda en: (s.pon('bat', 57, en + 36, .3, 58), s.pon('bat', 39, en + 36, .2, 84))
+    s.base(['C', 'G7', 'C', 'G7'], 'jiga', 'pizz', 'bajo', 58, 74); s.bat({'madera': 'x.xx.x'}, 4, 40); s.voz(mel('r 23 g4 1'), 'clarinete', 80); s.sigue(24)
+    for l1, l2, v in (('clarinete', None, 38), ('xilo', 'clarinete', 44), ('flauta', 'violin', 46)):
+        s.voz(A, l1, 86, 0, 66); l2 and s.voz(terceras(A), l2, 62, 0, 42); pop(s.t); s.base(ca, 'jiga', 'pizz', 'bajo', 58, 76, paso=3); s.bat(R, 8, v); s.sigue(48)
+    G = [dict(C='F', G='C', F='Bb', G7='C7')[a] for a in ca]; M = mas(A, 5)
+    s.voz(M, 'fagot', 90, -1, 60); s.voz(M, 'marimba', 64, 0, 90); pop(s.t); s.base(G, 'jiga', 'guitarra', 'bajo', 54, 70, paso=3); s.bat({'madera': 'x.xx.x'}, 8, 40); s.sigue(48)
+    s.voz(M, 'acordeon', 84, 0); s.voz(terceras(M), 'violin', 64, 0, 40); pop(s.t); s.base(G, 'jiga', 'guitarra', 'bajo', 58, 76, paso=3); s.bat({**R, 'pandero': 'x..x..'}, 8, 46); s.sigue(48)
+    s.voz(A, 'trompeta', 84, 0, 76); s.voz(A, 'xilo', 72, 1, 40); s.voz(terceras(A), 'clarinete', 64, 0, 50); pop(s.t); s.base(ca, 'jiga', 'guitarra', 'bajo', 62, 80, paso=3); s.bat({**R, 'palma': '...x..'}, 8, 54); s.sigue(48)
+    s.voz(mel('c5 1 e5 1 g5 1 c6 3 c5 3 r 3'), 'xilo', 80); s.base(['C', 'C'], 'jiga', 'pizz', 'bajo', 54, 72); s.sigue(12); return s
+
+
+PIEZAS = {f.__name__: f for f in (primavera, martinillo, mambru, cucaracha, cancan, tell, turca, gruta, oda, serenata, ragtime, jarabe, tarantela, yankee, rema, comadreja)}
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('--salida', required=True); a.add_argument('--solo'); a.add_argument('--banco', default='/usr/share/sounds/sf2/FluidR3_GM.sf2'); x = a.parse_args()
