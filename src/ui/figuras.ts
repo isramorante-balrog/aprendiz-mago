@@ -9,7 +9,6 @@ export type Pose = 'quieto' | 'anda' | 'corre' | 'brinca';
 /** [fila, segundos que dura la vuelta] */
 export const POSES: Record<Pose, [number, number]> = { quieto: [0, 2.2], anda: [1, 0.62], corre: [2, 0.42], brinca: [3, 0.68] };
 export const POSES_CHISPA = { calma: [0, 2.2], habla: [1, 1.5], celebra: [2, 0.68], piensa: [3, 0.9] } as const;
-export const POSES_KAIJU = { guardia: [0, 1.7], ruge: [1, 2], golpeado: [2, 0.6] } as const;
 /** Criaturas del minijuego: hojas de respaldo de los personajes en vivo. */
 export const BICHOS = 12;
 export const POSES_BICHO = { quieto: [0, 2.2], asusta: [1, 1.4], brinca: [2, 0.68] } as const;

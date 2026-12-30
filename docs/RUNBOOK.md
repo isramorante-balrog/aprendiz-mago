@@ -71,7 +71,7 @@ $env:NODE_PATH = (npm root --global)
 node scripts/qa.mjs --lecciones 1-1,2-3,8-1
 ```
 
-- `--lecciones`: lista separada por comas; sin ella juega las 76.
+- `--lecciones`: lista separada por comas; sin ella juega las 83.
 - `--parte 1/4`: juega solo la primera de cuatro partes.
 - `--capturas <carpeta>`: en lugar de jugar, guarda una imagen de cada mecánica.
 
@@ -140,7 +140,7 @@ gh secret list --repo isramorante-balrog/aprendiz-mago
 ```powershell
 $Version = '1.2.1'
 npm version $Version --no-git-tag-version
-Copy-Item -Path .\docs\releases\v1.2.0.md -Destination ".\docs\releases\v$Version.md"
+Copy-Item -Path .\docs\releases\v1.3.0.md -Destination ".\docs\releases\v$Version.md"
 ```
 
 - `$Version`: tres números. Sube el último para correcciones, el de en medio para novedades.
@@ -332,10 +332,14 @@ Set-Location -Path .\arte3d
 & "$Arte\Scripts\python.exe" robots.py 0
 & "$Arte\Scripts\python.exe" kaijus.py 3
 & "$Arte\Scripts\python.exe" personas.py maga
+& "$Arte\Scripts\python.exe" supremos.py magico
+& "$Arte\Scripts\python.exe" bichos.py 0
 Set-Location -Path ..
 ```
 
 - El número o nombre dice cuál rehacer; sin él se rehacen todos los de ese archivo. `cosas.py`, `fauna.py` y `coleccion.py` funcionan igual.
+- `supremos.py`: el Kaiju Supremo (`kaiju16`) y el Unicornio Mágico (`magico`), que se arman por piezas en el Taller.
+- `bichos.py`: las doce criaturas para atrapar, con números del 0 al 11 (`bicho0.mag` a `bicho11.mag`).
 - El resultado reemplaza el `.mag` de `public/modelos`.
 
 > **STOP & VERIFY:** corre `git status` y confirma que solo cambiaron los modelos que querías. Para deshacer uno: `git checkout -- public/modelos/<nombre>.mag`.
@@ -352,6 +356,8 @@ node arte3d/fondos.mjs --url http://localhost:5170/
 - `--url`: dirección del servidor local.
 - `hojas.mjs`: crea las figuras animadas de menús y minijuegos. `--faltan` hace solo las que no existen.
 - `fondos.mjs`: crea los escenarios de los minijuegos.
+
+Para ver una película de armado sin jugar, abre `http://localhost:5170/arte3d/viaje.html?arma=mecha` (`mecha`, `titan`, `magico` o `caballero`); con `?arma=mecha&gran` se ve la gran batalla.
 
 **Resultado esperado:** archivos nuevos en `public/figuras` y `public/fondos`. Ábrelos y compáralos antes de guardar el cambio.
 

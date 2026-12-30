@@ -11,10 +11,12 @@ import { createServer } from 'vite';
 const salida = process.argv[process.argv.indexOf('--salida') + 1] ?? 'frases.json';
 const s = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const de = (x) => s.ssrLoadModule(`/src/${x}`);
-const [{ crearRetos }, { LECCIONES, UNIDADES }, { CUENTOS }, { PIEZAS, CATEGORIAS }, { TEMAS }, { AVATARES }, { ORACIONES }, { DIBUJOS_VOZ }, { PARTES, ganaste, tambien }] = await Promise.all(['core/retos.ts', 'data/curriculo.ts', 'data/cuentos.ts', 'data/coleccion.ts', 'scenes/temas.ts', 'ui/util.ts', 'data/oraciones.ts', 'art/indice.ts', 'tres/partes.ts'].map(de));
+const [{ crearRetos }, { LECCIONES, UNIDADES }, { CUENTOS }, { PIEZAS, CATEGORIAS }, { TEMAS }, { AVATARES }, { ORACIONES }, { DIBUJOS_VOZ }, { PARTES, ganaste, tambien }, { NOMBRE_COSA }] = await Promise.all(['core/retos.ts', 'data/curriculo.ts', 'data/cuentos.ts', 'data/coleccion.ts', 'scenes/temas.ts', 'ui/util.ts', 'data/oraciones.ts', 'art/indice.ts', 'tres/partes.ts', 'ui/sorpresas.ts'].map(de));
 /** tipo → qué tan claro y lento se dice */
 const voz = new Map(); const fon = new Set();
-const di = (t, tipo = 'frase') => { const x = t?.trim().replace(/[.:,;]+$/, (p) => (/ /.test(t.trim()) ? p : '')); if (x && /[aeiouáéíóú]/i.test(x) && x !== 'qu' && /[a-záéíóúñü]/i.test(x) && !voz.has(x)) voz.set(x, tipo); };
+/** Con dos vocales separadas ya es una palabra, aunque sea corta. */
+const entera = (x) => /[aeiouáéíóú][^aeiouáéíóú]+[aeiouáéíóú]/i.test(x) || ['tres', 'agua', 'frío'].includes(x);
+const di = (t, tipo = 'frase') => { const x = t?.trim().replace(/[.:,;]+$/, (p) => (/ /.test(t.trim()) ? p : '')); if (x && /[aeiouáéíóú]/i.test(x) && x !== 'qu' && /[a-záéíóúñü]/i.test(x) && !voz.has(x)) voz.set(x, tipo === 'silaba' && entera(x) ? 'palabra' : tipo); };
 const sueltas = (t) => t.replace(/[¡!¿?.,:;«»"]/g, ' ').split(/\s+/).forEach((w) => di(w.toLowerCase(), 'palabra'));
 
 // 1. Todo lo escrito tal cual en el código
@@ -43,7 +45,8 @@ for (const l of LECCIONES) {
       for (const d of [r.consigna, r.repite, ...(r.pares ?? []).map((q) => q.voz)].flat()) if (d.voz) di(d.voz, d.voz.length <= 5 && !/[ ¡¿]/.test(d.voz) ? 'silaba' : / /.test(d.voz) ? 'frase' : 'palabra'); else if (d.fon) fon.add(d.fon);
       if (r.palabra) { di(r.palabra, 'palabra'); di(`¡${r.palabra}!`, 'palabra'); r.silabas?.forEach((x) => di(x, 'silaba')); r.fichas?.forEach((x) => di(x, 'silaba')); }
       for (const q of [...(r.buenas ?? []), ...(r.malas ?? [])]) { if (q.arte) di(q.arte, 'palabra'); else if (/[a-zñ]/i.test(q.t)) di(q.t, q.t.length <= 5 && !l.palabras.includes(q.t) ? 'silaba' : 'palabra'); }
-      if (r.pide) r.pide.forEach((x) => di(x, 'palabra'));
+      if (r.pide) r.pide.forEach((x) => di(x, r.dicta ? 'silaba' : 'palabra'));
+      for (const q of r.rondas ?? []) { if (q.dice.voz) di(q.dice.voz, q.arte ? 'palabra' : 'silaba'); if (q.clave[0] === 's') { di(q.meta, 'silaba'); q.opciones.forEach((x) => di(x, 'silaba')); } else q.opciones.forEach((x) => fon.add(x)); }
       if (r.pista) di(r.pista, 'palabra');
       if (r.frase) sueltas(r.frase);
       if (r.oracion) { di(r.oracion.texto + '.'); di(r.oracion.texto); sueltas(r.oracion.texto); }
@@ -51,9 +54,9 @@ for (const l of LECCIONES) {
   }
 }
 for (const c of CUENTOS) { di(c.titulo); for (const g of c.paginas) { di(g.narra); di(g.texto); sueltas(g.texto); } }
-for (const u of UNIDADES) { di(u.nombre); di(`Vamos a ${u.nombre}`); di(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro!`); }
-for (const z of PIEZAS) { di(z.nombre); di(`${z.nombre}. ${z.dato}`); di(`¡${z.nombre} ya es para tu colección!`); }
-CATEGORIAS.forEach((c) => { di(c.nombre); if (c.completo) di(c.completo); }); TEMAS.forEach((t) => di(t.nombre)); AVATARES.forEach((a) => di(a, 'palabra')); DIBUJOS_VOZ.forEach((a) => di(a, 'palabra'));
+for (const u of UNIDADES) { di(u.nombre); di(`Vamos a ${u.nombre}`); di(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro y tres de plata!`); }
+for (const z of PIEZAS) { di(z.nombre); di(z.dato); di(`¡${z.nombre} para tu colección!`); }
+CATEGORIAS.forEach((c) => { di(c.nombre); if (c.completo) di(c.completo); if (c.grito) di(c.grito); }); TEMAS.forEach((t) => { di(t.nombre); t.grito.forEach((x) => di(x)); }); Object.values(NOMBRE_COSA).forEach((x) => di(x, 'palabra')); AVATARES.forEach((a) => di(a, 'palabra')); DIBUJOS_VOZ.forEach((a) => di(a, 'palabra'));
 di('Cuesta una moneda de plata'); di('Hoy vas a leer oraciones. ¡Arriba el telón!'); for (let n = 2; n <= 6; n++) di(`Cuesta ${n} monedas de plata`);
 for (let n = 2; n <= 40; n++) di(`Te faltan ${n} monedas. ¡Sigue jugando!`);
 for (let n = 2; n <= 20; n++) { di(`Te faltan ${n} monedas de oro`); di(`Tienes ${n} monedas de oro`); } di('Tienes 1 moneda de oro');

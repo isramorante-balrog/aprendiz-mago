@@ -17,8 +17,9 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 | ![Camino de lecciones](docs/imagenes/camino.png) | ![Batalla de robots](docs/imagenes/batalla.png) |
 | ![Rompe los cubos](docs/imagenes/cubos.png) | ![Olla mágica](docs/imagenes/olla.png) |
 | ![Atrapa criaturas](docs/imagenes/criaturas.png) | ![Pesca de letras](docs/imagenes/pesca.png) |
-| ![El piso es lava](docs/imagenes/lava.png) | ![Garaje con el Mega Robot](docs/imagenes/garaje.png) |
-| ![Tiros a gol](docs/imagenes/goles.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
+| ![El piso es lava](docs/imagenes/lava.png) | ![Taller con el Mega Robot](docs/imagenes/taller.png) |
+| ![Torre de cartas](docs/imagenes/torre.png) | ![Melodía de colores](docs/imagenes/melodia.png) |
+| ![Repaso sílaba por sílaba](docs/imagenes/repaso.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
 | ![Teatro de Oraciones](docs/imagenes/teatro.png) | ![Cuento](docs/imagenes/cuento.png) |
 
 ## Cómo enseña
@@ -26,25 +27,27 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 - **Primero el sonido.** Cada letra se presenta con su sonido alargado («mmm», «eee») y una palabra ancla; su nombre no se usa para enseñar a leer.
 - **Todo se puede leer.** Las palabras y los cuentos solo usan letras y sílabas ya vistas. Una prueba automática revisa cada palabra del currículo.
 - **Equivocarse no duele.** No hay tache rojo, vidas ni reloj. La opción se mueve suave, la voz repite el sonido y, al segundo intento, la respuesta brilla.
+- **No se pasa adivinando.** El repaso pide cada sílaba por separado y solo cuenta la que sale a la primera; la que se falla se explica y regresa. Tras un error las opciones descansan un momento y cambian de lugar, así que tocar al azar no avanza.
+- **Palabras de todos los días.** Cada letra tiene al menos diez palabras que un niño dice o ve a diario, y no se repiten dentro de una ronda.
 - **Repaso silencioso.** Lo que cuesta trabajo regresa antes; lo dominado se espacia. El niño nunca ve una calificación.
 - **De leer con ayuda a leer solo.** En los mundos 1 a 3 la voz lee; del 4 al 8 el niño lee y la voz confirma. Se puede cambiar.
 
 | Mundo | Contenido | Lecciones |
 |---|---|---|
-| 1. Las Vocales Mágicas | a, e, i, o, u | 8 |
-| 2. Primeras Consonantes | m, p, s, l, t, d, n | 9 |
-| 3. La Gran Expansión | f, r, rr, b, v, c, q, g, j, ñ, ch, ll, y, h, z, k, w, x | 19 |
-| 4. Palabras en Marcha | tres y cuatro sílabas | 7 |
-| 5. Sílabas Cerradas | sol, pan, tambor | 8 |
-| 6. Sílabas Trabadas | tren, dragón, blusa | 9 |
-| 7. Palabras Poderosas | diptongos y palabras largas | 7 |
+| 1. Las Vocales Mágicas | a, e, i, o, u | 9 |
+| 2. Primeras Consonantes | m, p, s, l, t, d, n | 10 |
+| 3. La Gran Expansión | f, r, rr, b, v, c, q, g, j, ñ, ch, ll, y, h, z, k, w, x | 20 |
+| 4. Palabras en Marcha | tres y cuatro sílabas | 8 |
+| 5. Sílabas Cerradas | sol, pan, tambor | 9 |
+| 6. Sílabas Trabadas | tren, dragón, blusa | 10 |
+| 7. Palabras Poderosas | diptongos y palabras largas | 8 |
 | 8. El Teatro de las Oraciones | oraciones completas y comprensión | 9 |
 
-Son 76 lecciones de 2 a 4 minutos y ocho cuentos en los que cada palabra suena al tocarla.
+Son 83 lecciones de 2 a 4 minutos y ocho cuentos en los que cada palabra suena al tocarla.
 
 ## A qué se juega
 
-Las lecciones mezclan seis mecánicas de lectura y escritura (trazar, construir palabras, encontrar la sílaba perdida, parejas, detective y teatro) con **trece minijuegos de acción**. En todos se gana leyendo u oyendo, y en ninguno se pierde:
+Las lecciones mezclan siete mecánicas de lectura y escritura (trazar, construir palabras, encontrar la sílaba perdida, parejas, detective, repaso y teatro) con **quince minijuegos de acción**. En todos se gana leyendo u oyendo, y en ninguno se pierde:
 
 | Minijuego | Qué hace el niño |
 |---|---|
@@ -60,15 +63,18 @@ Las lecciones mezclan seis mecánicas de lectura y escritura (trazar, construir 
 | El piso es lava | Salta de piedra en piedra |
 | Pastel | Suelta las capas para que caigan parejas |
 | Pesca | Lanza el anzuelo a los peces que nadan con letras |
+| Torre de cartas | Construye pisos con cartas sin que la torre se vaya de lado |
+| Melodía de colores | Repite de memoria una melodía que crece una nota a la vez |
 
-Cada ronda pide diez aciertos (cinco en la olla; de tres a cinco cuando se forman palabras) y solo usa la letra de la lección. Al elegir un dibujo aparece su palabra escrita, para que el niño vea cómo se escribe lo que oye.
+Cada ronda pide diez aciertos (cinco en la olla, seis notas en la melodía; de tres a cinco cuando se forman palabras) y solo usa la letra de la lección. Al elegir un dibujo aparece su palabra escrita, para que el niño vea cómo se escribe lo que oye.
 
 ## Lo que motiva
 
-- **Once aventuras** que se cambian cuando quieran: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, pieza por pieza y a la vista, un robot, un castillo, un cohete, un pastel… y al final hay una escena animada con lo que se construyó.
+- **Once aventuras** que se cambian cuando quieran y transforman todo el escenario: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, pieza por pieza y a la vista, un robot, un castillo, un cohete, un pastel… y al final hay una escena animada con lo que se construyó.
 - **Siempre distinto.** Dieciséis robots, dieciséis kaijus y dieciséis remates que se combinan en varios escenarios. Las batallas tienen golpes, esquives, contraataque y remate; el kaiju pierde de verdad y se va vendado a su cueva, al mar o al espacio.
-- **Treinta y dos personajes** para elegir. El que escojan camina por el mapa y cruza regiones con ríos y puentes.
-- **Monedas de plata**, una por lección, para el Taller. Con ellas se consiguen 65 piezas en 3D que se admiran y mueven en el Garaje, incluidos un Mega Robot y una armadura que se arman por partes.
+- **Treinta y dos personajes** para elegir. El que escojan camina por el mapa y cruza regiones con ríos y puentes. Se cambia desde el mapa en cualquier momento, y lo que hay junto al camino responde al tocarlo.
+- **Un Taller donde el niño decide.** Puede armar, pieza por pieza y en 3D, un Mega Robot, un Kaiju Supremo, un Unicornio Mágico o un Caballero, además de cinco colecciones. Al completar uno, todas sus piezas se unen en una escena de película; con el robot y el kaiju completos se abre la gran batalla.
+- **Monedas de plata**: una por lección, dos por cuento y tres por mundo terminado. Alcanzan para todo.
 - **Música de siempre.** Dieciséis melodías que los niños han cantado y bailado por generaciones, de «Mambrú» a «Sobre las olas», que van cambiando según el momento.
 - **Monedas de oro**, una por mundo terminado, para la Bóveda de Oro. Ahí están los premios reales que ustedes definen, con foto, y que se entregan con su PIN.
 
@@ -100,7 +106,7 @@ npm run dev          # abre la app en el navegador
 npm test             # currículo, repaso, economía, actualizaciones y audio
 npm run build        # revisa tipos y genera dist/
 npm run apk:debug    # APK de prueba en android/app/build/outputs/apk/debug/
-npm run qa           # un robot juega las 76 lecciones (requiere Playwright global)
+npm run qa           # un robot juega las 83 lecciones (requiere Playwright global)
 ```
 
 Los comandos para PowerShell 7, la firma y la publicación están paso a paso en el [runbook](docs/RUNBOOK.md).
@@ -112,13 +118,13 @@ Los comandos para PowerShell 7, la firma y la publicación están paso a paso en
 | `src/data` | Currículo, oraciones, cuentos, colección y trazos de cada letra. Para ampliar el contenido se edita aquí. |
 | `src/core` | Lógica sin pantalla: silabeo, repaso espaciado, creación de retos, estado, guardado y actualizaciones. |
 | `src/audio` | Web Audio: efectos generados al momento, y reproductores de la voz y la música grabadas. |
-| `src/art` | Más de 250 ilustraciones vectoriales, una por palabra o personaje. |
+| `src/art` | Más de 310 ilustraciones vectoriales, una por palabra o personaje. |
 | `src/tres` | Motor 2.5D sobre Three.js: material de anime, animaciones, cámara, efectos, batallas, finales y entrada. |
 | `src/scenes` | Paisajes y partículas en Canvas para mapas y teatro. |
-| `arte3d` | Cómo se esculpen los modelos: personajes, robots, kaijus y piezas, todo con código. |
+| `arte3d` | Cómo se esculpen los modelos: personajes, robots, kaijus, criaturas y piezas, todo con código. |
 | `public/modelos`, `public/figuras`, `public/fondos` | Modelos 3D y los retratos que se sacan de ellos. |
 | `public/musica`, `scripts/musica` | Las melodías y sus arreglos. |
-| `src/games` | Las mecánicas de lectura y, en `arcade/`, los trece minijuegos. |
+| `src/games` | Las mecánicas de lectura y, en `arcade/`, los quince minijuegos. |
 | `public/voz` | Los clips de voz. `src/data/voces.json` dice cuál es cada uno. |
 | `scripts/voces` | Cómo se graba y se comprueba la voz. |
 | `src/screens`, `src/ui` | Pantallas y componentes. |

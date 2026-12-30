@@ -1,5 +1,5 @@
 // Juega lecciones completas como un niño: toca, arrastra y traza de verdad.
-//   node scripts/qa.mjs                       juega las 76 lecciones en paralelo
+//   node scripts/qa.mjs                       juega las 83 lecciones en paralelo
 //   node scripts/qa.mjs --lecciones 2-3,8-1   solo algunas
 //   node scripts/qa.mjs --url http://…       usa un servidor de Vite ya encendido
 //   node scripts/qa.mjs --capturas <carpeta>  una imagen por mecánica y pantalla
@@ -109,10 +109,21 @@ async function resolver(pg, conError) {
   if (r.modo !== 'arcade') await pg.waitForFunction(() => { const b = document.querySelector('.lec-juego').getBoundingClientRect(); const k = `${b.width},${b.top}`; const q = window.__caja === k; window.__caja = k; return q; }, null, { polling: 120 });
   switch (r.modo) {
     case 'detective':
-      if (conError) { await tocar(pg, `[data-opcion="${r.correcta ? 0 : 1}"]`); await espera(); }
+      if (conError) { await tocar(pg, `[data-opcion="${r.correcta ? 0 : 1}"]`); await pg.waitForTimeout(1500); }
       await tocar(pg, `[data-opcion="${r.correcta}"]`);
       break;
     case 'arcade': await arcade(pg, paso); break;
+    case 'repaso':
+      for (let v = 0, antes = null; v < 60; v++) {
+        // Se espera a que las tarjetas descansen y se puedan tocar otra vez
+        await pg.waitForFunction((p) => window.__paso !== p || window.__fase !== 'juego' || (window.__ronda && !window.__ronda.quieto && document.querySelector(`[data-opcion="${window.__ronda.meta}"]:not(:disabled)`)), paso, { timeout: 15000 });
+        const q = await pg.evaluate((p) => (window.__paso === p && window.__fase === 'juego' ? { meta: window.__ronda.meta, mal: [...document.querySelectorAll('[data-opcion]')].map((e) => e.dataset.opcion).find((x) => x !== window.__ronda.meta) } : null), paso);
+        if (!q) break;
+        const falla = conError && v === 1;
+        await tocar(pg, `[data-opcion="${falla ? q.mal : q.meta}"]`);
+        await pg.waitForTimeout(falla ? 500 : 250);
+      }
+      break;
     case 'trazo':
       for (let v = 0; v < 12; v++) {
         const s = (await pg.evaluate(() => document.querySelector('[data-trazo="si"]')?.camino()))?.[0];
@@ -148,10 +159,10 @@ async function jugar(pg, id) {
   await pg.evaluate((id) => window.__qa.useNav.setState({ ruta: { p: 'leccion', id, vuelta: Math.random() }, pila: [{ p: 'mapa' }] }), id);
   await pg.waitForFunction(() => window.__fase === 'presenta');
   for (let i = 0; i < 4 && (await pg.evaluate(() => window.__fase)) === 'presenta'; i++) { await pg.evaluate(() => document.querySelector('.lec-juego .b-verde')?.click()); await pg.waitForTimeout(120); }
-  for (let i = 0; i < 12 && (await pg.evaluate(() => window.__fase)) === 'juego'; i++) await resolver(pg, i % 3 === 1);
+  for (let i = 0; i < 14 && (await pg.evaluate(() => window.__fase)) === 'juego'; i++) await resolver(pg, i % 3 === 1);
   await pg.waitForSelector('[data-premio="listo"]', { timeout: 25000 });
   const s = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0]);
-  if (s.plata !== antes + 1) throw new Error(`plata ${antes} → ${s.plata}`);
+  if (s.plata !== antes + 1 && s.plata !== antes + 4) throw new Error(`plata ${antes} → ${s.plata}`);
 }
 
 try {
@@ -177,7 +188,7 @@ try {
       await pg.close();
     }));
   } else {
-    const ids = arg('lecciones')?.split(',') ?? [8, 9, 19, 7, 8, 9, 7, 9].flatMap((n, u) => Array.from({ length: n }, (_, i) => `${u + 1}-${i + 1}`));
+    const ids = arg('lecciones')?.split(',') ?? [9, 10, 20, 8, 9, 10, 8, 9].flatMap((n, u) => Array.from({ length: n }, (_, i) => `${u + 1}-${i + 1}`));
     const [parte, de] = (arg('parte') ?? '1/1').split('/').map(Number);
     const cola = ids.filter((_, i) => i % de === parte - 1);
     const dims = Object.values(VISTAS);

@@ -118,7 +118,7 @@ function Mesa({ cat, onVolver }: { cat: Categoria; onVolver: () => void }) {
     if (!comprar(sel.id)) return;
     ocupado.current = true; fx.gastar(); tacto.exito(); chispearEn(boton.current, 26); escena?.estrena(sel);
     const ultima = mias.length + 1 === todas.length;
-    void decir([{ voz: `¡${sel.nombre} ya es para tu colección!` }, ...(ultima && info.arma ? [] : [{ voz: sel.dato }])]);
+    void decir([{ voz: `¡${sel.nombre} para tu colección!` }, ...(ultima && info.arma ? [] : [{ voz: sel.dato }])]);
     setTimeout(() => {
       ocupado.current = false;
       if (ultima && info.arma) return peli();

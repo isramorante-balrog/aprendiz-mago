@@ -1,5 +1,6 @@
-// Prueba los 13 minijuegos uno por uno en cada pantalla y guarda dos imágenes de cada uno.
-//   node scripts/arcade.mjs --url http://localhost:5170/ --salida /tmp/arcade [--juegos lava,olla] [--vista tel-v]
+// Prueba los 15 minijuegos uno por uno en cada pantalla y guarda dos imágenes de cada uno.
+//   node scripts/arcade.mjs --url http://localhost:5170/ --salida /tmp/arcade [--juegos lava,olla] [--vista tel-v] [--dicta]
+//   Con --dicta se prueba el dictado, donde la voz pide una sílaba distinta cada vez.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire('/')('playwright');
@@ -8,7 +9,8 @@ const salida = arg('salida') ?? '/tmp/arcade';
 mkdirSync(salida, { recursive: true });
 const VISTAS = { 'tel-h': [800, 360], 'tel-v': [390, 844], 'tab-h': [1280, 800], 'tab-v': [800, 1280], 'mini-v': [360, 640] };
 /** Lección donde aparece cada juego según el tipo de práctica. */
-const JUEGOS = { cubos: '2-3', olla: '1-1', criaturas: '3-2', corta: '2-2', serpiente: '2-3', corredor: '1-3', globo: '1-2', goles: '3-3', canastas: '2-4', linterna: '1-4', lava: '4-2', pastel: '3-4', pesca: '5-2' };
+const JUEGOS = { cubos: '2-3', olla: '1-1', criaturas: '3-2', corta: '2-2', serpiente: '2-3', corredor: '1-3', globo: '1-2', goles: '3-3', canastas: '2-4', linterna: '1-4', lava: '4-2', pastel: '3-4', pesca: '5-2', torre: '2-2', melodia: '2-3' };
+const dicta = process.argv.includes('--dicta'); if (dicta) { delete JUEGOS.olla; for (const j in JUEGOS) JUEGOS[j] = '2-7'; }
 const b = await chromium.launch();
 const fallas = [];
 const cola = Object.entries(VISTAS).filter(([v]) => v.includes(arg('vista') ?? '')).flatMap(([v, d]) => Object.entries(JUEGOS).filter(([j]) => !arg('juegos') || arg('juegos').split(',').includes(j)).map(([j, l]) => [v, d, j, l]));
@@ -25,7 +27,7 @@ await Promise.all([0, 1, 2, 3].map(async () => {
     // Semillas distintas hasta que la lección use el juego pedido
     let i = -1;
     for (let k = 0; k < 30 && i < 0; k++) {
-      i = await pg.evaluate((j) => window.__retos.findIndex((r) => r.juego === j), j);
+      i = await pg.evaluate(([j, d]) => window.__retos.findIndex((r) => r.juego === j && (!d || r.dicta || j === 'melodia')), [j, dicta]);
       if (i < 0) { await pg.evaluate(([l, k]) => window.__qa.useNav.setState({ ruta: { p: 'leccion', id: l, vuelta: k + 1 }, pila: [] }), [l, k]); await pg.waitForTimeout(120); }
     }
     if (i < 0) { fallas.push(`${j}: no aparece en ${l}`); await pg.close(); continue; }

@@ -14,7 +14,7 @@ for (let i = 0; i < 60; i++) { try { await fetch(URL); break; } catch { await ne
 const VISTAS = { 'tel-h': [800, 360], 'tel-v': [390, 844], 'tab-h': [1280, 800], 'tab-v': [800, 1280], 'mini-v': [360, 640] };
 const PANTALLAS = {
   portada: { p: 'portada' }, nuevo: { p: 'nuevo' }, perfiles: { p: 'perfiles' }, mapa: { p: 'mapa' }, mundo1: { p: 'mundo', n: 1 }, mundo3: { p: 'mundo', n: 3 },
-  taller: { p: 'taller' }, museo: { p: 'museo' }, boveda: { p: 'boveda' }, cuento: { p: 'cuento', n: 2 }, padres: { p: 'padres' }, presenta: { p: 'leccion', id: '2-3', vuelta: 1 },
+  taller: { p: 'taller' }, boveda: { p: 'boveda' }, cuento: { p: 'cuento', n: 2 }, padres: { p: 'padres' }, presenta: { p: 'leccion', id: '2-3', vuelta: 1 },
 };
 const b = await chromium.launch();
 try {

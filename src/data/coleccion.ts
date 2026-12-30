@@ -4,7 +4,7 @@ export interface Pieza {
   nombre: string;
   categoria: Categoria;
   costo: number;
-  /** Dato corto que lee la voz al tocar la pieza en el Garaje. */
+  /** Dato corto que lee la voz al tocar la pieza en el Taller. */
   dato: string;
   /** Modelo 3D al que pertenece. */
   modelo: string;

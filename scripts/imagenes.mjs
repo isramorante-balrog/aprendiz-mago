@@ -3,13 +3,13 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright');
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? null : process.argv[i + 1]; };
-const JUEGOS = { cubos: '2-3', olla: '1-1', criaturas: '3-2', pesca: '5-2', lava: '4-2', goles: '3-3', trazo: '2-2', teatro: '8-2' };
-const cola = ['portada', 'mapa', 'camino', 'batalla', 'garaje', 'cuento', ...Object.keys(JUEGOS)].filter((x) => !arg('solo') || arg('solo').split(',').includes(x));
+const JUEGOS = { cubos: '2-3', olla: '1-1', criaturas: '3-2', pesca: '5-2', lava: '4-2', goles: '3-3', trazo: '2-2', teatro: '8-2', torre: '2-2', melodia: '2-3', repaso: '2-2' };
+const cola = ['portada', 'mapa', 'camino', 'batalla', 'taller', 'cuento', ...Object.keys(JUEGOS)].filter((x) => !arg('solo') || arg('solo').split(',').includes(x));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await Promise.all([0, 1, 2].map(async () => {
   for (let n; (n = cola.shift()); ) {
     const pg = await b.newPage({ viewport: { width: 800, height: 400 }, deviceScaleFactor: 2 });
-    if (JUEGOS[n] && !['trazo', 'teatro'].includes(n)) await pg.addInitScript((j) => { window.__juegoFijo = j; }, n);
+    if (JUEGOS[n] && !['trazo', 'teatro', 'repaso'].includes(n)) await pg.addInitScript((j) => { window.__juegoFijo = j; }, n);
     await pg.goto(arg('url') ?? 'http://localhost:5173/');
     await pg.waitForFunction(() => window.__qa);
     await pg.evaluate(() => {
@@ -19,7 +19,7 @@ await Promise.all([0, 1, 2].map(async () => {
     });
     const ve = (ruta) => pg.evaluate((r) => window.__qa.useNav.setState({ ruta: r, pila: [{ p: 'mapa' }] }), ruta);
     if (n === 'portada') { await pg.evaluate(() => window.__qa.useNav.setState({ ruta: { p: 'portada' } })); await pg.waitForFunction(() => window.__portada?.av); await pg.evaluate(() => window.__portada.salta()); await pg.waitForSelector('button[aria-label=Jugar]', { timeout: 60000 }); await pg.waitForTimeout(3500); }
-    else if (n === 'garaje') { await pg.evaluate(async () => { const { PIEZAS } = await import('/src/data/coleccion.ts'); const E = window.__qa.useEstado; E.setState({ perfiles: E.getState().perfiles.map((p) => ({ ...p, coleccion: PIEZAS.map((z) => z.id) })) }); }); await ve({ p: 'museo' }); await pg.waitForTimeout(5000); }
+    else if (n === 'taller') { await pg.evaluate(async () => { const { PIEZAS } = await import('/src/data/coleccion.ts'); const E = window.__qa.useEstado; E.setState({ perfiles: E.getState().perfiles.map((p) => ({ ...p, coleccion: PIEZAS.map((z) => z.id) })) }); }); await ve({ p: 'taller' }); await pg.waitForTimeout(5000); }
     else if (n === 'mapa') { await ve({ p: 'mapa' }); await pg.waitForTimeout(2500); }
     else if (n === 'camino') { await ve({ p: 'mundo', n: 2 }); await pg.waitForTimeout(4500); }
     else if (n === 'cuento') { await ve({ p: 'cuento', n: 2 }); await pg.waitForTimeout(1200); await pg.evaluate(() => document.querySelector('[data-cuento-sig]').click()); await pg.waitForTimeout(4500); }
@@ -29,7 +29,7 @@ await Promise.all([0, 1, 2].map(async () => {
       if (n === 'batalla') { const m = await pg.evaluate(() => window.__retos.length - 1); await pg.evaluate((m) => window.__irA(m), m); await pg.waitForTimeout(800); await pg.evaluate(() => window.__final?.()); await pg.waitForTimeout(Number(arg('espera') ?? 15000)); }
       else {
         await pg.evaluate((i) => window.__irA(i), i); await pg.waitForTimeout(2600);
-        for (let v = 0; v < 40 && !['trazo', 'teatro', 'goles'].includes(n) && !(await pg.evaluate(() => window.__juego.hechos)); v++) {
+        for (let v = 0; v < 40 && !['trazo', 'teatro', 'goles', 'repaso'].includes(n) && !(await pg.evaluate(() => window.__juego.hechos)); v++) {
           const g = await pg.evaluate(() => { const j = window.__juego; const g = j.gesto(); const c = document.querySelector('.arcade').getBoundingClientRect(); const k = 1 / j.aUnidades(1); return g?.pts.map(([x, y]) => [c.left + x * k, c.top + y * k]); });
           if (g?.length) { await pg.mouse.move(...g[0]); await pg.mouse.down(); for (const p of g.slice(1)) await pg.mouse.move(...p, { steps: 4 }); await pg.mouse.up(); }
           await pg.waitForTimeout(120);

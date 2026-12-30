@@ -11,7 +11,6 @@ const pide = {};
 for (const id of todos) {
   const k = /^kaiju/.test(id); const robot = /^robot/.test(id);
   if (GENTE.includes(id)) pide[id] = [[{ clip: 'mira', parpadea: true }, { clip: 'paseo', giro: 58 }, { clip: 'corre()', giro: 64 }, { clip: 'brinca' }], 10, 224, { aire: 1.3 }];
-  if (k) pide[id] = [[{ clip: 'guardiaK' }, { clip: 'ruge' }, { clip: 'golpeado' }], 10, 200, { aire: 1.12 }];
   const b = /^bicho/.test(id);
   if (b) pide[id] = [[{ clip: 'mira', parpadea: true }, { clip: 'asombro' }, { clip: 'brinca' }], 10, 192, { aire: 1.5 }];
   if (id === 'chispa') pide[id] = [[{ clip: 'mira', parpadea: true }, { clip: 'mira', habla: true }, { clip: 'brinca' }, { clip: 'trompoBrazo' }], 10, 256, { aire: 1.3 }];
