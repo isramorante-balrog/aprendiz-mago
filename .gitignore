@@ -9,3 +9,4 @@ dist/
 *.keystore
 keystore.properties
 __pycache__/
+__pycache__/
