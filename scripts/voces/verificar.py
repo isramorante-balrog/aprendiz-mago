@@ -11,9 +11,9 @@ import argparse, glob, json, os, sys
 import soundfile as sf
 
 a = argparse.ArgumentParser(description=__doc__)
-a.add_argument('--modelos', required=True); a.add_argument('--clips', required=True); a.add_argument('--parte', default='0/1'); a.add_argument('--lista', help='archivo con las sílabas por revisar; sin él, todas'); a.add_argument('--rehacer', action='store_true')
+a.add_argument('--modelos', required=True); a.add_argument('--clips', required=True); a.add_argument('--parte', default='0/1'); a.add_argument('--lista', help='archivo con las sílabas por revisar; sin él, todas'); a.add_argument('--rehacer', action='store_true'); a.add_argument('--voz', default='4')
 A = a.parse_args(); i, n = map(int, A.parte.split('/'))
-sys.argv = ['x', '--frases', '-', '--modelos', A.modelos, '--salida', A.clips]
+sys.argv = ['x', '--frases', '-', '--modelos', A.modelos, '--salida', A.clips, '--voz', A.voz]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grabar import alarga, califica, di, guarda, recorta, suena  # noqa: E402
 

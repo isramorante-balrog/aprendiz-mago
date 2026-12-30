@@ -104,3 +104,5 @@ export const PIEZAS: Pieza[] = [
   p('fantasia', 'escoba', 'Escoba Voladora', 1, 'Vuela sola, pero hay que decirle por favor.'),
 ];
 export const piezaPorId = (id: string) => PIEZAS.find((x) => x.id === id);
+
+export const costoDe = (n: number) => (n === 1 ? 'Cuesta una moneda de plata' : `Cuesta ${n} monedas de plata`);

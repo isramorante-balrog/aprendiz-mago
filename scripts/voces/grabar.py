@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Graba con voz neuronal todo lo que dice la app y comprueba cada clip con un reconocedor de voz.
 
-Uso: python grabar.py --frases frases.json --modelos carpeta --salida clips [--voz 1] [--parte 0/2]
+Uso: python grabar.py --frases frases.json --modelos carpeta --salida clips [--voz 4] [--parte 0/2]
 
 Para cada texto se graban varias tomas y se queda la que el reconocedor entiende mejor.
 Las sílabas y las letras se alargan con WORLD para que el niño alcance a oírlas.
@@ -16,7 +16,7 @@ a = argparse.ArgumentParser(description=__doc__)
 a.add_argument('--frases', required=True, help='JSON que crea frases.mjs')
 a.add_argument('--modelos', required=True, help='carpeta con st/ (Supertonic 3) y small/ o el nombre de un modelo de Whisper')
 a.add_argument('--salida', required=True, help='carpeta de los .ogg')
-a.add_argument('--voz', type=int, default=1, help='0 a 4 son de mujer, 5 a 9 de hombre')
+a.add_argument('--voz', type=int, default=4, help='0 a 4 son de mujer, 5 a 9 de hombre')
 a.add_argument('--parte', default='0/1', help='reparte el trabajo: 0/2 y 1/2 corren a la vez')
 a.add_argument('--solo', help='rehace solo los textos de este tipo o que cumplan esta expresión')
 a.add_argument('--debajo', type=float, help='rehace, con más tomas, las palabras y frases con nota menor')

@@ -12,6 +12,8 @@ Comandos para **PowerShell 7 (`pwsh`)**, desde la carpeta del repositorio. Sigue
 | 6 | Publicar | **Sí** |
 | 7 | Comprobar lo publicado | No |
 | 8 | Grabar voces nuevas (solo si cambias textos) | No |
+| 9 | Arreglar o agregar música | No |
+| 10 | Cambiar un modelo en 3D | No |
 
 ---
 
@@ -136,9 +138,9 @@ gh secret list --repo isramorante-balrog/aprendiz-mago
 ## Fase 5. Preparar la versión
 
 ```powershell
-$Version = '1.1.1'
+$Version = '1.2.1'
 npm version $Version --no-git-tag-version
-Copy-Item -Path .\docs\releases\v1.1.0.md -Destination ".\docs\releases\v$Version.md"
+Copy-Item -Path .\docs\releases\v1.2.0.md -Destination ".\docs\releases\v$Version.md"
 ```
 
 - `$Version`: tres números. Sube el último para correcciones, el de en medio para novedades.
@@ -196,7 +198,7 @@ $Firma = Get-ChildItem -Path "$env:ANDROID_HOME\build-tools" | Sort-Object -Prop
 **Resultado esperado:**
 
 ```json
-{ "tag": "v1.1.1", "borrador": false, "archivos": ["aprendiz-mago-1.1.1.apk", "SHA256SUMS.txt"] }
+{ "tag": "v1.2.1", "borrador": false, "archivos": ["aprendiz-mago-1.2.1.apk", "SHA256SUMS.txt"] }
 ```
 
 > **STOP & VERIFY:** confirma que la huella del certificado es la de [`huella-firma.txt`](huella-firma.txt) (empieza con `80f03f73`). Si es otra, borra el APK del Release: los teléfonos lo rechazarían.
@@ -230,14 +232,14 @@ Copia en `$Voz\st` los archivos de Supertonic 3 para sherpa-onnx: `duration_pred
 
 ```powershell
 node scripts/voces/frases.mjs --salida "$Voz\frases.json"
-& "$Voz\v\Scripts\python.exe" scripts/voces/grabar.py --frases "$Voz\frases.json" --modelos $Voz --salida "$Voz\clips" --voz 1 --parte 0/1
-& "$Voz\v\Scripts\python.exe" scripts/voces/letras.py --modelos $Voz --salida "$Voz\letras" --voz 1
+& "$Voz\v\Scripts\python.exe" scripts/voces/grabar.py --frases "$Voz\frases.json" --modelos $Voz --salida "$Voz\clips" --voz 4 --parte 0/1
+& "$Voz\v\Scripts\python.exe" scripts/voces/letras.py --modelos $Voz --salida "$Voz\letras" --voz 4
 ```
 
 - `--frases`: lista que creó el primer comando.
 - `--modelos`: carpeta que contiene `st`.
 - `--salida`: dónde quedan los clips. Los que ya existen no se repiten.
-- `--voz`: de 0 a 4 son de mujer y de 5 a 9 de hombre. La app usa la 1; si la cambias, borra los clips y graba todo.
+- `--voz`: de 0 a 4 son de mujer y de 5 a 9 de hombre. La app usa la 4 desde la versión 1.2.0; si la cambias, borra los clips y graba todo.
 - `--parte 0/4`: reparte el trabajo; abre cuatro ventanas con `0/4`, `1/4`, `2/4` y `3/4` para ir más rápido.
 - `--solo <texto o tipo>`: vuelve a grabar solo lo que coincida, por ejemplo `--solo silaba`.
 
@@ -266,11 +268,102 @@ npm test
 
 ---
 
+## Fase 9. Arreglar o agregar música
+
+Las 16 melodías son de dominio público y sus arreglos se escriben como código en `scripts/musica/arreglos.py`. Necesitas Python 3.11 o mayor, [FFmpeg](https://ffmpeg.org) y [FluidSynth](https://www.fluidsynth.org) con el banco **FluidR3 GM** (licencia MIT), que no se guarda en el repositorio.
+
+**9.1 Preparar**
+
+```powershell
+$Mus = "$HOME\musica"
+$Banco = "$Mus\FluidR3_GM.sf2"
+New-Item -ItemType Directory -Force -Path $Mus | Out-Null
+python -m venv "$Mus\v"
+& "$Mus\v\Scripts\python.exe" -m pip install mido
+```
+
+- `$Mus`: carpeta de trabajo, fuera del repositorio.
+- `$Banco`: dónde guardaste el banco de instrumentos.
+
+> **STOP & VERIFY:** confirma que `Test-Path $Banco` dice `True` y que `fluidsynth --version` y `ffmpeg -version` responden.
+
+**9.2 Tocar en una carpeta aparte**
+
+```powershell
+& "$Mus\v\Scripts\python.exe" scripts/musica/arreglos.py --salida "$Mus\sal" --banco $Banco --solo olas,nana
+```
+
+- `--salida`: dónde quedan el MIDI, el WAV y el `.ogg`. No toca la app.
+- `--banco`: archivo `.sf2` con los instrumentos.
+- `--solo`: melodías separadas por comas; sin él toca las 16 (unos tres minutos).
+
+**Resultado esperado:** una línea por melodía con duración, tamaño y número de instrumentos:
+
+```text
+olas 144.149625,1350681 canales 12
+```
+
+> **STOP & VERIFY:** escucha los `.ogg` antes de copiarlos. Solo agrega melodías cuyo autor haya muerto hace más de cien años, o tradicionales con origen documentado.
+
+**9.3 Pasarlas a la app**
+
+```powershell
+Copy-Item -Path "$Mus\sal\*.ogg" -Destination .\public\musica
+npm test
+```
+
+Una melodía nueva también lleva su ficha y su lugar en `src/data/musica.ts` (`MELODIAS` y `LISTAS`).
+
+**Resultado esperado:** la prueba `cada melodía tiene su archivo y suena en algún lado` en verde.
+
+---
+
+## Fase 10. Cambiar un modelo en 3D
+
+Los personajes, robots, kaijus y piezas se esculpen con código en `arte3d/`. Necesitas **Python 3.13**, porque Blender se instala como biblioteca.
+
+**10.1 Esculpir**
+
+```powershell
+$Arte = "$HOME\arte3d"
+py -3.13 -m venv $Arte
+& "$Arte\Scripts\python.exe" -m pip install bpy numpy scikit-image fast-simplification
+Set-Location -Path .\arte3d
+& "$Arte\Scripts\python.exe" robots.py 0
+& "$Arte\Scripts\python.exe" kaijus.py 3
+& "$Arte\Scripts\python.exe" personas.py maga
+Set-Location -Path ..
+```
+
+- El número o nombre dice cuál rehacer; sin él se rehacen todos los de ese archivo. `cosas.py`, `fauna.py` y `coleccion.py` funcionan igual.
+- El resultado reemplaza el `.mag` de `public/modelos`.
+
+> **STOP & VERIFY:** corre `git status` y confirma que solo cambiaron los modelos que querías. Para deshacer uno: `git checkout -- public/modelos/<nombre>.mag`.
+
+**10.2 Volver a sacar sus retratos**
+
+Con `npx vite --port 5170` abierto en otra ventana y Playwright instalado (Fase 2):
+
+```powershell
+node arte3d/hojas.mjs --url http://localhost:5170/ maga
+node arte3d/fondos.mjs --url http://localhost:5170/
+```
+
+- `--url`: dirección del servidor local.
+- `hojas.mjs`: crea las figuras animadas de menús y minijuegos. `--faltan` hace solo las que no existen.
+- `fondos.mjs`: crea los escenarios de los minijuegos.
+
+**Resultado esperado:** archivos nuevos en `public/figuras` y `public/fondos`. Ábrelos y compáralos antes de guardar el cambio.
+
+---
+
 ## Problemas frecuentes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
 | La app no habla | El volumen de la voz está en cero o el teléfono en silencio | *Papás → Ajustes → Voz* y sube el volumen multimedia |
+| No suena la música | El volumen de la música está en cero | *Papás → Música* |
+| La app va lenta en un teléfono viejo | Pocos recursos para el 3D | La app baja sola la calidad; cierra otras apps |
 | No se oye el nombre de un premio | El teléfono no tiene voz en español | Instala una en los ajustes de texto a voz de Android |
 | `trae grabado todo lo que se dice` falla en `npm test` | Falta grabar una frase | Fase 8 |
 | «App no instalada» al actualizar | El APK tiene otra firma | Usa el APK del Release oficial; revisa la Fase 7 |

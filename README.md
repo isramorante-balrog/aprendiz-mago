@@ -58,14 +58,17 @@ Las lecciones mezclan seis mecánicas de lectura y escritura (trazar, construir 
 | Linterna | Busca en la oscuridad |
 | El piso es lava | Salta de piedra en piedra |
 | Pastel | Suelta las capas para que caigan parejas |
-| Garra | Saca cápsulas de la máquina |
+| Pesca | Lanza el anzuelo a los peces que nadan con letras |
+
+Cada ronda pide diez aciertos y solo usa la letra de la lección. Al elegir un dibujo aparece su palabra escrita, para que el niño vea cómo se escribe lo que oye.
 
 ## Lo que motiva
 
-- **Once aventuras** que se cambian cuando quieran: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, mueve o enciende algo.
-- **Siempre distinto.** Dieciséis robots, dieciséis kaijus y dieciséis ataques que se combinan en ocho escenarios; las demás aventuras también cambian de vehículo, criatura, color y final.
+- **Once aventuras** que se cambian cuando quieran: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, pieza por pieza y a la vista, un robot, un castillo, un cohete, un pastel… y al final hay una escena animada con lo que se construyó.
+- **Siempre distinto.** Dieciséis robots, dieciséis kaijus y dieciséis remates que se combinan en varios escenarios. Las batallas tienen golpes, esquives, contraataque y remate; el kaiju pierde de verdad y se va vendado a su cueva, al mar o al espacio.
 - **Treinta y dos personajes** para elegir. El que escojan camina por el mapa y cruza regiones con ríos y puentes.
-- **Monedas de plata**, una por lección, para el Taller. Con ellas se consiguen 23 piezas que se admiran y mueven en el Garaje, incluido un Mega Robot de seis partes.
+- **Monedas de plata**, una por lección, para el Taller. Con ellas se consiguen 65 piezas en 3D que se admiran y mueven en el Garaje, incluidos un Mega Robot y una armadura que se arman por partes.
+- **Música de siempre.** Dieciséis melodías que los niños han cantado y bailado por generaciones, de «Mambrú» a «Sobre las olas», que van cambiando según el momento.
 - **Monedas de oro**, una por mundo terminado, para la Bóveda de Oro. Ahí están los premios reales que ustedes definen, con foto, y que se entregan con su PIN.
 
 ## Para mamá y papá
@@ -73,6 +76,8 @@ Las lecciones mezclan seis mecánicas de lectura y escritura (trazar, construir 
 En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN. Adentro encuentras el avance por letra y sílaba, los premios, el historial, las monedas, los ajustes de lectura y sonido, los perfiles y las actualizaciones.
 
 **Voz en español.** Todas las frases vienen grabadas dentro de la app y suenan igual en cualquier teléfono, sin internet. Es una voz generada por computadora; así se creó: [scripts/voces](scripts/voces). La voz del teléfono solo se usa para leer los premios que ustedes escriben.
+
+**Música a su gusto.** En *Papás → Música* pueden escuchar cada melodía, leer su historia y apagar las que no quieran.
 
 **Privacidad.** El progreso, los nombres y las fotos se quedan en el dispositivo y no se copian a la nube. La única conexión es una consulta a GitHub para saber si hay una versión nueva.
 
@@ -105,16 +110,20 @@ Los comandos para PowerShell 7, la firma y la publicación están paso a paso en
 |---|---|
 | `src/data` | Currículo, oraciones, cuentos, colección y trazos de cada letra. Para ampliar el contenido se edita aquí. |
 | `src/core` | Lógica sin pantalla: silabeo, repaso espaciado, creación de retos, estado, guardado y actualizaciones. |
-| `src/audio` | Web Audio: efectos y música generados al momento, y reproductor de la voz grabada. |
+| `src/audio` | Web Audio: efectos generados al momento, y reproductores de la voz y la música grabadas. |
 | `src/art` | Más de 250 ilustraciones vectoriales, una por palabra o personaje. |
-| `src/scenes` | Escenas animadas en Canvas de cada aventura, modelos por piezas, garaje y decorados del teatro. |
+| `src/tres` | Motor 2.5D sobre Three.js: material de anime, animaciones, cámara, efectos, batallas, finales y entrada. |
+| `src/scenes` | Paisajes y partículas en Canvas para mapas y teatro. |
+| `arte3d` | Cómo se esculpen los modelos: personajes, robots, kaijus y piezas, todo con código. |
+| `public/modelos`, `public/figuras`, `public/fondos` | Modelos 3D y los retratos que se sacan de ellos. |
+| `public/musica`, `scripts/musica` | Las melodías y sus arreglos. |
 | `src/games` | Las mecánicas de lectura y, en `arcade/`, los trece minijuegos. |
 | `public/voz` | Los clips de voz. `src/data/voces.json` dice cuál es cada uno. |
 | `scripts/voces` | Cómo se graba y se comprueba la voz. |
 | `src/screens`, `src/ui` | Pantallas y componentes. |
 | `android` | Proyecto de Capacitor. La versión se toma de `package.json`. |
 
-Está hecha con React, TypeScript, Vite, Tailwind y Capacitor. No usa imágenes externas: todo se dibuja desde el código. Los efectos y la música también se generan ahí, y todo funciona sin conexión.
+Está hecha con React, TypeScript, Three.js, Vite, Tailwind y Capacitor. No usa imágenes ni modelos externos: todo se dibuja o esculpe desde el código, y todo funciona sin conexión.
 
 ### Agregar contenido
 
@@ -124,4 +133,6 @@ Añade una fila con `leccion(...)` en `src/data/curriculo.ts`, en el orden en qu
 
 Código e ilustraciones bajo [licencia MIT](LICENSE). Las letras [Andika](https://software.sil.org/andika/) y [Fredoka](https://fonts.google.com/specimen/Fredoka) usan la licencia SIL Open Font 1.1.
 
-La voz se generó con [Supertonic 3](https://github.com/supertone-inc/supertonic) de Supertone Inc. (código MIT, modelo OpenRAIL-M). El modelo no se incluye; solo los clips que creó. Los nombres de los minijuegos describen lo que se hace: la app no tiene relación con ninguna marca ni personaje comercial.
+La voz se generó con [Supertonic 3](https://github.com/supertone-inc/supertonic) de Supertone Inc. (código MIT, modelo OpenRAIL-M). El modelo no se incluye; solo los clips que creó.
+
+Las melodías son de dominio público: tradicionales o de autores que murieron hace más de cien años. Los arreglos son de este proyecto y suenan con el banco de instrumentos FluidR3 GM de Frank Wen (licencia MIT). La historia de cada una está en [src/data/musica.ts](src/data/musica.ts). Los nombres de los minijuegos describen lo que se hace: la app no tiene relación con ninguna marca ni personaje comercial.

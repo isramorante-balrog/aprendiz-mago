@@ -11,7 +11,7 @@ import { createServer } from 'vite';
 const salida = process.argv[process.argv.indexOf('--salida') + 1] ?? 'frases.json';
 const s = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const de = (x) => s.ssrLoadModule(`/src/${x}`);
-const [{ crearRetos }, { LECCIONES, UNIDADES }, { CUENTOS }, { PIEZAS, CATEGORIAS }, { TEMAS }, { AVATARES }, { ORACIONES }, { DIBUJOS_VOZ }] = await Promise.all(['core/retos.ts', 'data/curriculo.ts', 'data/cuentos.ts', 'data/coleccion.ts', 'scenes/temas.ts', 'ui/util.ts', 'data/oraciones.ts', 'art/indice.ts'].map(de));
+const [{ crearRetos }, { LECCIONES, UNIDADES }, { CUENTOS }, { PIEZAS, CATEGORIAS }, { TEMAS }, { AVATARES }, { ORACIONES }, { DIBUJOS_VOZ }, { PARTES, ganaste, tambien }] = await Promise.all(['core/retos.ts', 'data/curriculo.ts', 'data/cuentos.ts', 'data/coleccion.ts', 'scenes/temas.ts', 'ui/util.ts', 'data/oraciones.ts', 'art/indice.ts', 'tres/partes.ts'].map(de));
 /** tipo → qué tan claro y lento se dice */
 const voz = new Map(); const fon = new Set();
 const di = (t, tipo = 'frase') => { const x = t?.trim().replace(/[.:,;]+$/, (p) => (/ /.test(t.trim()) ? p : '')); if (x && /[aeiouáéíóú]/i.test(x) && x !== 'qu' && /[a-záéíóúñü]/i.test(x) && !voz.has(x)) voz.set(x, tipo); };
@@ -22,6 +22,14 @@ const archivos = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (
 for (const f of archivos('src')) {
   const t = readFileSync(f, 'utf8');
   for (const linea of t.split('\n')) if (/decir\(|voz: ?['(a-z]|ANIMOS =|const (dice|MISION|EMPIEZA|PIDE)|\b(suena|dice|orden): '/.test(linea) || /retos\.ts$/.test(f)) for (const [, x] of linea.matchAll(/'((?:[^'\\]|\\.)+)'/g)) if (/^[¡¿A-ZÁÉÍÓÚ].*[a-záéíóú]{2}|^la palabra del dibujo$/.test(x)) di(x);
+}
+// Las escenas en 3D: gritos, remates y frases de los finales
+for (const f of archivos('src/tres')) for (const [, x] of readFileSync(f, 'utf8').matchAll(/'([¡¿][^'\\]+[!?])'/g)) if (!x.includes('${')) di(x);
+for (const [, x] of readFileSync('src/tres/batalla3.ts', 'utf8').split('private remates()')[1].matchAll(/^\s*\['([^']+)', function/gm)) di(x);
+for (const v of Object.values(PARTES)) for (const { t } of v) { di(ganaste(t)); di(tambien(t)); }
+for (const f of readdirSync('public/modelos').filter((x) => /^(robot|kaiju)\d+\.mag$/.test(x))) {
+  const b = readFileSync(join('public/modelos', f)); const { nombre } = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString());
+  di(f.startsWith('kaiju') ? `¡Cuidado! ¡Es ${nombre}!` : `¡Al ataque, ${nombre}!`);
 }
 // 2. Lo que depende de los datos
 for (const l of LECCIONES) {
@@ -45,8 +53,8 @@ for (const l of LECCIONES) {
 for (const c of CUENTOS) { di(c.titulo); for (const g of c.paginas) { di(g.narra); di(g.texto); sueltas(g.texto); } }
 for (const u of UNIDADES) { di(u.nombre); di(`Vamos a ${u.nombre}`); di(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro!`); }
 for (const z of PIEZAS) { di(z.nombre); di(`${z.nombre}. ${z.dato}`); di(`¡${z.nombre} ya es para tu colección!`); }
-CATEGORIAS.forEach((c) => di(c.nombre)); TEMAS.forEach((t) => di(t.nombre)); AVATARES.forEach((a) => di(a, 'palabra')); DIBUJOS_VOZ.forEach((a) => di(a, 'palabra'));
-for (let n = 2; n <= 6; n++) di(`Cuesta ${n} monedas de plata`);
+CATEGORIAS.forEach((c) => { di(c.nombre); if (c.completo) di(c.completo); }); TEMAS.forEach((t) => di(t.nombre)); AVATARES.forEach((a) => di(a, 'palabra')); DIBUJOS_VOZ.forEach((a) => di(a, 'palabra'));
+di('Cuesta una moneda de plata'); for (let n = 2; n <= 6; n++) di(`Cuesta ${n} monedas de plata`);
 for (let n = 2; n <= 40; n++) di(`Te faltan ${n} monedas. ¡Sigue jugando!`);
 for (let n = 2; n <= 20; n++) { di(`Te faltan ${n} monedas de oro`); di(`Tienes ${n} monedas de oro`); } di('Tienes 1 moneda de oro');
 void ORACIONES;

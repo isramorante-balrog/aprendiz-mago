@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Crea el sonido de cada letra, alargado y con énfasis, con la misma voz de las frases.
 
-Uso: python letras.py --modelos carpeta --salida clips [--voz 1]
+Uso: python letras.py --modelos carpeta --salida clips [--voz 4]
 
 - Vocales: «aaa», «eee»…, con la melodía de quien enseña.
 - Consonantes que se pueden sostener (m, n, ñ, l, s, f, j, y): se toma su centro dentro de una palabra y se alarga.
@@ -12,7 +12,7 @@ import argparse, os, sys
 import numpy as np, pyworld as pw
 
 a = argparse.ArgumentParser(description=__doc__)
-a.add_argument('--modelos', required=True); a.add_argument('--salida', required=True); a.add_argument('--voz', default='1')
+a.add_argument('--modelos', required=True); a.add_argument('--salida', required=True); a.add_argument('--voz', default='4')
 A = a.parse_args()
 sys.argv = ['x', '--frases', '-', '--modelos', A.modelos, '--salida', A.salida, '--voz', A.voz]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

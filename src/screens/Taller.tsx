@@ -4,7 +4,7 @@ import { musica } from '../audio/musica';
 import { decir } from '../audio/voz';
 import { useEstado, usePerfil } from '../core/estado';
 import { tacto } from '../core/haptica';
-import { CATEGORIAS, PIEZAS, type Categoria, type Pieza } from '../data/coleccion';
+import { costoDe, CATEGORIAS, PIEZAS, type Categoria, type Pieza } from '../data/coleccion';
 import { Arte } from '../ui/Arte';
 import { Boton, BotonAtras, chispear, chispearEn, Modal } from '../ui/basicos';
 import { Hud, Titulo } from '../ui/Hud';
@@ -60,7 +60,7 @@ export function Taller() {
           {PIEZAS.filter((z) => z.categoria === cat).map((z, i) => {
             const mia = p.coleccion.includes(z.id);
             return (
-              <button key={z.id} type="button" data-pieza={z.id} aria-label={`${z.nombre}. ${mia ? 'Ya es para tu colección' : `Cuesta ${z.costo} monedas de plata`}`} onClick={() => abrir(z)} className="carta a-brotar relative flex flex-col items-center p-3 transition-transform active:scale-95" style={{ animationDelay: `${i * 50}ms`, background: mia ? '#e2f7dc' : undefined }}>
+              <button key={z.id} type="button" data-pieza={z.id} aria-label={`${z.nombre}. ${mia ? 'Ya es para tu colección' : costoDe(z.costo)}`} onClick={() => abrir(z)} className="carta a-brotar relative flex flex-col items-center p-3 transition-transform active:scale-95" style={{ animationDelay: `${i * 50}ms`, background: mia ? '#e2f7dc' : undefined }}>
                 <VistaPieza pieza={z} className="h-[clamp(84px,22vmin,190px)] w-full" />
                 <span className="mt-1 flex min-h-11 items-center text-center text-base font-semibold leading-tight">{z.nombre}</span>
                 {mia ? <span className="flex h-10 w-10 items-center justify-center rounded-full bg-hoja text-white"><IcCheck className="h-7 w-7" /></span>

@@ -4,7 +4,7 @@ import { musica } from '../audio/musica';
 import { decir } from '../audio/voz';
 import { usePerfil } from '../core/estado';
 import { tacto } from '../core/haptica';
-import { CATEGORIAS, PIEZAS, type Categoria } from '../data/coleccion';
+import { costoDe, CATEGORIAS, PIEZAS, type Categoria } from '../data/coleccion';
 import { Lienzo3D } from '../tres/Lienzo3D';
 import { hay3D } from '../tres/nucleo';
 import { Vitrina } from '../tres/vitrina';
@@ -78,7 +78,7 @@ export function Museo({ pieza }: { /** Pieza recién conseguida que se presume a
           {[...mias, ...todas.filter((z) => !mias.includes(z))].map((z) => {
             const mia = p.coleccion.includes(z.id);
             return (
-              <button key={z.id} type="button" aria-label={mia ? z.nombre : `${z.nombre}, falta conseguirla`} onClick={() => { if (mia) { fx.pop(); tacto.leve(); setSel(z.id); void decir([{ voz: z.nombre }, { voz: z.dato }]); if (info.arma) escena?.toca(); } else { fx.suave(); void decir([{ voz: z.nombre }, { voz: `Cuesta ${z.costo} monedas de plata` }]); } }}
+              <button key={z.id} type="button" aria-label={mia ? z.nombre : `${z.nombre}, falta conseguirla`} onClick={() => { if (mia) { fx.pop(); tacto.leve(); setSel(z.id); void decir([{ voz: z.nombre }, { voz: z.dato }]); if (info.arma) escena?.toca(); } else { fx.suave(); void decir([{ voz: z.nombre }, { voz: costoDe(z.costo) }]); } }}
                 className="carta relative h-[84px] w-[92px] shrink-0 p-1.5 transition-transform active:scale-90" style={{ background: mia ? undefined : '#8a8fb5', outline: actual?.id === z.id ? '5px solid #ffd84a' : undefined }}>
                 <VistaPieza pieza={z} className={`h-full w-full ${mia ? '' : 'opacity-35 brightness-0'}`} />
                 {!mia && <span className="absolute -bottom-1 -right-1 flex h-8 items-center rounded-full bg-tinta pr-2 text-sm font-bold text-white"><Moneda tipo="plata" className="h-8 w-8" />{z.costo}</span>}
