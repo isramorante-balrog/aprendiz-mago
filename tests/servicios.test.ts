@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toca } from '../src/ui/novedad';
 import { buscarActualizacion, esMasNueva, interpretar } from '../src/core/actualizacion';
 import { clave, elegirIdioma, tieneVoz } from '../src/audio/voz';
 import VOCES from '../src/data/voces.json';
@@ -10,6 +11,14 @@ import { LECCIONES } from '../src/data/curriculo';
 describe('actualizaciones', () => {
   afterEach(() => vi.unstubAllGlobals());
   it.each([['v1.2.0', '1.1.9', true], ['1.10.0', '1.9.9', true], ['v1.0.0', '1.0.0', false], ['1.0', '1.0.0', false], ['v0.9', '1.0.0', false], ['basura', '1.0.0', false]])('%s vs %s', (a, b, r) => expect(esMasNueva(a, b)).toBe(r));
+  it('vuelve a preguntar a las seis horas, o a los quince minutos si no hubo internet', () => {
+    const h = 3600e3;
+    expect(toca(5 * h, 0, { estado: 'al-dia' })).toBe(false);
+    expect(toca(6 * h, 0, { estado: 'al-dia' })).toBe(true);
+    expect(toca(h / 5, 0, { estado: 'sin-conexion' })).toBe(false);
+    expect(toca(h / 4, 0, { estado: 'sin-conexion' })).toBe(true);
+    expect(toca(0, -Infinity, null)).toBe(true);
+  });
   it('elige el APK del release y rechaza enlaces ajenos', () => {
     const url = 'https://github.com/isramorante-balrog/aprendiz-mago/releases/download/v2.0.0/a.apk';
     expect(interpretar({ tag_name: 'v2.0.0', body: 'Hola', assets: [{ name: 'suma.txt', browser_download_url: 'x' }, { name: 'a.apk', browser_download_url: url }] }, '1.0.0')).toMatchObject({ estado: 'nueva', novedad: { version: '2.0.0', apk: url } });
@@ -73,8 +82,8 @@ describe('música', () => {
     }
   });
   it('respeta las apagadas y nunca se queda sin melodía', () => {
-    expect(elegidas('cuento', ['nana'])).toEqual(['danubio', 'minueto']);
+    expect(elegidas('cuento', ['rema'])).toEqual(['primavera', 'serenata']);
     for (const a of Object.keys(LISTAS) as Ambiente[]) expect(elegidas(a, MELODIAS.slice(1).map((m) => m.id))).toEqual([MELODIAS[0].id]);
-    expect(siguiente(['nana'], ['nana'])).toBe('nana');
+    expect(siguiente(['rema'], ['rema'])).toBe('rema');
   });
 });

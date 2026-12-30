@@ -15,7 +15,7 @@ import { Portada } from './screens/Portada';
 import { Taller } from './screens/Taller';
 import { CapaChispas } from './ui/basicos';
 import { atras, useNav, type Ruta } from './ui/nav';
-import { revisar } from './ui/novedad';
+import { revisarSiToca } from './ui/novedad';
 
 function Pantalla({ r }: { r: Ruta }) {
   switch (r.p) {
@@ -52,8 +52,10 @@ export function App() {
     addEventListener('pointerdown', despertar, { passive: true });
     addEventListener('contextmenu', (e) => e.preventDefault());
     const oyentes = Capacitor.isNativePlatform() ? [Nativa.addListener('backButton', alAtras), Nativa.addListener('pause', pausa), Nativa.addListener('resume', despertar)] : [];
-    const t = setTimeout(() => void revisar(), 2500);
-    return () => { document.removeEventListener('visibilitychange', vista); removeEventListener('pointerdown', despertar); clearTimeout(t); oyentes.forEach((o) => void o.then((h) => h.remove())); };
+    const t = setTimeout(revisarSiToca, 2500);
+    const vuelve = () => { if (document.visibilityState === 'visible') revisarSiToca(); };
+    document.addEventListener('visibilitychange', vuelve); addEventListener('online', revisarSiToca);
+    return () => { document.removeEventListener('visibilitychange', vista); removeEventListener('pointerdown', despertar); clearTimeout(t); document.removeEventListener('visibilitychange', vuelve); removeEventListener('online', revisarSiToca); oyentes.forEach((o) => void o.then((h) => h.remove())); };
   }, []);
   return (
     <>
