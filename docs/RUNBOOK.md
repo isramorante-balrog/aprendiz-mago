@@ -11,6 +11,7 @@ Comandos para **PowerShell 7 (`pwsh`)**, desde la carpeta del repositorio. Sigue
 | 5 | Preparar la versión | No |
 | 6 | Publicar | **Sí** |
 | 7 | Comprobar lo publicado | No |
+| 8 | Grabar voces nuevas (solo si cambias textos) | No |
 
 ---
 
@@ -135,9 +136,9 @@ gh secret list --repo isramorante-balrog/aprendiz-mago
 ## Fase 5. Preparar la versión
 
 ```powershell
-$Version = '1.0.1'
+$Version = '1.1.1'
 npm version $Version --no-git-tag-version
-Copy-Item -Path .\docs\releases\v1.0.0.md -Destination ".\docs\releases\v$Version.md"
+Copy-Item -Path .\docs\releases\v1.1.0.md -Destination ".\docs\releases\v$Version.md"
 ```
 
 - `$Version`: tres números. Sube el último para correcciones, el de en medio para novedades.
@@ -195,7 +196,7 @@ $Firma = Get-ChildItem -Path "$env:ANDROID_HOME\build-tools" | Sort-Object -Prop
 **Resultado esperado:**
 
 ```json
-{ "tag": "v1.0.1", "borrador": false, "archivos": ["aprendiz-mago-1.0.1.apk", "SHA256SUMS.txt"] }
+{ "tag": "v1.1.1", "borrador": false, "archivos": ["aprendiz-mago-1.1.1.apk", "SHA256SUMS.txt"] }
 ```
 
 > **STOP & VERIFY:** confirma que la huella del certificado es la de [`huella-firma.txt`](huella-firma.txt) (empieza con `80f03f73`). Si es otra, borra el APK del Release: los teléfonos lo rechazarían.
@@ -204,12 +205,74 @@ En un teléfono con la versión anterior, entra a **Papás → Actualizaciones �
 
 ---
 
+## Fase 8. Grabar voces nuevas
+
+Solo hace falta si cambias un texto que la app dice o agregas palabras. Necesitas Python 3.11 o mayor, [FFmpeg](https://ffmpeg.org) y unos 700 MB para los modelos, que **no** se guardan en el repositorio.
+
+**8.1 Preparar el taller de voz**
+
+```powershell
+$Voz = "$HOME\voz"
+New-Item -ItemType Directory -Force -Path "$Voz\st" | Out-Null
+python -m venv "$Voz\v"
+& "$Voz\v\Scripts\python.exe" -m pip install sherpa-onnx faster-whisper librosa pyworld "setuptools<80"
+```
+
+- `$Voz`: carpeta del taller, fuera del repositorio.
+- `-m venv`: crea un Python aparte para no tocar el tuyo.
+- `"setuptools<80"`: `pyworld` todavía lo necesita.
+
+Copia en `$Voz\st` los archivos de Supertonic 3 para sherpa-onnx: `duration_predictor.onnx`, `text_encoder.onnx`, `vector_estimator.onnx`, `vocoder.onnx`, `tts.json`, `unicode_indexer.bin` y `voice.bin`. El reconocedor de voz se descarga solo la primera vez.
+
+> **STOP & VERIFY:** confirma que `(Get-ChildItem "$Voz\st").Count` dice `7` antes de grabar.
+
+**8.2 Reunir y grabar**
+
+```powershell
+node scripts/voces/frases.mjs --salida "$Voz\frases.json"
+& "$Voz\v\Scripts\python.exe" scripts/voces/grabar.py --frases "$Voz\frases.json" --modelos $Voz --salida "$Voz\clips" --voz 1 --parte 0/1
+& "$Voz\v\Scripts\python.exe" scripts/voces/letras.py --modelos $Voz --salida "$Voz\letras" --voz 1
+```
+
+- `--frases`: lista que creó el primer comando.
+- `--modelos`: carpeta que contiene `st`.
+- `--salida`: dónde quedan los clips. Los que ya existen no se repiten.
+- `--voz`: de 0 a 4 son de mujer y de 5 a 9 de hombre. La app usa la 1; si la cambias, borra los clips y graba todo.
+- `--parte 0/4`: reparte el trabajo; abre cuatro ventanas con `0/4`, `1/4`, `2/4` y `3/4` para ir más rápido.
+- `--solo <texto o tipo>`: vuelve a grabar solo lo que coincida, por ejemplo `--solo silaba`.
+
+**Resultado esperado:** una línea por clip, como `1.00 f ¡Vamos a jugar!`. El número va de 0 a 1 y dice qué tan claro lo entendió el reconocedor. Junto a cada clip queda su ficha:
+
+```json
+{ "texto": "¡Vamos a jugar!", "tipo": "frase", "nota": 1.0, "oyo": "¡Vamos a jugar!", "dura": 1.02 }
+```
+
+> **STOP & VERIFY:** escucha los clips con nota menor a `0.8`. Las sílabas sueltas sacan notas bajas aunque suenen bien; ahí decide tu oído.
+
+**8.3 Pasarlos a la app**
+
+Este paso reemplaza por completo `public/voz`.
+
+```powershell
+node scripts/voces/empacar.mjs --frases "$Voz\frases.json" --clips "$Voz\clips" --letras "$Voz\letras"
+npm test
+```
+
+- `--clips` y `--letras`: las dos carpetas del paso anterior.
+
+**Resultado esperado:** `… clips en public/voz. No falta ninguno.` y todas las pruebas en verde.
+
+> **STOP & VERIFY:** si dice `Faltan`, no compiles: repite el paso 8.2.
+
+---
+
 ## Problemas frecuentes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| La app no habla | No hay voz en español | *Papás → Ajustes → Instalar voces*, y luego *Volver a buscar* |
-| Una letra suelta suena rara | El sintetizador de la app | *Ajustes → Sonido de las letras sueltas → Del teléfono* |
+| La app no habla | El volumen de la voz está en cero o el teléfono en silencio | *Papás → Ajustes → Voz* y sube el volumen multimedia |
+| No se oye el nombre de un premio | El teléfono no tiene voz en español | Instala una en los ajustes de texto a voz de Android |
+| `trae grabado todo lo que se dice` falla en `npm test` | Falta grabar una frase | Fase 8 |
 | «App no instalada» al actualizar | El APK tiene otra firma | Usa el APK del Release oficial; revisa la Fase 7 |
 | Aviso de WebView antiguo | Android System WebView menor a 111 | Actualízalo en Play Store |
 | `The Capacitor CLI requires NodeJS >=…` | Node anterior a 24 | Repite la Fase 1 |

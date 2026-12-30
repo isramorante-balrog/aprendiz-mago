@@ -10,17 +10,19 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 [Descargar el APK](https://github.com/isramorante-balrog/aprendiz-mago/releases/latest) · [Guía de operación](docs/RUNBOOK.md) · [Notas de versiones](docs/releases)
 </div>
 
-![Mapa de los ocho mundos](docs/imagenes/mapa.png)
+![Entrada con todas las aventuras](docs/imagenes/portada.png)
 
 | | |
 |---|---|
-| ![Detective de Sonidos](docs/imagenes/detective.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
-| ![Constructor de Palabras](docs/imagenes/constructor.png) | ![Teatro de Oraciones](docs/imagenes/teatro.png) |
-| ![Garaje](docs/imagenes/garaje.png) | ![Cuento](docs/imagenes/cuento.png) |
+| ![Camino de lecciones](docs/imagenes/camino.png) | ![Batalla de robots](docs/imagenes/batalla.png) |
+| ![Rompe los cubos](docs/imagenes/cubos.png) | ![Olla mágica](docs/imagenes/olla.png) |
+| ![Atrapa criaturas](docs/imagenes/criaturas.png) | ![La serpiente](docs/imagenes/serpiente.png) |
+| ![Tiros a gol](docs/imagenes/goles.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
+| ![Teatro de Oraciones](docs/imagenes/teatro.png) | ![Cuento](docs/imagenes/cuento.png) |
 
 ## Cómo enseña
 
-- **Primero el sonido.** Cada letra se presenta con su fonema («mmm») y una palabra ancla; su nombre no se usa para enseñar a leer.
+- **Primero el sonido.** Cada letra se presenta con su sonido alargado («mmm», «eee») y una palabra ancla; su nombre no se usa para enseñar a leer.
 - **Todo se puede leer.** Las palabras y los cuentos solo usan letras y sílabas ya vistas. Una prueba automática revisa cada palabra del currículo.
 - **Equivocarse no duele.** No hay tache rojo, vidas ni reloj. La opción se mueve suave, la voz repite el sonido y, al segundo intento, la respuesta brilla.
 - **Repaso silencioso.** Lo que cuesta trabajo regresa antes; lo dominado se espacia. El niño nunca ve una calificación.
@@ -37,11 +39,32 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 | 7. Palabras Poderosas | diptongos y palabras largas | 7 |
 | 8. El Teatro de las Oraciones | oraciones completas y comprensión | 9 |
 
-Son 76 lecciones de 2 a 4 minutos, siete mecánicas de juego y ocho cuentos en los que cada palabra suena al tocarla.
+Son 76 lecciones de 2 a 4 minutos y ocho cuentos en los que cada palabra suena al tocarla.
+
+## A qué se juega
+
+Las lecciones mezclan seis mecánicas de lectura y escritura (trazar, construir palabras, encontrar la sílaba perdida, parejas, detective y teatro) con **trece minijuegos de acción**. En todos se gana leyendo u oyendo, y en ninguno se pierde:
+
+| Minijuego | Qué hace el niño |
+|---|---|
+| Mina de cubos | Rompe a golpes los cubos con la letra o sílaba correcta |
+| Olla mágica | Echa a la olla todo lo que empieza con un sonido y sale un platillo |
+| Criaturas | Lanza un orbe con el dedo para atraparlas |
+| Corta frutas | Corta en el aire las que suenan bien |
+| Serpiente | La guía para que coma y crezca |
+| Corredor | Salta cactus y alcanza letras |
+| Que no caiga el globo | Lo golpea hacia arriba para tocar estrellas |
+| Goles y canastas | Jala el balón, mide la fuerza y apunta |
+| Linterna | Busca en la oscuridad |
+| El piso es lava | Salta de piedra en piedra |
+| Pastel | Suelta las capas para que caigan parejas |
+| Garra | Saca cápsulas de la máquina |
 
 ## Lo que motiva
 
-- **Cinco aventuras** que se cambian cuando quieran: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, y espacio. Cada acierto arma, mueve o enciende algo.
+- **Once aventuras** que se cambian cuando quieran: carros y máquinas, robots gigantes, dinosaurios, caballeros y dragones, espacio, deportes, magia, princesas, pasteles, sirenas, y unicornios y hadas. Cada acierto arma, mueve o enciende algo.
+- **Siempre distinto.** Dieciséis robots, dieciséis kaijus y dieciséis ataques que se combinan en ocho escenarios; las demás aventuras también cambian de vehículo, criatura, color y final.
+- **Treinta y dos personajes** para elegir. El que escojan camina por el mapa y cruza regiones con ríos y puentes.
 - **Monedas de plata**, una por lección, para el Taller. Con ellas se consiguen 23 piezas que se admiran y mueven en el Garaje, incluido un Mega Robot de seis partes.
 - **Monedas de oro**, una por mundo terminado, para la Bóveda de Oro. Ahí están los premios reales que ustedes definen, con foto, y que se entregan con su PIN.
 
@@ -49,7 +72,7 @@ Son 76 lecciones de 2 a 4 minutos, siete mecánicas de juego y ocho cuentos en l
 
 En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN. Adentro encuentras el avance por letra y sílaba, los premios, el historial, las monedas, los ajustes de lectura y sonido, los perfiles y las actualizaciones.
 
-**Voz en español.** La app usa la voz instalada en el teléfono y prefiere la de México. Si no habla, entra a *Papás → Ajustes → Instalar voces*.
+**Voz en español.** Todas las frases vienen grabadas dentro de la app y suenan igual en cualquier teléfono, sin internet. Es una voz generada por computadora; así se creó: [scripts/voces](scripts/voces). La voz del teléfono solo se usa para leer los premios que ustedes escriben.
 
 **Privacidad.** El progreso, los nombres y las fotos se quedan en el dispositivo y no se copian a la nube. La única conexión es una consulta a GitHub para saber si hay una versión nueva.
 
@@ -82,19 +105,23 @@ Los comandos para PowerShell 7, la firma y la publicación están paso a paso en
 |---|---|
 | `src/data` | Currículo, oraciones, cuentos, colección y trazos de cada letra. Para ampliar el contenido se edita aquí. |
 | `src/core` | Lógica sin pantalla: silabeo, repaso espaciado, creación de retos, estado, guardado y actualizaciones. |
-| `src/audio` | Web Audio: efectos y música generados al momento, fonemas sintetizados y voz del sistema. |
-| `src/art` | 237 ilustraciones vectoriales, una por palabra. |
+| `src/audio` | Web Audio: efectos y música generados al momento, y reproductor de la voz grabada. |
+| `src/art` | Más de 250 ilustraciones vectoriales, una por palabra o personaje. |
 | `src/scenes` | Escenas animadas en Canvas de cada aventura, modelos por piezas, garaje y decorados del teatro. |
-| `src/games` | Las siete mecánicas. |
+| `src/games` | Las mecánicas de lectura y, en `arcade/`, los trece minijuegos. |
+| `public/voz` | Los clips de voz. `src/data/voces.json` dice cuál es cada uno. |
+| `scripts/voces` | Cómo se graba y se comprueba la voz. |
 | `src/screens`, `src/ui` | Pantallas y componentes. |
 | `android` | Proyecto de Capacitor. La versión se toma de `package.json`. |
 
-Está hecha con React, TypeScript, Vite, Tailwind y Capacitor. No usa imágenes ni sonidos externos: todo se dibuja y suena desde el código, y funciona sin conexión.
+Está hecha con React, TypeScript, Vite, Tailwind y Capacitor. No usa imágenes externas: todo se dibuja desde el código. Los efectos y la música también se generan ahí, y todo funciona sin conexión.
 
 ### Agregar contenido
 
-Añade una fila con `leccion(...)` en `src/data/curriculo.ts`, en el orden en que se enseña, y corre `npm test`. La prueba avisa si una palabra usa algo que todavía no se ha visto o si le falta su ilustración.
+Añade una fila con `leccion(...)` en `src/data/curriculo.ts`, en el orden en que se enseña, y corre `npm test`. La prueba avisa si una palabra usa algo que todavía no se ha visto, si le falta su ilustración o si falta grabar su voz. Para grabarla, sigue la [Fase 8 del runbook](docs/RUNBOOK.md#fase-8-grabar-voces-nuevas).
 
 ## Licencia
 
 Código e ilustraciones bajo [licencia MIT](LICENSE). Las letras [Andika](https://software.sil.org/andika/) y [Fredoka](https://fonts.google.com/specimen/Fredoka) usan la licencia SIL Open Font 1.1.
+
+La voz se generó con [Supertonic 3](https://github.com/supertone-inc/supertonic) de Supertone Inc. (código MIT, modelo OpenRAIL-M). El modelo no se incluye; solo los clips que creó. Los nombres de los minijuegos describen lo que se hace: la app no tiene relación con ninguna marca ni personaje comercial.
