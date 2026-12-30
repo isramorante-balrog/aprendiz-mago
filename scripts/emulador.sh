@@ -13,7 +13,7 @@ adb shell dumpsys package com.google.android.webview | grep versionName | head -
 # Al terminar la entrada animada, Jugar queda a la derecha del centro
 read -r ancho alto <<< "$(adb shell wm size | sed 's/.*: //; s/x/ /')"
 adb shell input tap $((ancho * 65 / 100)) $((alto * 39 / 100))
-sleep 6
+sleep 12
 foto 2-despues-de-jugar
 # Lee el texto que el niño ve dentro de la app para confirmar que cargó de verdad
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$app" | tr -d '\r')"

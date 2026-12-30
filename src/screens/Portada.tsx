@@ -36,8 +36,10 @@ export function Portada() {
     musica('mapa');
     fx.campanitas();
     setSalta(true);
-    void decir(p ? '¡Vamos a jugar!' : '¡Hola! Yo soy Chispa. ¡Vamos a aprender magia!');
-    setTimeout(() => ir(cuantos === 0 ? { p: 'nuevo' } : cuantos === 1 ? { p: 'mapa' } : { p: 'perfiles' }, true), 900);
+    // Primero termina de hablar y luego cambia la pantalla
+    const dicho = decir(p ? '¡Vamos a jugar!' : '¡Hola! Yo soy Chispa. ¡Vamos a aprender magia!');
+    const tope = new Promise((ok) => setTimeout(ok, 4200));
+    void Promise.all([Promise.race([dicho, tope]), new Promise((ok) => setTimeout(ok, 700))]).then(() => ir(cuantos === 0 ? { p: 'nuevo' } : cuantos === 1 ? { p: 'mapa' } : { p: 'perfiles' }, true));
   };
   return (
     <main className="absolute inset-0 overflow-hidden bg-[#1a1350]" onPointerDown={(e) => { despertar(); if (lista) chispear(e.clientX, e.clientY, 7); else escena.saltar(); }}>

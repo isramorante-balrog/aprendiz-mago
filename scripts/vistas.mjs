@@ -1,5 +1,6 @@
 // Capturas de todas las pantallas en teléfono y tableta.
 // Uso: node scripts/vistas.mjs <carpeta> [filtro de vista] [filtro de pantalla]
+// Con la variable URL_APP usa una app que ya esté en marcha.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -7,8 +8,8 @@ const { chromium } = createRequire('/')('playwright');
 const [, , dir = 'capturas', fv = '', fp = ''] = process.argv;
 mkdirSync(dir, { recursive: true });
 const PUERTO = 5199;
-const srv = spawn('npx', ['vite', '--port', String(PUERTO), '--strictPort'], { stdio: 'ignore', detached: true });
-const URL = `http://localhost:${PUERTO}/`;
+const srv = process.env.URL_APP ? null : spawn('npx', ['vite', '--port', String(PUERTO), '--strictPort'], { stdio: 'ignore', detached: true });
+const URL = process.env.URL_APP ?? `http://localhost:${PUERTO}/`;
 for (let i = 0; i < 60; i++) { try { await fetch(URL); break; } catch { await new Promise((r) => setTimeout(r, 250)); } }
 const VISTAS = { 'tel-h': [800, 360], 'tel-v': [390, 844], 'tab-h': [1280, 800], 'tab-v': [800, 1280], 'mini-v': [360, 640] };
 const PANTALLAS = {
@@ -44,5 +45,5 @@ try {
     if (mudas.length) console.log(v, 'falta grabar', mudas.join(' | '));
     await pg.close();
   }));
-} finally { await b.close(); process.kill(-srv.pid); }
+} finally { await b.close(); if (srv) try { process.kill(-srv.pid); } catch { /* ya se cerró */ } }
 process.exit(0);

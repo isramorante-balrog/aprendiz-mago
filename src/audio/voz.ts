@@ -41,7 +41,7 @@ const idDe = (d: Dicho): string | undefined => {
   if (!('voz' in d)) return undefined;
   const k = clave(d.voz);
   // Una vocal suelta siempre se dice larga: «eee»
-  return k.length === 1 && sonidos[k] ? sonidos[k] : frases[k];
+  return (k.length === 1 ? sonidos[k.normalize('NFD')[0]] : undefined) ?? frases[k];
 };
 /** Deja listos los clips que están por decirse. */
 export const prepararFrases = (ds: Dicho[]) => ds.forEach((d) => { const id = idDe(d); if (id) void cargar(id); });
@@ -118,7 +118,7 @@ function callarSistema() {
 let turno = 0;
 let actual: Promise<void> = Promise.resolve();
 let respeta = 0;
-const LARGO = 2600;
+const LARGO = 3000;
 
 function cortar(seg = 0.07) {
   turno++;
