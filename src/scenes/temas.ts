@@ -40,7 +40,7 @@ export const TEMAS: InfoTema[] = [
     cosas: L('balón,@bandera,futbolista,copa,raqueta,basquetbolista,@cono,gol,tenista,pelota'), vuela: L('globo,balón,nube') },
   { id: 'magia', nombre: 'Escuela de Magia', icono: 'maga', color: '#5a3fc0', pincel: 'estrellas', grito: ['¡Abracadabra!', '¡Qué hechizo!', '¡Magia pura!'],
     cielo: ['#1d1650', '#5a3fc0', '#c79bff'], lomas: ['#5a4aa8', '#3a2c80'], camino: camino('#ffd84a', '#7a52c7', '#ffe9a0', '1 20'), aire: aire('estrella', '#ffe066 #c79bff #8ff0ff', 4.5, 26, true),
-    cosas: L('@libros,mago,@farol,@hongo,búho,maga,sombrero,@libros,@cristal,olla'), vuela: L('búho,luna,estrella') },
+    cosas: L('@libros,mago,@farol,@hongo,búho,maga,sombrero,@libros,@cristal,caldero'), vuela: L('búho,luna,estrella') },
   { id: 'princesas', nombre: 'Princesas y Castillos', icono: 'princesa', color: '#d9569c', pincel: 'estrellas', grito: ['¡Qué elegante!', '¡El reino celebra!', '¡Digno de la corona!'],
     cielo: ['#7a8cf0', '#f0a8dc', '#ffe0ec'], lomas: ['#8ed08a', '#5cae74'], camino: camino('#ffd84a', '#d1406a', '#ff8fb0', '1000 1', { ancho: 1.05 }), aire: aire('tierra', '#ffb8d8 #ff8fb0 #ffffff', 5, 22),
     cosas: L('castillo,@flores,princesa,rosa,corona,@farol,reina,gema,@flores,@mata'), vuela: L('paloma,corazón,nube') },
