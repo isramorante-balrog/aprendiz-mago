@@ -10,13 +10,14 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 [Descargar el APK](https://github.com/isramorante-balrog/aprendiz-mago/releases/latest) · [Guía de operación](docs/RUNBOOK.md) · [Notas de versiones](docs/releases)
 </div>
 
-![Entrada con todas las aventuras](docs/imagenes/portada.png)
+![Menú principal: el mago conjura letras](docs/imagenes/portada.png)
 
 | | |
 |---|---|
 | ![Camino de lecciones](docs/imagenes/camino.png) | ![Batalla de robots](docs/imagenes/batalla.png) |
 | ![Rompe los cubos](docs/imagenes/cubos.png) | ![Olla mágica](docs/imagenes/olla.png) |
-| ![Atrapa criaturas](docs/imagenes/criaturas.png) | ![La serpiente](docs/imagenes/serpiente.png) |
+| ![Atrapa criaturas](docs/imagenes/criaturas.png) | ![Pesca de letras](docs/imagenes/pesca.png) |
+| ![El piso es lava](docs/imagenes/lava.png) | ![Garaje con el Mega Robot](docs/imagenes/garaje.png) |
 | ![Tiros a gol](docs/imagenes/goles.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
 | ![Teatro de Oraciones](docs/imagenes/teatro.png) | ![Cuento](docs/imagenes/cuento.png) |
 
