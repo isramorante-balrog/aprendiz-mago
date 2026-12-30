@@ -1,4 +1,4 @@
-import { ARTE } from '../art/indice';
+import type { Camino } from './temas';
 
 /** Paisaje del camino de lecciones: cada mundo se recorre por cuatro regiones separadas por ríos. */
 type Pt = [number, number];
@@ -21,7 +21,11 @@ const r = (x: number, y: number, w: number, h: number, q: number, f: string) => 
 const p = (d: string, f: string) => `<path d="${d}" fill="${f}"/>`;
 const l = (d: string, s: string, w: number) => `<path d="${d}" stroke="${s}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
 /** Adornos de 100×100 con los pies en y = 96. */
-const COSAS: Record<string, (k: number) => string> = {
+export const COSAS: Record<string, (k: number) => string> = {
+  cono: () => r(16, 86, 68, 10, 4, '#d9541e') + p('M50 14L72 88H28Z', '#ff7a2e') + p('M42 40H58L62 54H38Z', '#fff') + p('M36 64H64L68 76H32Z', '#fff'),
+  antena: (k) => l('M50 96V34M50 60L28 96M50 60L72 96', '#6a78b8', 6) + p('M20 34Q26 6 58 8Q46 38 20 34Z', '#e8eeff') + p('M20 34Q34 34 58 8Q46 38 20 34Z', '#a8b8e8') + l('M40 22L56 34', '#6a78b8', 4) + c(58, 36, 6, ['#6affff', '#ff7da0', '#ffd84a'][k % 3]),
+  huevo: (k) => l('M14 90Q50 104 86 90', '#a8713f', 9) + p('M50 24Q78 44 78 68Q78 92 50 92Q22 92 22 68Q22 44 50 24Z', ['#fff3d8', '#d8f0c8', '#d0e8ff'][k % 3]) + c(40, 52, 7, ['#6ab86a', '#e8743a', '#8a6ae0'][k % 3]) + c(62, 64, 9, ['#6ab86a', '#e8743a', '#8a6ae0'][k % 3]) + c(40, 78, 5, ['#6ab86a', '#e8743a', '#8a6ae0'][k % 3]) + l('M12 94Q50 84 88 94', '#c08a50', 6),
+  paleta: (k) => { const [a, b] = [['#ff7da0', '#fff'], ['#5ac8f0', '#fff'], ['#ffc83a', '#ff8a5a']][k % 3]; return r(46, 50, 8, 46, 4, '#fff6e6') + c(50, 36, 30, a) + l('M50 36Q58 30 58 40Q54 50 42 46Q32 36 42 24Q58 14 70 30', b, 6); },
   arbol: () => r(43, 60, 14, 36, 5, '#8b5a3a') + c(50, 34, 28, '#3f9e58') + c(30, 48, 18, '#3f9e58') + c(70, 48, 18, '#3f9e58') + c(42, 28, 15, '#5fbe74') + c(63, 42, 7, '#5fbe74'),
   arbolito: (k) => r(43, 60, 14, 36, 5, '#7d4f34') + c(50, 36, 27, ['#e8743a', '#d9524a', '#f0a02c'][k % 3]) + c(31, 50, 16, ['#e8743a', '#d9524a', '#f0a02c'][k % 3]) + c(69, 50, 16, ['#e8743a', '#d9524a', '#f0a02c'][k % 3]) + c(42, 30, 12, '#ffffff33'),
   palmera: () => l('M52 96Q44 66 54 36', '#a8713f', 10) + l('M47 80h9M47 66h9M50 52h8', '#8b5a2c', 3) + ['M54 36Q30 16 10 36Q32 30 54 40Z', 'M54 36Q78 16 98 36Q76 30 54 40Z', 'M54 36Q34 34 20 58Q38 44 56 42Z', 'M54 36Q76 36 88 58Q70 44 52 42Z', 'M54 38Q44 12 58 4Q66 18 58 38Z'].map((d, i) => p(d, i % 2 ? '#3fae62' : '#2f9452')).join('') + c(49, 42, 5, '#7a4a2a') + c(59, 43, 5, '#7a4a2a'),
@@ -52,11 +56,13 @@ const COSAS: Record<string, (k: number) => string> = {
 const azar = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const num = (n: number) => Math.round(n * 10) / 10;
 
-interface Opc { mundo: number; ancho: number; alto: number; vertical: boolean; pasos: number; punto: (t: number) => Pt; nodo: number }
+interface Opc { mundo: number; ancho: number; alto: number; vertical: boolean; pasos: number; punto: (t: number) => Pt; nodo: number; /** Aventura elegida por el niño. */ tema: { camino: Camino; cosas: string[] } }
+/** Adorno del camino que responde al toque. */
+export interface Cosa { id: string; /** Variante de color. */ v: number; x: number; y: number; t: number; voltea: boolean }
 export const regionDe = (i: number, pasos: number) => Math.min(3, Math.floor((i * 4) / pasos));
 
 /** Dibuja el suelo, los ríos con sus puentes y los adornos, sin tapar nunca el camino. */
-export function paisaje({ mundo, ancho, alto, vertical, pasos, punto, nodo }: Opc): string {
+export function paisaje({ mundo, ancho, alto, vertical, pasos, punto, nodo, tema }: Opc): { suelo: string; cosas: Cosa[] } {
   const regs = REGIONES[mundo - 1];
   const cruza = vertical ? ancho : alto;
   const sale: string[] = [];
@@ -86,7 +92,7 @@ export function paisaje({ mundo, ancho, alto, vertical, pasos, punto, nodo }: Op
   }
   // Adornos: candidatos en rejilla movida, los de más arriba primero para que se encimen bien
   const puestos: { x: number; y: number; t: number; k: number }[] = [];
-  const paso = nodo * 0.62; const vez = [0, 0, 0, 0];
+  const paso = nodo * 0.62; const vez = [0, 0, 0, 0]; let cuenta = 0;
   for (let j = 0; j * paso < alto + paso; j++) for (let i = 0; i * paso < ancho + paso; i++) {
     const q = j * 57 + i * 13 + mundo * 101;
     const x = (i + azar(q) * 0.8) * paso; const y = (j + azar(q + 5) * 0.8) * paso; const t = nodo * (0.62 + azar(q + 9) * 0.4);
@@ -96,17 +102,25 @@ export function paisaje({ mundo, ancho, alto, vertical, pasos, punto, nodo }: Op
     puestos.push({ x, y, t, k: enRegion(x, cy) });
   }
   // Primero los que quedan junto al camino, para que ahí salgan los personajes
+  const cosas: Cosa[] = [];
+  let turno = 0;
   for (const o of puestos.sort((a, b) => a.y - b.y)) {
-    const g = regs[o.k]; const v = vez[o.k]++; const id = g.cosas[v % g.cosas.length];
-    const volteado = !id.startsWith('@') && o.x > (vertical ? ancho / 2 : Infinity);
-    sale.push(`<ellipse cx="${num(o.x)}" cy="${num(o.y)}" rx="${num(o.t * 0.36)}" ry="${num(o.t * 0.09)}" fill="#1d1650" opacity=".18"/><svg x="${num(o.x - o.t / 2)}" y="${num(o.y - o.t * 0.96)}" width="${num(o.t)}" height="${num(o.t)}" viewBox="0 0 100 100" overflow="visible"><g${volteado ? ' transform="translate(100 0) scale(-1 1)"' : ''}>${id.startsWith('@') ? COSAS[id.slice(1)](v) : ARTE[id]}</g></svg>`);
+    const g = regs[o.k];
+    // Dos de cada tres adornos son de la aventura elegida: el cambio se nota desde lejos
+    const suyo = turno++ % 3 !== 1; const v = suyo ? cuenta++ : vez[o.k]++;
+    const id = suyo ? tema.cosas[v % tema.cosas.length] : g.cosas[v % g.cosas.length];
+    cosas.push({ id, v, x: num(o.x), y: num(o.y), t: num(o.t), voltea: !id.startsWith('@') && o.x > (vertical ? ancho / 2 : Infinity) });
+    sale.push(`<ellipse cx="${num(o.x)}" cy="${num(o.y)}" rx="${num(o.t * 0.36)}" ry="${num(o.t * 0.09)}" fill="#1d1650" opacity=".18"/>`);
   }
   // Camino, puentes
   const trazo = 'M' + camino.map(([x, y]) => `${num(x)} ${num(y)}`).join('L');
-  sale.push(l(trazo, '#2b1c604a', 38).replace('/>', ' transform="translate(0 7)"/>'), l(trazo, '#e6c98c', 38), l(trazo, '#fff3d6', 30), l(trazo, '#e2c388', 5).replace('/>', ' stroke-dasharray="1 20"/>'));
+  const q = tema.camino; const A = 38 * (q.ancho ?? 1);
+  sale.push(l(trazo, '#2b1c604a', A).replace('/>', ' transform="translate(0 7)"/>'), l(trazo, q.orilla, A), l(trazo, q.piso, A - 9));
+  if (q.franjas) q.franjas.forEach((f, i) => sale.push(l(trazo, f, (A - 8) * (1 - i / q.franjas!.length))));
+  sale.push(l(trazo, q.raya, 5).replace('/>', ` stroke-dasharray="${q.patron}"/>`));
   for (let k = 1; k < 4; k++) for (let i = -4; i <= 4; i++) {
     const [x, y] = punto(cortes[k] + (i * 8.6) / (nodo * 2.3)); const [a, b] = punto(cortes[k] + (i * 8.6) / (nodo * 2.3) + 0.01);
     sale.push(`<rect x="-4" y="-25" width="8" height="50" rx="3" fill="${i % 2 ? '#b97a48' : '#cd8d57'}" transform="translate(${num(x)} ${num(y)}) rotate(${num((Math.atan2(b - y, a - x) * 180) / Math.PI)})"/>`);
   }
-  return sale.join('');
+  return { suelo: sale.join(''), cosas };
 }

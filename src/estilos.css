@@ -185,6 +185,13 @@
 .cuadros > div { position: absolute; left: 50%; aspect-ratio: 1; background-repeat: no-repeat; animation: cuadros 1s steps(10) infinite; will-change: background-position; }
 @keyframes cuadros { from { background-position-x: 0; } to { background-position-x: 111.1112%; } }
 
+/* Cambio de aventura: el color nuevo cubre todo y después se abre */
+@keyframes telon-aventura { 0% { clip-path: circle(0% at 50% 50%); } 20%, 76% { clip-path: circle(75% at 50% 50%); opacity: 1; } 100% { clip-path: circle(75% at 50% 50%); opacity: 0; transform: scale(1.25); } }
+.telon-aventura { animation: telon-aventura 2.35s ease-in-out both; }
+@keyframes telon-icono { 0%, 14% { transform: scale(0) rotate(-40deg); } 30% { transform: scale(1.25) rotate(8deg); } 38%, 100% { transform: none; } }
+.telon-icono { animation: telon-icono 2.35s ease-out both; }
+.telon-rayos { background: repeating-conic-gradient(#fff 0 12deg, transparent 12deg 24deg); animation: girar 14s linear infinite; inset: -60%; }
+
 @media (prefers-reduced-motion: reduce) {
   .a-flotar, .a-burbuja, .a-latir { animation-duration: 8s; }
 }

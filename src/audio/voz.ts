@@ -117,7 +117,11 @@ function callarSistema() {
 // ── Turnos ──
 let turno = 0;
 let actual: Promise<void> = Promise.resolve();
-let respeta = 0;
+/** Frase de la pantalla anterior que todavía tiene derecho a terminar. */
+let protegida: Promise<void> | null = null;
+/** Última petición: si llega otra mientras se espera, la anterior ya no se dice. */
+let pedido = 0;
+let hablando = 0;
 const LARGO = 3000;
 
 function cortar(seg = 0.07) {
@@ -127,19 +131,16 @@ function cortar(seg = 0.07) {
   agachar(false);
   useHabla.setState({ si: false });
 }
-export const callar = () => cortar();
+export const callar = () => { pedido++; protegida = null; cortar(); };
 /**
  * Al cambiar de pantalla, lo que se está diciendo termina de decirse y la
- * pantalla nueva espera su turno. Si falta mucho, se desvanece con suavidad.
+ * pantalla nueva espera su turno, también si el clip apenas se estaba cargando.
+ * Si falta mucho, se desvanece con suavidad.
  */
 export function dejarTerminar() {
-  if (!sonando) return cortar();
-  const falta = sonando.acaba - performance.now();
-  if (falta > LARGO) return cortar(0.35);
-  turno++;
-  respeta = performance.now() + falta + 60;
-  const mio = turno;
-  setTimeout(() => { if (mio === turno) { agachar(false); useHabla.setState({ si: false }); } }, falta);
+  if (!hablando) return;
+  if (sonando && sonando.acaba - performance.now() > LARGO) return cortar(0.35);
+  const mia = (protegida = Promise.race([actual, espera(LARGO)]).then(() => { if (protegida === mia) protegida = null; }));
 }
 
 /**
@@ -149,30 +150,37 @@ export function dejarTerminar() {
 export function decir(que: string | Dicho[], tras = false): Promise<void> {
   const partes: Dicho[] = (typeof que === 'string' ? [{ voz: que }] : que).filter((p) => !('voz' in p) || /[a-záéíóúñü0-9]/i.test(p.voz));
   prepararFrases(partes);
-  const falta = Math.max(respeta - performance.now(), tras && sonando ? sonando.acaba - performance.now() + 60 : 0);
-  if (falta <= 0 || falta > LARGO) cortar(); else turno++;
-  const mio = turno;
-  const sigue = () => mio === turno;
+  const yo = ++pedido;
+  const previa = protegida;
+  const falta = tras && sonando ? sonando.acaba - performance.now() + 60 : 0;
+  if (!previa) { if (falta <= 0 || falta > LARGO) cortar(); else turno++; }
+  let mio = turno;
+  const sigue = () => mio === turno && yo === pedido;
   return (actual = (async () => {
-    if (falta > 0 && falta <= LARGO) await espera(falta);
-    respeta = 0;
+    if (previa) { await previa; if (yo !== pedido) return; cortar(); mio = turno; await espera(60); } else if (falta > 0 && falta <= LARGO) await espera(falta);
     if (!sigue()) return;
+    hablando++;
     agachar(true);
     useHabla.setState({ si: true });
-    for (const [i, p] of partes.entries()) {
-      if (!sigue()) return;
-      if ('pausa' in p) { await espera(p.pausa); continue; }
-      const id = idDe(p);
-      if (volumenVoz() <= 0.01) await espera(700);
-      else if (!id || !(await tocar(id, sigue))) {
-        const texto = 'voz' in p ? p.voz : p.fon;
-        if (import.meta.env.DEV && !id) (((globalThis as Record<string, unknown>).__sinVoz ??= []) as string[]).push(texto);
-        if (sigue()) await leerSistema(texto);
+    try {
+      for (const [i, p] of partes.entries()) {
+        if (mio !== turno) return;
+        if ('pausa' in p) { await espera(p.pausa); continue; }
+        const id = idDe(p);
+        const vigente = () => mio === turno;
+        if (volumenVoz() <= 0.01) await espera(700);
+        else if (!id || !(await tocar(id, vigente))) {
+          const texto = 'voz' in p ? p.voz : p.fon;
+          if (import.meta.env.DEV && !id) (((globalThis as Record<string, unknown>).__sinVoz ??= []) as string[]).push(texto);
+          if (vigente()) await leerSistema(texto);
+        }
+        // Un respiro entre frase y frase
+        if (vigente() && i < partes.length - 1 && !('pausa' in partes[i + 1])) await espera(90);
       }
-      // Un respiro entre frase y frase
-      if (sigue() && i < partes.length - 1 && !('pausa' in partes[i + 1])) await espera(90);
+    } finally {
+      hablando--;
+      if (mio === turno) { agachar(false); useHabla.setState({ si: false }); }
     }
-    if (sigue()) { agachar(false); useHabla.setState({ si: false }); }
   })());
 }
 /** Se cumple cuando la voz queda en silencio. */

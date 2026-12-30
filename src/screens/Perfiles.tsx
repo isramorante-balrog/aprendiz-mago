@@ -3,14 +3,13 @@ import { fx } from '../audio/efectos';
 import { decir, useHabla } from '../audio/voz';
 import { useEstado } from '../core/estado';
 import type { TemaId } from '../core/tipos-estado';
-import { TEMAS } from '../scenes/temas';
-import { Arte } from '../ui/Arte';
 import { Avatar } from '../ui/Figura';
 import { Boton, BotonAtras } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { IcMas, IcPlay } from '../ui/iconos';
 import { atras, ir, useNav } from '../ui/nav';
 import { AVATARES } from '../ui/util';
+import { ElegirTema, RejaAvatares } from './Elegir';
 
 const FONDO = 'absolute inset-0 flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#7b5be0,#35246f_60%,#1d1650)]';
 /** Cielo estrellado compartido por las pantallas de perfil. */
@@ -47,21 +46,6 @@ export function Perfiles() {
   );
 }
 
-/** Tarjetas de temática: se elige tocando, sin leer. */
-export function ElegirTema({ valor, onElegir }: { valor: TemaId; onElegir: (t: TemaId) => void }) {
-  return (
-    <div className="flex flex-wrap items-stretch justify-center gap-3">
-      {TEMAS.map((t) => (
-        <button key={t.id} type="button" aria-pressed={valor === t.id} onClick={() => { fx.pop(); void decir(t.nombre); onElegir(t.id); }}
-          className="flex w-[clamp(102px,14.5vw,150px)] flex-col items-center gap-1 rounded-3xl p-2 pb-3 text-white transition-transform active:scale-95" style={{ background: `linear-gradient(${t.color}, color-mix(in srgb, ${t.color}, #1d1650 45%))`, boxShadow: valor === t.id ? '0 0 0 6px #ffd84a, 0 10px 20px rgba(0,0,0,.35)' : '0 6px 0 rgba(0,0,0,.28)', transform: valor === t.id ? 'scale(1.05)' : undefined }}>
-          <Arte id={t.icono} vivo className="h-[clamp(64px,10vmin,92px)] w-auto" />
-          <span className="text-[15px] font-semibold leading-tight">{t.nombre}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function NuevoPerfil() {
   const crear = useEstado((s) => s.crearPerfil);
   const pila = useNav((s) => s.pila.length);
@@ -87,14 +71,10 @@ export function NuevoPerfil() {
         {regresar && <span className="w-[68px]" />}
       </div>
       <form className="relative flex min-h-0 flex-1 flex-col items-center gap-4" onSubmit={(e) => { e.preventDefault(); fx.boton(); seguir(); }}>
-        <div key={paso} className="a-entrar sin-barra flex w-full min-h-0 flex-1 flex-col items-center overflow-y-auto py-4">
-          <div className="my-auto w-full">
+        <div key={paso} className="a-entrar sin-barra flex w-full min-h-0 flex-1 flex-col items-center overflow-y-auto py-2">
+          <div className={paso === 2 ? 'mx-auto h-full w-full max-w-[1100px]' : 'my-auto w-full'}>
             {paso === 0 && <div className="flex flex-col items-center gap-3"><Compa animo={habla ? 'habla' : 'calma'} className="a-flotar h-[min(30vmin,240px)] w-auto" /><input autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={16} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" aria-label="Nombre del niño o la niña" className="carta mx-auto block w-[min(88vw,520px)] px-6 py-5 text-center text-4xl font-semibold outline-none placeholder:text-tinta/30" /></div>}
-            {paso === 1 && (
-              <div className="mx-auto grid gap-3 px-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(76px, 10.5vw, 118px), 1fr))', maxWidth: 1010 }}>
-                {AVATARES.map((a) => <button key={a} type="button" aria-label={a} aria-pressed={avatar === a} onClick={() => { fx.pop(); void decir(a); setAvatar(a); }} className="carta aspect-square p-2 transition-transform active:scale-90" style={avatar === a ? { outline: '7px solid #ffd84a', transform: 'scale(1.06)' } : undefined}><Avatar id={a} vivo={avatar === a} className="h-full w-full" /></button>)}
-              </div>
-            )}
+            {paso === 1 && <RejaAvatares valor={avatar} onElegir={setAvatar} />}
             {paso === 2 && <ElegirTema valor={tema} onElegir={setTema} />}
           </div>
         </div>

@@ -9,13 +9,16 @@ import { temaPorId } from '../scenes/temas';
 import { Acceso } from '../ui/Acceso';
 import { Arte } from '../ui/Arte';
 import { Avatar } from '../ui/Figura';
-import { Boton, Modal, chispearEn } from '../ui/basicos';
+import { chispearEn } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { Hud } from '../ui/Hud';
 import { IcCandado, IcPadres, Moneda } from '../ui/iconos';
 import { ir } from '../ui/nav';
 import { hayNovedad, useNovedad } from '../ui/novedad';
-import { ElegirTema } from './Perfiles';
+import { Aire } from '../scenes/Aire';
+import type { TemaId } from '../core/tipos-estado';
+import { sorprende } from '../ui/sorpresas';
+import { PanelAvatar, PanelAventura, TelonAventura } from './Elegir';
 import type { Pose } from '../ui/figuras';
 import { useVentana } from '../ui/util';
 
@@ -30,7 +33,7 @@ const ADORNOS: Record<number, [string, number, number, number][]> = {
   7: [['iglú', 26, 14, 28], ['pingüino', 52, 10, 28], ['pino', 76, 6, 28]], 8: [['torre', 30, 0, 36], ['mago', 58, 10, 30], ['estrella', 80, 4, 18]],
 };
 
-function Isla({ u, lado, estado, frac, oro, actual, onTocar }: { u: Unidad; lado: number; estado: 'cerrada' | 'abierta'; frac: number; oro: boolean; actual: boolean; onTocar: (el: HTMLElement) => void }) {
+function Isla({ u, lado, estado, frac, oro, actual, suyo, onTocar }: { /** Adorno de la aventura elegida. */ suyo: string; u: Unidad; lado: number; estado: 'cerrada' | 'abierta'; frac: number; oro: boolean; actual: boolean; onTocar: (el: HTMLElement) => void }) {
   const cerrada = estado === 'cerrada';
   const id = `isla${u.n}`;
   return (
@@ -45,7 +48,7 @@ function Isla({ u, lado, estado, frac, oro, actual, onTocar }: { u: Unidad; lado
           <ellipse cx="100" cy="107" rx="94" ry="28" fill={u.colores.suelo} />
           <ellipse cx="82" cy="102" rx="54" ry="13" fill="rgba(255,255,255,.2)" />
         </svg>
-        {ADORNOS[u.n].map(([a, x, y, t], i) => (
+        {ADORNOS[u.n].map(([a, x, y, t], i): [string, number, number, number] => (i === 1 ? [suyo, x, y - 2, Math.max(26, t)] : [a, x, y, t])).map(([a, x, y, t], i) => (
           <div key={i} className="absolute" style={{ left: `${x}%`, top: `${59 - t + y * 0.35}%`, width: `${t}%`, height: `${t}%`, transform: 'translateX(-50%)' }}><Arte id={a} vivo={!cerrada} className="h-full w-full" /></div>
         ))}
         {cerrada && <span className="absolute left-1/2 top-[44%] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-tinta/85 text-white shadow-lg"><IcCandado className="h-9 w-9" /></span>}
@@ -76,6 +79,10 @@ export function Mapa() {
   const nueva = useNovedad(hayNovedad);
   const { w, h } = useVentana();
   const [tema, setTema] = useState(false);
+  const [cambia, setCambia] = useState<TemaId | null>(null);
+  const [quienSoy, setQuienSoy] = useState(false);
+  const T = temaPorId(p.tema);
+  const suyos = useMemo(() => T.cosas.filter((x) => !x.startsWith('@')), [T]);
   const [acceso, setAcceso] = useState(false);
   const habla = useHabla((s) => s.si);
   const caja = useRef<HTMLDivElement>(null);
@@ -123,8 +130,11 @@ export function Mapa() {
     }
     return d;
   }, [w, h, lado, paso, margen]); // eslint-disable-line
-  const cielos = `linear-gradient(90deg, ${UNIDADES.map((u, i) => `${u.colores.cielo} ${((xDe(i) + lado / 2) / total) * 100}%`).join(', ')})`;
-  const cielos2 = `linear-gradient(90deg, ${UNIDADES.map((u, i) => `${u.colores.cielo2} ${((xDe(i) + lado / 2) / total) * 100}%`).join(', ')})`;
+  // Cada mundo tiñe un poco el cielo de la aventura
+  const cielos = `linear-gradient(90deg, ${UNIDADES.map((u, i) => `${u.colores.cielo2} ${((xDe(i) + lado / 2) / total) * 100}%`).join(', ')})`;
+  /** Islitas con cosas para tocar entre un mundo y otro. */
+  const islitas = useMemo(() => Array.from({ length: 7 }, (_, i) => { const t = lado * (0.3 + ((i * 7) % 3) * 0.03); return { id: suyos[(i * 3 + 1) % suyos.length], x: margen + i * paso + lado / 2 + paso / 2, y: h * (i % 2 ? 0.2 : 0.66), t }; }), [suyos, margen, paso, lado, h]);
+  const loma = (base: number, alto: number, largo: number, fase: number) => { let d = `M0 ${h}`; for (let x = 0; x <= total + 40; x += 40) d += `L${x} ${(h * base + Math.sin(x / largo + fase) * alto + Math.sin(x / (largo * 0.37) + fase * 2) * alto * 0.35).toFixed(1)}`; return `${d}L${total} ${h}Z`; };
 
   const tocar = (u: Unidad, el: HTMLElement) => {
     if (unidadAbierta(p, u.n, exploracion)) { fx.pop(); chispearEn(el, 16); void decir(u.nombre); setTimeout(() => ir({ p: 'mundo', n: u.n }), 260); } else { fx.suave(); void decir('Este mundo se abre cuando termines el anterior. ¡Ya casi!'); }
@@ -133,19 +143,29 @@ export function Mapa() {
     <main className="absolute inset-0 overflow-hidden bg-noche">
       <div ref={caja} className="sin-barra absolute inset-0 overflow-x-auto overflow-y-hidden" onScroll={(e) => { if (lejos.current) lejos.current.style.transform = `translateX(${-e.currentTarget.scrollLeft * 0.35}px)`; }}>
         <div className="relative h-full" style={{ width: total }}>
-          <div className="absolute inset-0" style={{ background: cielos }} />
-          <div className="absolute inset-0" style={{ background: cielos2, maskImage: 'linear-gradient(transparent 20%, #000 92%)' }} />
+          <div className="absolute inset-0" style={{ background: `linear-gradient(${T.cielo[0]}, ${T.cielo[1]} 48%, ${T.cielo[2]} 88%)` }} />
+          <div className="absolute inset-0 opacity-35" style={{ background: cielos, maskImage: 'linear-gradient(transparent 10%, #000 70%)' }} />
           <svg className="absolute inset-0" width={total} height={h} aria-hidden>
+            <path d={loma(0.78, h * 0.05, 260, 1)} fill={T.lomas[0]} opacity=".75" /><path d={loma(0.86, h * 0.035, 170, 3)} fill={T.lomas[1]} />
+            {Array.from({ length: ['espacio', 'magia', 'mecha'].includes(p.tema) ? 120 : 0 }, (_, i) => <circle key={`n${i}`} cx={total * ((i * 0.6180339) % 1)} cy={((i * 71.3) % 100) * h * 0.006} r={1 + (i % 3) * 0.7} fill="#fff" opacity={0.4 + (i % 4) * 0.14} />)}
             {Array.from({ length: 46 }, (_, i) => <circle key={i} cx={total * (0.84 + ((i * 0.6180339) % 1) * 0.16)} cy={((i * 71.3) % 100) * h * 0.008} r={1 + (i % 3) * 0.7} fill="#fff" opacity={0.5 + (i % 4) * 0.12} />)}
             {Array.from({ length: Math.ceil(total / 180) }, (_, i) => <g key={i} transform={`translate(${i * 180 + (i % 3) * 40} ${h * (0.86 + (i % 2) * 0.05)}) scale(${1.6 + (i % 3) * 0.5})`} fill="#fff" opacity=".55"><ellipse rx="52" ry="16" /><circle cx="-18" cy="-10" r="17" /><circle cx="12" cy="-14" r="21" /></g>)}
-            <path d={camino} fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="20" strokeLinecap="round" />
-            <path d={camino} fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeDasharray="1 24" />
+            <path d={camino} fill="none" stroke={T.camino.orilla} strokeWidth="32" strokeLinecap="round" />
+            <path d={camino} fill="none" stroke={T.camino.piso} strokeWidth="24" strokeLinecap="round" />
+            {T.camino.franjas?.map((f, i, t) => <path key={f} d={camino} fill="none" stroke={f} strokeWidth={26 * (1 - i / t.length)} strokeLinecap="round" />)}
+            <path d={camino} fill="none" stroke={T.camino.raya} strokeWidth="5" strokeLinecap="round" strokeDasharray={T.camino.patron} />
           </svg>
+          {islitas.map((c, i) => (
+            <button key={i} type="button" tabIndex={-1} aria-hidden data-cosa={c.id} onClick={(e) => sorprende(e.currentTarget, c.id)} className="absolute" style={{ left: c.x - c.t / 2, top: c.y - c.t / 2, width: c.t, height: c.t * 1.2 }}>
+              <span className="relative z-10 block h-[84%] w-full" style={{ transformOrigin: '50% 100%' }}><Arte id={c.id} vivo className="h-full w-full" /></span>
+              <svg viewBox="0 0 100 40" className="absolute bottom-0 left-0 w-full" aria-hidden><path d="M6 12Q12 30 34 32Q50 44 66 32Q90 28 94 12Z" fill={T.lomas[1]} /><ellipse cx="50" cy="12" rx="46" ry="11" fill={T.lomas[0]} /><ellipse cx="42" cy="10" rx="24" ry="4.5" fill="#fff" opacity=".25" /></svg>
+            </button>
+          ))}
           {UNIDADES.map((u, i) => {
             const pr = progresoUnidad(p, u.n);
             return (
               <div key={u.n} className="absolute" style={{ left: xDe(i), top: yDe(i) }}>
-                <Isla u={u} lado={lado} estado={unidadAbierta(p, u.n, exploracion) ? 'abierta' : 'cerrada'} frac={pr.hechas / pr.total} oro={p.unidadesOro.includes(u.n)} actual={u.n === actual} onTocar={(el) => tocar(u, el)} />
+                <Isla u={u} lado={lado} estado={unidadAbierta(p, u.n, exploracion) ? 'abierta' : 'cerrada'} frac={pr.hechas / pr.total} oro={p.unidadesOro.includes(u.n)} suyo={suyos[i % suyos.length]} actual={u.n === actual} onTocar={(el) => tocar(u, el)} />
                 {u.n === actual && <button type="button" aria-label="Chispa" onClick={() => { fx.boing(); void decir(sig ? `Vamos a ${u.nombre}` : '¡Ya sabes leer! ¡Eres un gran mago!'); }} className="absolute" style={{ left: lado * 0.72, top: lado * 0.1, width: lado * 0.26, height: lado * 0.31 }}><Compa animo={habla ? 'habla' : 'calma'} className="h-full w-full drop-shadow-lg" /></button>}
               </div>
             );
@@ -156,13 +176,14 @@ export function Mapa() {
       <div ref={lejos} className="pointer-events-none absolute left-0 top-0 h-full" style={{ width: total }} aria-hidden>
         <svg width={total} height={h} className="opacity-80">{Array.from({ length: Math.ceil(total / 420) }, (_, i) => <g key={i} transform={`translate(${i * 420 + 120} ${h * (0.13 + (i % 3) * 0.05)}) scale(${0.8 + (i % 2) * 0.4})`} fill="#fff" opacity=".6"><ellipse rx="46" ry="13" /><circle cx="-14" cy="-9" r="14" /><circle cx="12" cy="-12" r="18" /></g>)}</svg>
       </div>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>{T.vuela.map((v, i) => <div key={`${T.id}${i}`} className="absolute left-0" style={{ top: `${11 + i * 7}%`, width: `${13 - i * 2}vmin`, height: `${13 - i * 2}vmin`, animation: `nube-pasa ${26 + i * 9}s linear ${-i * 13 - 4}s infinite` }}><Arte id={v} vivo className="h-full w-full" /></div>)}</div>
+      <Aire key={T.id} aire={T.aire} />
       <Hud className="absolute inset-x-0 top-0" izquierda={
-        <button type="button" aria-label={`${p.nombre}. Cambiar de jugador`} onClick={() => { fx.boton(); ir({ p: 'perfiles' }); }} className="carta h-[68px] w-[68px] !rounded-full p-1.5 transition-transform active:scale-90"><Avatar id={p.avatar} className="h-full w-full" /></button>
+        <button type="button" aria-label={`${p.nombre}. Cambiar de personaje`} data-avatar onClick={() => { fx.boton(); setQuienSoy(true); }} className="carta relative h-[68px] w-[68px] !rounded-full p-1.5 transition-transform active:scale-90"><Avatar id={p.avatar} className="h-full w-full" /><span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-uva text-white" aria-hidden><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 3v5h-5M4 21v-5h5" /></svg></span></button>
       } titulo={cuantos > 1 ? <span className="titulo-sombra hidden truncate text-xl sm:block">{p.nombre}</span> : undefined} />
       <nav className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-center gap-[clamp(6px,2.4vw,26px)] px-3" style={{ paddingBottom: 'max(10px, var(--s-abajo))' }}>
         <BotonDock arte={temaPorId(p.tema).icono} nombre="Aventura" color={temaPorId(p.tema).color} onClick={() => setTema(true)} />
         <BotonDock arte="martillo" nombre="Taller" color="#a9b6d6" onClick={() => ir({ p: 'taller' })} />
-        <BotonDock arte="robot" nombre="Garaje" color="#58c98a" onClick={() => ir({ p: 'museo' })} />
         <BotonDock arte="cofre" nombre="Bóveda" color="#f5a83c" onClick={() => ir({ p: 'boveda' })} />
         <button type="button" aria-label="Zona de Padres" onClick={() => { fx.toque(); setAcceso(true); }} className="relative flex min-w-[64px] flex-col items-center text-white">
           <span className="flex h-[clamp(66px,10vmin,92px)] w-[clamp(66px,10vmin,92px)] items-center justify-center rounded-[22px] bg-tinta/60"><IcPadres className="h-1/2 w-1/2" /></span>
@@ -170,13 +191,9 @@ export function Mapa() {
           {nueva && <span className="absolute right-0 top-0 h-4 w-4 rounded-full border-2 border-white bg-coral" role="status" aria-label="Hay una actualización" />}
         </button>
       </nav>
-      {tema && (
-        <Modal titulo="Elige tu aventura" onCerrar={() => setTema(false)} className="!bg-[#3a2a7c] !shadow-[0_10px_0_#1d1650,inset_0_0_0_5px_#6a4fc4]">
-          <h2 className="titulo-sombra mb-4 text-center text-3xl">Elige tu aventura</h2>
-          <ElegirTema valor={p.tema} onElegir={(t) => cambiar({ tema: t })} />
-          <div className="mt-5 flex justify-center"><Boton color="verde" onClick={() => setTema(false)}>¡Listo!</Boton></div>
-        </Modal>
-      )}
+      {tema && <PanelAventura valor={p.tema} onListo={(t) => { setTema(false); if (t !== p.tema) setCambia(t); }} />}
+      {cambia && <TelonAventura tema={cambia} alCubrir={() => cambiar({ tema: cambia })} alAcabar={() => setCambia(null)} />}
+      {quienSoy && <PanelAvatar valor={p.avatar} onJugador={() => { setQuienSoy(false); ir({ p: 'perfiles' }); }} onListo={(a) => { setQuienSoy(false); if (a === p.avatar) return; cambiar({ avatar: a }); fx.desbloqueo(); setPose('brinca'); setTimeout(() => { chispearEn(quien.current, 34); void decir('¡Qué buen disfraz!'); }, 120); setTimeout(() => setPose('quieto'), 1500); }} />}
       {acceso && <Acceso motivo="Escribe tu PIN para entrar a la Zona de Padres." onCerrar={() => setAcceso(false)} onListo={() => { setAcceso(false); ir({ p: 'padres' }); }} />}
     </main>
   );

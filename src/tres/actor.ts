@@ -106,6 +106,8 @@ export class Actor extends Figura {
     if (this.mezcla < 1) { this.mezcla = Math.min(1, this.mezcla + dt / Math.max(0.001, this.cruce)); const k = CURVA.s(this.mezcla); for (let j = 0; j < TOTAL; j++) p[j] = this.desde[j] + (p[j] - this.desde[j]) * k; }
     const { h, reposo } = this; const L = LUGAR; const res = Math.sin(this.t * 2.6) * this.vida;
     const tem = this.temblor ? Math.sin(this.t * 71) * this.temblor : 0;
+    // Un temblor siempre se apaga solo: quien lo quiera largo lo tiene que sostener
+    this.temblor = Math.max(0, this.temblor - dt * 1.4);
     const pon = (n: string, x: number, y: number, z: number, orden: T.EulerOrder = 'YXZ') => { const b = h[n]; if (b) b.rotation.set(x * R, y * R, z * R, orden); };
     // Cuerpo entero: voltereta alrededor de la cadera
     const raiz = h.raiz; const alto = (h.cadera.userData.p as number[])[1] + 0.35;

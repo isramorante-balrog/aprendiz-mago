@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { fx } from '../audio/efectos';
 import { tacto } from '../core/haptica';
@@ -44,7 +44,7 @@ export function BotonSostener({ onListo, onCorto }: { onListo: () => void; onCor
   );
 }
 
-export function Modal({ children, onCerrar, className = '', titulo }: { children: ReactNode; onCerrar?: () => void; className?: string; titulo: string }) {
+export function Modal({ children, onCerrar, className = '', titulo, estilo }: { children: ReactNode; onCerrar?: () => void; className?: string; titulo: string; estilo?: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -55,7 +55,7 @@ export function Modal({ children, onCerrar, className = '', titulo }: { children
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, var(--s-arriba))', paddingBottom: 'max(12px, var(--s-abajo))' }}>
       <div className="absolute inset-0 bg-[#140b34]/70" onClick={onCerrar} />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} className={`panel a-brotar relative max-h-full overflow-y-auto sin-barra p-6 outline-none ${className}`} style={{ animationDuration: '.35s' }}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} className={`panel a-brotar relative max-h-full overflow-y-auto sin-barra p-6 outline-none ${className}`} style={{ animationDuration: '.35s', ...estilo }}>
         {children}
       </div>
     </div>, document.body);

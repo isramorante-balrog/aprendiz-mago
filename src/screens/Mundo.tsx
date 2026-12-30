@@ -6,7 +6,10 @@ import { decir } from '../audio/voz';
 import { abierta, cuentoAbierto, useEstado, usePerfil } from '../core/estado';
 import { cuentoDeUnidad } from '../data/cuentos';
 import { leccionesDeUnidad, UNIDADES } from '../data/curriculo';
+import { Aire } from '../scenes/Aire';
 import { paisaje } from '../scenes/paisaje';
+import { temaPorId } from '../scenes/temas';
+import { Cosas } from '../ui/Cosas';
 import { Arte } from '../ui/Arte';
 import { Avatar } from '../ui/Figura';
 import { BotonAtras, chispear, chispearEn } from '../ui/basicos';
@@ -51,7 +54,8 @@ export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
     return vertical ? [a + (x - a) * q, b + (y - b) * f] : [a + (x - a) * f, b + (y - b) * q];
   };
   const pos = (i: number) => punto(i);
-  const dibujo = useMemo(() => paisaje({ mundo: n, ancho, alto, vertical, pasos, punto, nodo }), [n, ancho, alto, vertical]); // eslint-disable-line
+  const T = temaPorId(p.tema);
+  const { suelo, cosas } = useMemo(() => paisaje({ mundo: n, ancho, alto, vertical, pasos, punto, nodo, tema: T }), [n, ancho, alto, vertical, T]); // eslint-disable-line
   // El personaje camina: al volver de una lección avanza hasta la siguiente
   const clave = `${p.id}-${n}`;
   const meta = actual < 0 ? ls.length : actual;
@@ -122,8 +126,9 @@ export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
   return (
     <main className="absolute inset-0 overflow-hidden" style={{ background: u.colores.cielo }} onPointerDownCapture={(e) => { if (!sigue || (e.target as HTMLElement).closest('[data-barra]')) return; e.stopPropagation(); entraYa(); }}>
       <div ref={caja} className="sin-barra absolute inset-0 overflow-auto" style={{ transformOrigin: '50% 52%', transition: `transform ${viaje === 'entra' ? 0.5 : 0.9}s cubic-bezier(.5,0,.3,1)`, transform: viaje === 'entra' ? 'scale(3.2)' : viaje ? 'scale(1.18)' : undefined }}>
-        <div className="relative" style={{ width: ancho, height: alto }}>
-          <svg width={ancho} height={alto} className="absolute inset-0" aria-hidden dangerouslySetInnerHTML={{ __html: dibujo }} />
+        <div className="relative overflow-hidden" style={{ width: ancho, height: alto }}>
+          <svg width={ancho} height={alto} className="absolute inset-0" aria-hidden dangerouslySetInnerHTML={{ __html: suelo }} />
+          <Cosas cosas={cosas} />
           {meta > 0 && (viaje === 'camino' || viaje === 'abre' || viaje === 'entra') && (
             <svg width={ancho} height={alto} className="absolute inset-0" aria-hidden>
               {['#ffd84a', '#ffffff'].map((c, i) => <path key={c} className="encendido" d={'M' + Array.from({ length: 21 }, (_, k) => punto(meta - 1 + k / 20).map((q) => q.toFixed(1)).join(' ')).join('L')} pathLength={1} fill="none" stroke={c} strokeWidth={i ? 7 : 22} strokeLinecap="round" opacity={i ? 0.95 : 0.75} />)}
@@ -169,6 +174,7 @@ export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
           </div>
         </div>
       </div>
+      <Aire aire={T.aire} />
       <div data-barra className="pointer-events-none relative [&_button]:pointer-events-auto">
         <Hud izquierda={<BotonAtras onClick={() => { if (!atras()) ir({ p: 'mapa' }, true); }} />} titulo={<Titulo className="hidden sm:block">{u.nombre}</Titulo>} />
       </div>
