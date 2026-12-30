@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { volumenes } from '../audio/motor';
 import { fx } from '../audio/efectos';
-import { musica } from '../audio/musica';
+import { escuchar, musica } from '../audio/musica';
 import { decir } from '../audio/voz';
 import { abrirDescarga, REPO, versionInstalada } from '../core/actualizacion';
 import { guardarFoto, guardarYa, limpiarFoto, progresoUnidad, siguienteLeccion, useEstado, usePerfil } from '../core/estado';
@@ -9,18 +9,19 @@ import { reducirFoto } from '../core/foto';
 import { estadoDe, type Estado } from '../core/repaso';
 import type { Ajustes, Lectura, Premio } from '../core/tipos-estado';
 import { LECCIONES, UNIDADES } from '../data/curriculo';
+import { MELODIAS } from '../data/musica';
 import { Acceso, Confirmar } from '../ui/Acceso';
 import { Arte } from '../ui/Arte';
 import { Avatar } from '../ui/Figura';
 import { Boton, BotonAtras, Modal } from '../ui/basicos';
 import { FotoPremio } from '../ui/FotoPremio';
-import { IcBasura, IcCamara, IcDescarga, IcImagen, IcLapiz, IcMas, IcMenos, IcRepetir, Moneda } from '../ui/iconos';
+import { IcAlto, IcBasura, IcCamara, IcDescarga, IcImagen, IcLapiz, IcMas, IcMenos, IcPlay, IcRepetir, Moneda } from '../ui/iconos';
 import { atras, ir } from '../ui/nav';
 import { revisar, useNovedad } from '../ui/novedad';
 import { fecha } from '../ui/util';
 
-type Seccion = 'progreso' | 'premios' | 'historial' | 'ajustes' | 'perfiles' | 'acerca';
-const SECCIONES: [Seccion, string][] = [['progreso', 'Progreso'], ['premios', 'Premios'], ['historial', 'Monedas'], ['ajustes', 'Ajustes'], ['perfiles', 'Perfiles'], ['acerca', 'Actualizaciones']];
+type Seccion = 'progreso' | 'premios' | 'historial' | 'ajustes' | 'musica' | 'perfiles' | 'acerca';
+const SECCIONES: [Seccion, string][] = [['progreso', 'Progreso'], ['premios', 'Premios'], ['historial', 'Monedas'], ['ajustes', 'Ajustes'], ['musica', 'Música'], ['perfiles', 'Perfiles'], ['acerca', 'Actualizaciones']];
 
 const Tarjeta = ({ titulo, children, extra }: { titulo?: string; children: ReactNode; extra?: ReactNode }) => (
   <section className="rounded-3xl bg-white p-4 shadow-[0_3px_0_#dcd5ee] sm:p-5">
@@ -259,6 +260,40 @@ function PanelAjustes() {
   );
 }
 
+// ── Música ──
+function PanelMusica() {
+  const aj = useEstado((s) => s.ajustes);
+  const ajustar = useEstado((s) => s.ajustar);
+  const [suena, setSuena] = useState<string | null>(null);
+  useEffect(() => () => escuchar(null), []);
+  const oir = (id: string) => {
+    const x = suena === id ? null : id;
+    escuchar(x, () => setSuena((y) => (y === id ? null : y)));
+    setSuena(x);
+  };
+  const fuera = aj.sinMelodias;
+  const cambiar = (id: string, si: boolean) => { const f = useEstado.getState().ajustes.sinMelodias.filter((x) => x !== id); ajustar({ sinMelodias: si ? f : [...f, id] }); };
+  return (
+    <>
+      <Tarjeta titulo="Volumen"><Volumen k="musica" titulo="Música" prueba={() => undefined} /></Tarjeta>
+      <Tarjeta titulo="Melodías">
+        <p className="mb-3 text-base text-tinta/70">Canciones que los niños han cantado y bailado por generaciones. La app las va alternando; apaga las que no quieras oír. Para quitar toda la música, baja el volumen a cero.</p>
+        {MELODIAS.map((m) => {
+          const si = !fuera.includes(m.id);
+          return (
+            <div key={m.id} data-melodia={m.id} className="flex items-center gap-3 border-t border-tinta/10 py-3">
+              <button type="button" aria-label={suena === m.id ? `Detener ${m.nombre}` : `Escuchar ${m.nombre}`} onClick={() => oir(m.id)} className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${suena === m.id ? 'bg-uva text-white' : 'bg-[#ece6fa] text-uva'}`}>{suena === m.id ? <IcAlto className="h-8 w-8" /> : <IcPlay className="ml-1 h-8 w-8" />}</button>
+              <div className="min-w-0 flex-1"><div className="text-lg font-semibold">{m.nombre}</div><div className="text-base font-medium text-tinta/80">{m.autor}</div><div className="text-base text-tinta/70">{m.historia}</div></div>
+              <Interruptor etiqueta={`Usar ${m.nombre}`} v={si} onCambio={(v) => { if (v || fuera.length < MELODIAS.length - 1) cambiar(m.id, v); }} />
+            </div>
+          );
+        })}
+        <p className="mt-3 border-t border-tinta/10 pt-3 text-base text-tinta/70">Todas son de dominio público. Los arreglos se hicieron para esta app, con el banco de instrumentos FluidR3 de Frank Wen (licencia MIT).</p>
+      </Tarjeta>
+    </>
+  );
+}
+
 // ── Perfiles ──
 function PanelPerfiles() {
   const { perfiles, activo, elegirPerfil, cambiarPerfil, borrarPerfil } = useEstado();
@@ -337,6 +372,7 @@ export function Padres() {
           {sec === 'premios' && <Premios />}
           {sec === 'historial' && <Historial />}
           {sec === 'ajustes' && <PanelAjustes />}
+          {sec === 'musica' && <PanelMusica />}
           {sec === 'perfiles' && <PanelPerfiles />}
           {sec === 'acerca' && <Acerca />}
         </div>

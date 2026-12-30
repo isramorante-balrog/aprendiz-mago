@@ -25,6 +25,8 @@ export interface Premio { id: string; titulo: string; costo: number; icono: stri
 export interface Canje { id: string; titulo: string; costo: number; icono: string; foto?: string; perfil: string; fecha: string }
 export interface Ajustes {
   voz: number; efectos: number; musica: number; vibrar: boolean; nocturno: boolean; exploracion: boolean;
+  /** Melodías que los papás apagaron. */
+  sinMelodias: string[];
   /** Cómo suenan las letras sueltas: sintetizador propio o voz del teléfono. */
 }
 export interface EstadoGuardado {

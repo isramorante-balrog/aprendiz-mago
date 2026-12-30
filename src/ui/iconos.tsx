@@ -5,6 +5,7 @@ const S = ({ className = 'w-9 h-9', children, vb = '0 0 32 32' }: P & { children
 export const IcAtras = (p: P) => <S {...p}><path d="M19 6L9 16l10 10" /></S>;
 export const IcCerrar = (p: P) => <S {...p}><path d="M8 8l16 16M24 8L8 24" /></S>;
 export const IcBocina = (p: P) => <S {...p}><path d="M5 12v8h5l7 6V6l-7 6z" fill="currentColor" /><path d="M22 11q3 5 0 10M26 7q6 9 0 18" /></S>;
+export const IcAlto = (p: P) => <S {...p}><rect x="7" y="7" width="18" height="18" rx="3" fill="currentColor" /></S>;
 export const IcPlay = (p: P) => <S {...p}><path d="M10 6l16 10-16 10z" fill="currentColor" /></S>;
 export const IcAdelante = (p: P) => <S {...p}><path d="M4 7l11 9-11 9zM16 7l11 9-11 9z" fill="currentColor" /></S>;
 export const IcCandado = (p: P) => <S {...p}><rect x="6" y="14" width="20" height="13" rx="4" fill="currentColor" /><path d="M10 14v-3a6 6 0 0112 0v3" /></S>;

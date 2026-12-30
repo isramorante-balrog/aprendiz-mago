@@ -83,7 +83,8 @@ export function Leccion({ id }: { id: string }) {
     // Nadie se queda atorado si algo falla en el camino
     despues(75000, premiar);
   }, [escena, despues, premiar]);
-  useEffect(() => { musica(fase === 'final' ? null : 'leccion'); }, [fase]);
+  const jugando = fase === 'juego' && retos[n].modo === 'arcade';
+  useEffect(() => { musica(fase === 'final' ? (tema.id === 'mecha' ? 'duelo' : 'fiesta') : jugando ? 'accion' : 'leccion'); }, [fase, jugando, tema.id]);
   useEffect(() => { useNav.setState({ guardia: () => fase !== 'premio' }); }, [fase]);
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); }, __final: terminar, __escena: escena });

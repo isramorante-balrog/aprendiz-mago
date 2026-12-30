@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buscarActualizacion, esMasNueva, interpretar } from '../src/core/actualizacion';
 import { clave, elegirIdioma, tieneVoz } from '../src/audio/voz';
 import VOCES from '../src/data/voces.json';
+import { elegidas, LISTAS, MELODIAS, siguiente, type Ambiente } from '../src/data/musica';
 import { crearRetos } from '../src/core/retos';
 import { LECCIONES } from '../src/data/curriculo';
 
@@ -50,4 +51,30 @@ describe('voz', () => {
     expect([...hay].filter((x) => !usados.has(x))).toEqual([]);
   });
   it('reconoce la misma frase con otra puntuación', () => expect(clave(' Ahora  busca: ')).toBe(clave('ahora busca')));
+});
+
+describe('música', () => {
+  it('cada melodía tiene su archivo y suena en algún lado', () => {
+    const ids = MELODIAS.map((m) => m.id).sort();
+    expect(readdirSync('public/musica').map((x) => x.replace('.ogg', '')).sort()).toEqual(ids);
+    expect([...new Set(Object.values(LISTAS).flat())].sort()).toEqual(ids);
+  });
+  it('rota sin repetir la misma dos veces seguidas y las toca todas', () => {
+    for (const lista of Object.values(LISTAS)) {
+      let r: string[] = [];
+      const oidas = new Set<string>();
+      for (let i = 0; i < 60; i++) {
+        const x = siguiente(lista, r);
+        expect(x).not.toBe(r[r.length - 1]);
+        oidas.add(x);
+        r = [...r.filter((y) => y !== x), x].slice(-8);
+      }
+      expect(oidas.size).toBe(lista.length);
+    }
+  });
+  it('respeta las apagadas y nunca se queda sin melodía', () => {
+    expect(elegidas('cuento', ['nana'])).toEqual(['danubio', 'minueto']);
+    for (const a of Object.keys(LISTAS) as Ambiente[]) expect(elegidas(a, MELODIAS.slice(1).map((m) => m.id))).toEqual([MELODIAS[0].id]);
+    expect(siguiente(['nana'], ['nana'])).toBe('nana');
+  });
 });

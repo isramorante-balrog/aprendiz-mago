@@ -118,7 +118,7 @@ describe('economía', () => {
   it('no permite gastar lo que no hay', () => {
     const s = useEstado.getState();
     expect(s.comprarPieza('oruga')).toBe(false);
-    s.cambiarPerfil({ plata: 2, oro: 1 });
+    s.cambiarPerfil({ plata: 1, oro: 1 });
     expect(s.comprarPieza('oruga')).toBe(true);
     expect(s.comprarPieza('oruga')).toBe(false);
     expect(p().plata).toBe(0);

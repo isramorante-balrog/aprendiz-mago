@@ -1,57 +1,94 @@
-import { audio, canal } from './motor';
+import { elegidas, siguiente, type Ambiente } from '../data/musica';
+import { useEstado } from '../core/estado';
+import { alCambiarSuenio, audio, canal } from './motor';
 
-/** Cajita de música generativa: pocas notas, siempre consonantes y sin repetirse igual. */
-export type Pieza = 'mapa' | 'leccion' | 'cuento' | 'museo';
-const M: Record<Pieza, { bpm: number; acordes: number[][]; escala: number[]; densidad: number; onda: OscillatorType }> = {
-  mapa: { bpm: 92, acordes: [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]], escala: [72, 74, 76, 79, 81, 84], densidad: 0.5, onda: 'triangle' },
-  leccion: { bpm: 100, acordes: [[53, 60, 69], [50, 57, 65], [46, 53, 62], [48, 55, 64]], escala: [72, 74, 77, 79, 81], densidad: 0.26, onda: 'sine' },
-  cuento: { bpm: 66, acordes: [[43, 50, 59], [48, 55, 64], [40, 47, 55], [50, 57, 66]], escala: [74, 76, 79, 81, 83, 86], densidad: 0.34, onda: 'sine' },
-  museo: { bpm: 108, acordes: [[50, 57, 66], [47, 54, 62], [43, 50, 59], [45, 52, 61]], escala: [74, 76, 78, 81, 83, 86], densidad: 0.5, onda: 'triangle' },
-};
-const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
-let timer: ReturnType<typeof setInterval> | undefined;
-let actual: Pieza | null = null;
-let paso = 0;
-let proximo = 0;
-let ultima = 2;
+/**
+ * La orquesta: toca las melodías de `data/musica` desde el archivo, sin
+ * cargarlas enteras en memoria, y pasa de una a otra con un fundido.
+ */
+interface Atril { el: HTMLAudioElement; g: GainNode; id: string; toca: boolean }
+/** Menos presencia mientras se lee; más cuando se juega. */
+const FUERZA: Record<Ambiente, number> = { mapa: 1, leccion: 0.5, accion: 0.85, museo: 0.9, cuento: 0.6, duelo: 1, fiesta: 1 };
+const FUNDIDO = 0.9;
 
-function tocar(c: AudioContext, m: number, t: number, d: number, v: number, onda: OscillatorType) {
-  const o = c.createOscillator();
-  const g = c.createGain();
-  o.type = onda;
-  o.frequency.value = hz(m);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(v, t + 0.015);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g).connect(canal('musica'));
-  o.start(t);
-  o.stop(t + d + 0.02);
-}
-function agenda() {
+const atriles: Atril[] = [];
+let vivo: Atril | null = null;
+let ambiente: Ambiente | null = null;
+let recientes: string[] = [];
+let prueba = false;
+let despierto = true;
+/** Dónde se quedó cada ambiente, para retomarlo en vez de empezar de cero. */
+const quedo = new Map<Ambiente, { id: string; t: number }>();
+
+function atril(): Atril | null {
   const c = audio();
-  if (!c || !actual || c.state !== 'running') return;
-  const p = M[actual];
-  const corchea = 30 / p.bpm;
-  if (proximo < c.currentTime) proximo = c.currentTime + 0.05;
-  while (proximo < c.currentTime + 0.3) {
-    const ac = p.acordes[Math.floor(paso / 8) % p.acordes.length];
-    const k = paso % 8;
-    if (k === 0) tocar(c, ac[0], proximo, corchea * 7, 0.34, 'triangle');
-    if (k === 2 || k === 5) tocar(c, ac[1], proximo, corchea * 3, 0.15, 'sine');
-    if (k === 3 || k === 6) tocar(c, ac[2], proximo, corchea * 3, 0.15, 'sine');
-    if (Math.random() < p.densidad * (k % 2 ? 0.6 : 1.2)) {
-      ultima = Math.max(0, Math.min(p.escala.length - 1, ultima + Math.floor(Math.random() * 5) - 2));
-      tocar(c, p.escala[ultima], proximo, 0.9, 0.17, p.onda);
-      tocar(c, p.escala[ultima] + 12, proximo, 0.5, 0.045, 'sine');
-    }
-    paso++;
-    proximo += corchea;
-  }
+  if (!c) return null;
+  const libre = atriles.find((a) => a !== vivo);
+  if (atriles.length >= 2 && libre) return libre;
+  const el = new Audio();
+  el.preload = 'auto';
+  const g = c.createGain();
+  g.gain.value = 0;
+  c.createMediaElementSource(el).connect(g).connect(canal('musica'));
+  const a: Atril = { el, g, id: '', toca: false };
+  el.addEventListener('ended', () => { if (a === vivo && a.toca) { a.toca = false; otra(); } });
+  atriles.push(a);
+  return a;
 }
-export function musica(p: Pieza | null) {
-  if (p === actual) return;
-  actual = p;
-  paso = 0;
-  clearInterval(timer);
-  timer = p ? setInterval(agenda, 100) : undefined;
+function arranca(a: Atril) {
+  if (!a.toca || !despierto) return;
+  // Antes del primer toque se niega: `despertar` lo vuelve a intentar
+  void a.el.play().catch(() => undefined);
 }
+function calla(a: Atril, seg = FUNDIDO) {
+  const c = audio();
+  a.toca = false;
+  if (c) a.g.gain.setTargetAtTime(0, c.currentTime, seg / 3);
+  setTimeout(() => { if (!a.toca) a.el.pause(); }, seg * 1000 + 60);
+}
+function pon(id: string, desde = 0) {
+  const antes = vivo;
+  if (antes) calla(antes);
+  const a = atril();
+  const c = audio();
+  if (!a || !c) return;
+  vivo = a;
+  recientes = [...recientes.filter((x) => x !== id), id].slice(-8);
+  a.id = id;
+  a.toca = true;
+  a.el.src = `${import.meta.env.BASE_URL}musica/${id}.ogg`;
+  a.el.currentTime = desde;
+  a.g.gain.cancelScheduledValues(c.currentTime);
+  a.g.gain.setTargetAtTime(ambiente ? FUERZA[ambiente] : 1, c.currentTime + (antes ? 0.25 : 0), antes ? FUNDIDO / 3 : 0.15);
+  arranca(a);
+}
+const lista = (a: Ambiente) => elegidas(a, useEstado.getState().ajustes.sinMelodias);
+function otra() { if (ambiente) pon(siguiente(lista(ambiente), recientes)); else { prueba = false; vivo = null; } }
+
+/** Cambia el ambiente. Si lo que suena también le va al nuevo, sigue sin cortarse. */
+export function musica(p: Ambiente | null) {
+  if (p === ambiente && !prueba) return;
+  if (ambiente && vivo?.toca) quedo.set(ambiente, { id: vivo.id, t: vivo.el.currentTime });
+  ambiente = p;
+  prueba = false;
+  if (!p) { if (vivo) calla(vivo, 0.5); vivo = null; return; }
+  const c = audio();
+  if (vivo?.toca && c && lista(p).includes(vivo.id)) { vivo.g.gain.setTargetAtTime(FUERZA[p], c.currentTime, 0.4); return; }
+  const q = quedo.get(p);
+  quedo.delete(p);
+  if (q && p === 'leccion' && lista(p).includes(q.id)) pon(q.id, q.t); else pon(siguiente(lista(p), recientes));
+}
+/** Los papás escuchan una melodía suelta; `null` la detiene. */
+export function escuchar(id: string | null, alAcabar?: () => void) {
+  if (!id) { if (vivo) calla(vivo, 0.3); vivo = null; prueba = false; return; }
+  prueba = true;
+  pon(id);
+  if (vivo && alAcabar) vivo.el.addEventListener('ended', alAcabar, { once: true });
+}
+export const loQueSuena = () => (vivo?.toca ? vivo.id : null);
+
+alCambiarSuenio((si) => {
+  despierto = !si;
+  for (const a of atriles) if (si) a.el.pause(); else if (a.toca && a.el.paused) arranca(a);
+});
+if (import.meta.env.DEV) Object.assign(globalThis, { __musica: () => ({ ambiente, id: vivo?.id, t: vivo?.el.currentTime, pausa: vivo?.el.paused, g: vivo?.g.gain.value }) });
