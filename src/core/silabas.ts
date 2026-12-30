@@ -6,7 +6,6 @@
  * rasgos el validador del currículo comprueba que cada texto sea decodificable.
  */
 const FUERTES = 'aeoáéó';
-const DEBILES = 'iuü';
 const VOCALES = 'aeiouáéíóúü';
 const TRABADAS = ['bl', 'br', 'cl', 'cr', 'dr', 'fl', 'fr', 'gl', 'gr', 'pl', 'pr', 'tr'];
 const SIN_TILDE: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' };
