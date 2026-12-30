@@ -6,13 +6,13 @@ mkdir -p emulador
 adb install -r salida/*-prueba.apk
 adb logcat -c
 adb shell am start -W -n "$app/com.isramorante.aprendizmago.MainActivity"
-sleep 25
+sleep 40
 foto() { adb exec-out screencap -p > "emulador/$1.png"; }
 foto 1-portada
 adb shell dumpsys package com.google.android.webview | grep versionName | head -1 || true
-# El botón Jugar está abajo a la derecha del centro
+# Al terminar la entrada animada, Jugar queda a la derecha del centro
 read -r ancho alto <<< "$(adb shell wm size | sed 's/.*: //; s/x/ /')"
-adb shell input tap $((ancho * 66 / 100)) $((alto * 70 / 100))
+adb shell input tap $((ancho * 65 / 100)) $((alto * 39 / 100))
 sleep 6
 foto 2-despues-de-jugar
 # Lee el texto que el niño ve dentro de la app para confirmar que cargó de verdad

@@ -4,7 +4,13 @@ let gEfectos: GainNode, gMusica: GainNode, gVoz: GainNode;
 const vol = { voz: 1, efectos: 0.8, musica: 0.35 };
 let agachada = 1;
 
+let mudo = false;
+/** Ejecuta algo sin que suene ni vibre: sirve para preparar una escena antes de mostrarla. */
+export function enSilencio(f: () => void) { mudo = true; try { f(); } finally { mudo = false; } }
+export const callado = () => mudo;
+
 export function audio(): AudioContext | null {
+  if (mudo) return null;
   if (ctx) return ctx;
   const AC = globalThis.AudioContext;
   if (!AC) return null;

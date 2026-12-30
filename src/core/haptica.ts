@@ -1,10 +1,11 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { callado } from '../audio/motor';
 import { useEstado } from './estado';
 
 const nativo = Capacitor.isNativePlatform();
 const vibra = (f: () => Promise<void>, ms: number | number[]) => {
-  if (!useEstado.getState().ajustes.vibrar) return;
+  if (callado() || !useEstado.getState().ajustes.vibrar) return;
   if (nativo) void f().catch(() => undefined);
   else if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);
 };

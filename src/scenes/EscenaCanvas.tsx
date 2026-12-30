@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import type { EscenaTema } from './base';
+/** Lo mínimo que necesita el lienzo: todo lo que sepa pintar un cuadro. */
+export interface Pintable { cuadro(c: CanvasRenderingContext2D, ancho: number, alto: number, dt: number): void }
 
 /** Monta una escena en un canvas nítido y la anima mientras está visible. */
-export function EscenaCanvas({ escena, className = '' }: { escena: EscenaTema; className?: string }) {
+export function EscenaCanvas({ escena, className = '' }: { escena: Pintable; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current!;
