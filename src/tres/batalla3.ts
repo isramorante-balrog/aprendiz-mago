@@ -49,7 +49,7 @@ export abstract class Pelea extends Escena3 {
   /** Mueve a un personaje por el piso en `d` segundos. */
   protected va(a: Actor, x: number, d: number, c: 's' | 'e' | 'd' | 'l' = 's', z = 0) { const x0 = a.position.x; const z0 = a.position.z; return this.d.pasa(d, (k) => { a.position.x = x0 + (x - x0) * k; a.position.z = z0 + (z - z0) * k; }, c); }
   /** Todo lo que pasa cuando un golpe conecta. */
-  private conecta(quien: Actor, en: T.Vector3, fuerza = 1, color = '#ffe14a') {
+  protected conecta(quien: Actor, en: T.Vector3, fuerza = 1, color = '#ffe14a') {
     fx.boom(); if (fuerza > 0.8) fx.pieza(); tacto[fuerza > 1 ? 'fuerte' : 'medio']();
     this.d.congela(0.05 + 0.05 * fuerza); this.cam.sacude = Math.min(1, 0.45 + fuerza * 0.4);
     quien.u.uDestello.value = 0.9; quien.temblor = 0.8 * fuerza;
@@ -228,7 +228,7 @@ export abstract class Pelea extends Escena3 {
     yield* this.apuros();
     const [nom, hace] = this.remates()[o.remate % 16]; this.d.pasa(0.3, (x) => { this.velo.u.uFranja.value = x; }); yield* this.carga(nom); yield* hace(); this.bolts.forEach((b) => { b.visible = false; }); this.estela.activa = false; this.rayoK.visible = this.rayoR.visible = false;
     yield* this.cae(); this.velo.u.uFranja.value = 0; yield* this.festeja();
-    yield* this.despide(this.set.salida); this.alAcabar();
+    yield* this.despide(this.set.salida ?? 'mar');
   }
   private *despide(s: Salida): Guion { yield* this.iris(true); this.limpiaEfectos(); this.robot.visible = false; const v = vendar(this.kaiju); const e = epilogo(s); this.monta(e.g); this.kaiju.visible = true; this.kaiju.u.uEnergia.value = 0; yield* e.guion(this, this.kaiju, () => this.iris(false)); void v; }
   *iris(cierra: boolean): Guion { const u = this.velo.u.uIris; yield this.d.pasa(0.45, (k) => { u.value = cierra ? 1.3 * (1 - k) : 1.3 * k; }, 's'); if (!cierra) u.value = 2; }

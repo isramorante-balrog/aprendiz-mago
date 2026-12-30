@@ -139,7 +139,7 @@ def castillo():
 
 
 def pastel():
-    c = Cosa(base=(0, .1, 0), capa1=(0, .5, 0), capa2=(0, 1.2, 0), capa3=(0, 1.9, 0), betun=(0, 2.4, 0), cerezas=(0, 2.4, 0), galletas=(0, 1.0, 0), velas=(0, 2.6, 0))
+    c = Cosa(base=(0, .1, 0), capa1=(0, .5, 0), capa2=(0, 1.2, 0), capa3=(0, 1.9, 0), betun=(0, 2.4, 0), cerezas=(0, 2.4, 0), galletas=(0, 1.0, 0), velas=(0, 2.6, 0), flamas=(0, 3.03, 0))
     CH, F, V, W, R = '#7a4030', '#ff9ab4', '#ffe9b0', '#fffaf4', '#e8354a'
     c.mas('base', B.torno(((0, 0), (.4, .02), (.34, .18), (1.7, .22), (1.78, .3), (1.6, .3)), 38), '#9adcf4', lustre=1)
     for h, r, y, k in (('capa1', 1.36, .3, CH), ('capa2', 1.04, 1.0, F), ('capa3', .72, 1.7, V)):
@@ -152,7 +152,7 @@ def pastel():
         for i in range(n): a = 360 * i / n + 20; c.mas('cerezas', B.torno(((.13, 0), (.14, .05), (.05, .16), (0, .2)), 10), W, (S(a) * r, y - .02, C(a) * r)); c.mas('cerezas', B.esfera(.12, 14), R, (S(a) * r, y + .2, C(a) * r), lustre=1); c.mas('cerezas', B.cilindro(.012, .16), '#5a8a3a', (S(a) * r + .02, y + .36, C(a) * r), (0, 0, -16))
     for i in range(10): a = 36 * i + 8; k = ('#ff8ac0', '#8adcff', '#c0a0ff', '#a0f0b0')[i % 4]; c.mas('galletas', B.torno(((0, -.09), (.17, -.08), (.2, -.03), (.17, -.02), (.17, .02), (.2, .03), (.17, .08), (0, .09)), 18), k, (S(a) * 1.44, .62, C(a) * 1.44), (90, a, 0), lustre=.5)
     for i in range(6): a = 60 * i; c.mas('galletas', B.prisma(tuple(estrella(.17, .55)), .07, .02), ORO, (S(a) * 1.1, 1.36, C(a) * 1.1), (0, a, 0), lustre=1)
-    for i in range(5): a = 72 * i; k = ('#ff6a8a', '#5ac8ff', '#ffd84a', '#8adf7a', '#b48aff')[i]; x, z = S(a) * .34, C(a) * .34; c.mas('velas', B.cilindro(.055, .5), k, (x, 2.72, z)); [c.mas('velas', B.dona(.056, .014, 12, 6), W, (x, 2.56 + q * .13, z), (14, 0, 0)) for q in range(3)]; c.mas('velas', B.torno(((0, -.05), (.07, .04), (.05, .14), (0, .28)), 10), ('#ffd23a', 1), (x, 3.03, z)); c.mas('velas', B.torno(((0, 0), (.035, .05), (0, .15)), 8), ('#ffffff', 1), (x, 3.03, z + .03))
+    for i in range(5): a = 72 * i; k = ('#ff6a8a', '#5ac8ff', '#ffd84a', '#8adf7a', '#b48aff')[i]; x, z = S(a) * .34, C(a) * .34; c.mas('velas', B.cilindro(.055, .5), k, (x, 2.72, z)); [c.mas('velas', B.dona(.056, .014, 12, 6), W, (x, 2.56 + q * .13, z), (14, 0, 0)) for q in range(3)]; c.mas('flamas', B.torno(((0, -.05), (.07, .04), (.05, .14), (0, .28)), 10), ('#ffd23a', 1), (x, 3.03, z)); c.mas('flamas', B.torno(((0, 0), (.035, .05), (0, .15)), 8), ('#ffffff', 1), (x, 3.03, z + .03))
     return c, dict(nombre='pastel')
 
 
@@ -235,7 +235,32 @@ def carroza():
     return c, dict(nombre='carroza')
 
 
-COSAS = [excavadora, bolido, cohete, castillo, pastel, coral, caldero, armadura, escoba, carroza]
+def arcoiris():
+    c = Cosa(**{f'c{i + 1}': (0, 0, 0) for i in range(7)})
+    for i, k in enumerate(('#ff4a5a', '#ff9a2e', '#ffe14a', '#4fd06a', '#3fa8ff', '#5a62f0', '#b45af0')):
+        r = 2.9 - i * .235; V, F, N, Sx = B.dona(r, .125, 64, 12)
+        V, N, Sx = (np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1) if np.ptp(V[:, 1]) < .5 else q for q in (V, N, Sx))
+        F = F[(V[F][:, :, 1] > -.02).all(1)]; c.mas(f'c{i + 1}', (V, F, N, Sx), (k, .25), lustre=.9)
+    return c, dict(nombre='arcoíris')
+
+
+def cofre():
+    c = Cosa(base=(0, 0, 0), tapa=(0, .62, -.42), tesoro=(0, .5, 0))
+    M, O = '#a8683f', ORO; c.mas('base', B.caja(1.3, .62, .86, .08), M, (0, .33, 0), pincel=1); c.mas('tapa', B.cilindro(.44, 1.3), M, (0, .64, 0), (0, 0, 90), pincel=1)
+    for x in (-.5, 0, .5): c.mas('base', B.caja(.14, .68, .92, .03), O, (x, .33, 0), lustre=1); c.mas('tapa', B.cilindro(.47, .14), O, (x, .64, 0), (0, 0, 90), lustre=1)
+    c.mas('base', B.caja(.26, .3, .08, .04), O, (0, .5, .47), lustre=1); c.mas('base', B.esfera(.05, 10), '#3a2550', (0, .5, .52))
+    for i in range(26): a = i * 137.5; r = .06 * i ** .72; c.mas('tesoro', B.cilindro(.11, .04) if i % 4 else B.cristal(.09, .2, 6, i), ('#ffd84a', .3) if i % 4 else (('#ff5a8a', '#5ad0ff', '#7af08a')[i % 3], .5), (S(a) * r * 1.0, .7 - r * .22, C(a) * r * .6), (i * 40 % 60 - 30, a, i * 70 % 50 - 25), lustre=1)
+    return c, dict(nombre='cofre')
+
+
+def copa():
+    c = Cosa(copa=(0, 0, 0)); O = ORO
+    c.mas('copa', B.torno(((.3, 0), (.32, .1), (.1, .2), (.08, .42), (.3, .56), (.42, .8), (.44, 1.14), (.38, 1.14), (.3, .8), (0, .7)), 24), O, lustre=1)
+    for s in (1, -1): c.mas('copa', B.dona(.2, .045, 20, 8), O, (s * .46, .9, 0), (90, 0, 0), lustre=1)
+    c.mas('copa', B.prisma(tuple(estrella(.2, .5)), .1, .03), ('#fff2a0', .8), (0, .86, .42)); return c, dict(nombre='copa')
+
+
+COSAS = [arcoiris, cofre, copa, excavadora, bolido, cohete, castillo, pastel, coral, caldero, armadura, escoba, carroza]
 if __name__ == '__main__':
     for f in COSAS:
         if len(sys.argv) > 1 and f.__name__ not in sys.argv[1:]: continue

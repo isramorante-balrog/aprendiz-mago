@@ -3,14 +3,14 @@ import { LUZ } from './material';
 import { az, cielo, F, liquido, objeto, type Pieza } from './utileria';
 
 export type Salida = 'mar' | 'cueva' | 'espacio' | 'volcan' | 'bosque' | 'nieve' | 'arena';
-export interface Set3 { g: T.Group; salida: Salida; /** Colores del polvo y de las piedras. */ polvo: string[]; piedra: string[]; anima?: (t: number, dt: number) => void; /** Edificios que se pueden aplastar. */ frágil: T.Object3D[] }
+export interface Set3 { g: T.Group; salida?: Salida; /** Colores del polvo y de las piedras. */ polvo: string[]; piedra: string[]; anima?: (t: number, dt: number) => void; /** Edificios que se pueden aplastar. */ frágil: T.Object3D[] }
 interface Luz { dir?: [number, number, number]; sombra: string; clara: string; contra: string; suelo: string; niebla: string; d?: [number, number] }
-function luz(o: Luz) {
+export function luz(o: Luz) {
   LUZ.uDir.value.set(...(o.dir ?? [-0.45, 0.85, 0.62])).normalize();
   LUZ.uSombra.value.set(o.sombra); LUZ.uClara.value.set(o.clara).multiplyScalar(1.08); LUZ.uContra.value.set(o.contra); LUZ.uSuelo.value.set(o.suelo); LUZ.uNiebla.value.set(o.niebla); LUZ.uNieblaD.value.set(...(o.d ?? [22, 90]));
 }
 /** Piso con manchas de pincel; se hunde un poco hacia el horizonte. */
-function piso(c: string, extra: Pieza[] = [], o: { grieta?: number; brillo?: string } = {}): T.Group {
+export function piso(c: string, extra: Pieza[] = [], o: { grieta?: number; brillo?: string } = {}): T.Group {
   const g = new T.PlaneGeometry(160, 90, 24, 16).rotateX(-Math.PI / 2).translate(0, 0, -22);
   const r = objeto([{ g, c, liso: true, pincel: 1, grieta: o.grieta }], { tinta: false, sombra: false, escala: 0.09, grieta: o.brillo });
   if (extra.length) r.add(objeto(extra, { escala: 0.12 }));
@@ -41,7 +41,7 @@ function ciudad(noche: boolean): Set3 {
   for (const [x, z] of [[-9, 6.4], [8.4, 6.8]]) { const o = objeto([{ g: F.cil(0.05, 0.07, 2.6, 8), c: '#2a2550' }, { g: F.caja(0.5, 0.08, 0.12), c: '#2a2550', en: [0.2, 2.55, 0] }, { g: F.bola(0.14, 2), c: '#fff0a8', brillo: 1, en: [0.42, 2.48, 0] }]); o.position.set(x, 0, z); g.add(o); fr.push(o); }
   return { g, salida: 'mar', polvo: noche ? ['#8a8ae0', '#b8b8ff'] : ['#ffe2c0', '#f0b8a0'], piedra: noche ? ['#4a4fa8', '#6a6ac8'] : ['#c88a80', '#a86a80'], frágil: fr };
 }
-const palmera = (x: number, z: number, h: number, i: number): Pieza[] => { const p: Pieza[] = []; for (let k = 0; k < 5; k++) p.push({ g: F.cil(0.13 - k * 0.012, 0.16 - k * 0.012, h / 5, 8), c: k % 2 ? '#a8703e' : '#8f5a30', en: [x + Math.sin(k * 0.28) * 0.5, (k * h) / 5, z] }); for (let k = 0; k < 7; k++) { const a = (k / 7) * 360 + i * 20; for (let q = 0; q < 3; q++) p.push({ g: F.cono(0.3 - q * 0.05, 1.05, 4), c: k % 2 ? '#3fae5a' : '#58c86a', en: [x + 0.47 + Math.sin((a * Math.PI) / 180) * (0.25 + q * 0.55), h + 0.05 - q * q * 0.16, z + Math.cos((a * Math.PI) / 180) * (0.25 + q * 0.55)], giro: [84 + q * 18, a, 0], esc: [1, 1, 0.3] }); } p.push({ g: F.bola(0.14, 1), c: '#6a4026', en: [x + 0.5, h - 0.1, z + 0.15] }); return p; };
+export const palmera = (x: number, z: number, h: number, i: number): Pieza[] => { const p: Pieza[] = []; for (let k = 0; k < 5; k++) p.push({ g: F.cil(0.13 - k * 0.012, 0.16 - k * 0.012, h / 5, 8), c: k % 2 ? '#a8703e' : '#8f5a30', en: [x + Math.sin(k * 0.28) * 0.5, (k * h) / 5, z] }); for (let k = 0; k < 7; k++) { const a = (k / 7) * 360 + i * 20; for (let q = 0; q < 3; q++) p.push({ g: F.cono(0.3 - q * 0.05, 1.05, 4), c: k % 2 ? '#3fae5a' : '#58c86a', en: [x + 0.47 + Math.sin((a * Math.PI) / 180) * (0.25 + q * 0.55), h + 0.05 - q * q * 0.16, z + Math.cos((a * Math.PI) / 180) * (0.25 + q * 0.55)], giro: [84 + q * 18, a, 0], esc: [1, 1, 0.3] }); } p.push({ g: F.bola(0.14, 1), c: '#6a4026', en: [x + 0.5, h - 0.1, z + 0.15] }); return p; };
 function playa(): Set3 {
   const g = new T.Group();
   luz({ sombra: '#6a8ad8', clara: '#fff8dc', contra: '#ffffff', suelo: '#ffd08a', niebla: '#a8e4f4' });
@@ -66,7 +66,7 @@ function volcan(): Set3 {
   for (let i = 0; i < 7; i++) p.push({ g: F.roca(i + 40, 0.3 + az(i) * 0.5), c: '#6e4460', en: [-12 + i * 4.1, 0.1, -3.6 - az(i) * 0.6] });
   g.add(objeto(p, { grieta: '#ff7a1f' })); return { g, salida: 'volcan', polvo: ['#a86a7a', '#e09a80'], piedra: ['#5e3a52', '#ff8a2b', '#7a4a5e'], frágil: [] };
 }
-const pino = (x: number, z: number, h: number, c: string, n?: string): Pieza[] => [{ g: F.cil(0.12, 0.16, h * 0.3, 7), c: '#7a4e34', en: [x, 0, z] }, ...[0, 1, 2].flatMap((k): Pieza[] => [{ g: F.cono(h * (0.34 - k * 0.075), h * 0.42, 8), c, en: [x, h * (0.2 + k * 0.23), z] }, ...(n ? [{ g: F.cono(h * (0.24 - k * 0.055), h * 0.26, 8), c: n, en: [x, h * (0.37 + k * 0.23), z] as [number, number, number] }] : [])])];
+export const pino = (x: number, z: number, h: number, c: string, n?: string): Pieza[] => [{ g: F.cil(0.12, 0.16, h * 0.3, 7), c: '#7a4e34', en: [x, 0, z] }, ...[0, 1, 2].flatMap((k): Pieza[] => [{ g: F.cono(h * (0.34 - k * 0.075), h * 0.42, 8), c, en: [x, h * (0.2 + k * 0.23), z] }, ...(n ? [{ g: F.cono(h * (0.24 - k * 0.055), h * 0.26, 8), c: n, en: [x, h * (0.37 + k * 0.23), z] as [number, number, number] }] : [])])];
 function nieve(): Set3 {
   const g = new T.Group();
   luz({ sombra: '#7a94e0', clara: '#ffffff', contra: '#bff4ff', suelo: '#a8c8ff', niebla: '#c8e4fa' });

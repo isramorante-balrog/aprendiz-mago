@@ -80,8 +80,9 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform float uImpacto; uniform vec3 uImpA, uImpB; uniform vec3 uDir, uSombra, uClara, uContra, uSuelo, uNiebla, uGrieta, uDestelloC; uniform vec2 uNieblaD;
-uniform float uT, uDestello, uEnergia, uEscala, uAlfa, uDisuelve;
+uniform float uT, uDestello, uEnergia, uEscala, uAlfa, uDisuelve, uTono;
 uniform sampler2D uPincel;
+vec3 giraTono(vec3 c, float a){ const vec3 k=vec3(0.57735); return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cos(a)); }
 varying vec3 vN; varying vec3 vW; varying vec3 vR; varying vec3 vRN; varying vec4 vCol; varying vec4 vDato;
 #include <common>
 #include <packing>
@@ -97,7 +98,7 @@ void main() {
   vec3 pin = texture2D(uPincel, q.zy).rgb * w.x + texture2D(uPincel, q.xz).rgb * w.y + texture2D(uPincel, q.xy).rgb * w.z;
   if (uDisuelve > 0.0 && pin.g < uDisuelve) discard;
   float ao = vDato.x; float grieta = vDato.y; float lustre = vDato.z; float trazo = vDato.w;
-  vec3 col = vCol.rgb;
+  vec3 tinte = uTono == 0.0 ? vCol.rgb : clamp(giraTono(vCol.rgb, uTono), 0.0, 1.0); vec3 col = tinte;
   float manchas = (pin.g - 0.5) * 2.0; float fino = (pin.b - 0.5) * 2.0;
   col *= 1.0 + trazo * (manchas * 0.16 + fino * 0.07);
   float raja = (1.0 - smoothstep(0.05, 0.2, pin.r)) * step(0.02, grieta) * grieta;
@@ -124,7 +125,7 @@ void main() {
   float pulso = 0.75 + 0.25 * sin(uT * 3.0 + vR.y * 4.0 + vR.x * 2.0);
   c = mix(c, uGrieta * (0.9 + uEnergia), clamp(vena * pulso * (0.8 + uEnergia), 0.0, 1.0));
   c += uGrieta * raja * 0.35 * (0.4 + uEnergia) * pulso;
-  c = mix(c, vCol.rgb * (1.0 + 0.35 * uEnergia) + 0.12 * pulso, vCol.a);
+  c = mix(c, tinte * (1.0 + 0.35 * uEnergia) + 0.12 * pulso, vCol.a);
   c = mix(c, uDestelloC, uDestello);
   float nb = smoothstep(uNieblaD.x, uNieblaD.y, length(cameraPosition - vW));
   c = mix(c, uNiebla, nb);
@@ -159,14 +160,14 @@ void main() {
   gl_FragColor = vec4(mix(uTinta, uNiebla, nb), 1.0);
 }`;
 
-export interface Propio { uGrieta: { value: T.Color }; uDestello: { value: number }; uDestelloC: { value: T.Color }; uEnergia: { value: number }; uDisuelve: { value: number }; uAlfa: { value: number }; uEscala: { value: number }; uGrueso: { value: number } }
+export interface Propio { uGrieta: { value: T.Color }; uDestello: { value: number }; uDestelloC: { value: T.Color }; uEnergia: { value: number }; uDisuelve: { value: number }; uAlfa: { value: number }; uEscala: { value: number }; uGrueso: { value: number }; /** Giro de color en radianes: el mismo modelo en otra pintura. */ uTono: { value: number } }
 
 /** Material pintado y su contorno de tinta. */
 export function materiales(o: { grieta?: string; escala?: number; grueso?: number } = {}): { piel: T.ShaderMaterial; tinta: T.ShaderMaterial; u: Propio } {
   textura ??= pinceles();
   const u: Propio = {
     uGrieta: { value: new T.Color(o.grieta ?? '#ffffff') }, uDestello: { value: 0 }, uDestelloC: { value: new T.Color(1, 1, 1) },
-    uEnergia: { value: 0 }, uDisuelve: { value: 0 }, uAlfa: { value: 1 }, uEscala: { value: o.escala ?? 0.34 }, uGrueso: { value: o.grueso ?? 0.0026 },
+    uEnergia: { value: 0 }, uDisuelve: { value: 0 }, uAlfa: { value: 1 }, uEscala: { value: o.escala ?? 0.34 }, uGrueso: { value: o.grueso ?? 0.0026 }, uTono: { value: 0 },
   };
   const piel = new T.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, lights: true,
