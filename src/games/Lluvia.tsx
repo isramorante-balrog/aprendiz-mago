@@ -34,16 +34,18 @@ export function Lluvia({ reto, onAcierto }: PropsJuego<'lluvia'>) {
       if (el) {
         const H = el.clientHeight;
         const W = el.clientWidth;
-        const carriles = Math.max(3, Math.min(6, Math.floor(W / 120)));
+        // En tabletas las gotas crecen para dedos y ojos pequeños
+        const k = Math.min(1.7, Math.max(1, Math.min(W, H) / 430));
+        const carriles = Math.max(3, Math.min(6, Math.floor(W / (120 * k))));
         espera -= dt;
         if (espera <= 0 && !fin.current && gotas.current.length < carriles + 2) {
           const hay = gotas.current.filter((g) => g.texto === reto.objetivo && g.y < H * 0.5).length;
           const toca = !hay || sinObjetivo >= 2 || Math.random() < 0.38;
           sinObjetivo = toca ? 0 : sinObjetivo + 1;
-          const ocupados = gotas.current.filter((g) => g.y < 110).map((g) => g.carril % carriles);
+          const ocupados = gotas.current.filter((g) => g.y < 110 * k).map((g) => g.carril % carriles);
           const libres = Array.from({ length: carriles }, (_, i) => i).filter((i) => !ocupados.includes(i));
           if (libres.length) {
-            gotas.current.push({ id: ++n, texto: toca ? reto.objetivo : reto.otras[Math.floor(Math.random() * reto.otras.length)], carril: libres[Math.floor(Math.random() * libres.length)], y: -90, v: H / (8.5 + Math.random() * 2.5), fase: Math.random() * 6 });
+            gotas.current.push({ id: ++n, texto: toca ? reto.objetivo : reto.otras[Math.floor(Math.random() * reto.otras.length)], carril: libres[Math.floor(Math.random() * libres.length)], y: -100 * k, v: H / (8.5 + Math.random() * 2.5), fase: Math.random() * 6 });
             setIds([...gotas.current]);
           }
           espera = 0.95;
@@ -52,7 +54,7 @@ export function Lluvia({ reto, onAcierto }: PropsJuego<'lluvia'>) {
         gotas.current = gotas.current.filter((g) => {
           g.y += g.v * dt;
           const nodo = nodos.current.get(g.id);
-          if (nodo) nodo.style.transform = `translate(${((g.carril % carriles) + 0.5) * (W / carriles) - 46 + Math.sin(t / 900 + g.fase) * 9}px, ${g.y}px)`;
+          if (nodo) nodo.style.transform = `translate(${((g.carril % carriles) + 0.5) * (W / carriles) - 46 * k + Math.sin(t / 900 + g.fase) * 9}px, ${g.y}px) scale(${k})`;
           if (g.y > H) { cambio = true; return false; }
           return true;
         });
@@ -89,7 +91,7 @@ export function Lluvia({ reto, onAcierto }: PropsJuego<'lluvia'>) {
         return (
           <button key={g.id} type="button" data-gota={g.texto === reto.objetivo ? 'si' : 'no'} aria-label={g.texto} ref={(el) => { if (el) nodos.current.set(g.id, el); else nodos.current.delete(g.id); }}
             onPointerDown={(e) => tocar(g, e.currentTarget)} onKeyDown={(e) => { if (e.key === 'Enter') tocar(g, e.currentTarget); }}
-            className="absolute left-0 top-0 h-[104px] w-[92px]" style={{ transform: 'translate(-200px,-200px)', opacity: ap ? 0.35 : 1, touchAction: 'manipulation' }}>
+            className="absolute left-0 top-0 origin-top-left h-[104px] w-[92px]" style={{ transform: 'translate(-200px,-200px)', opacity: ap ? 0.35 : 1, touchAction: 'manipulation' }}>
             <svg viewBox="0 0 92 104" className={`absolute inset-0 ${ayuda && g.texto === reto.objetivo ? 'a-latir' : ''}`} style={{ overflow: 'visible', filter: 'drop-shadow(0 5px 6px rgba(20,10,60,.25))' }} aria-hidden>
               <path d="M46 2Q86 44 86 64Q86 102 46 102Q6 102 6 64Q6 44 46 2Z" fill={a} stroke={ayuda && g.texto === reto.objetivo ? '#ffe066' : '#fff'} strokeWidth={ayuda && g.texto === reto.objetivo ? 8 : 4} /><path d="M9 72Q46 100 83 70Q82 102 46 102Q10 102 9 72Z" fill={b} opacity=".35" /><ellipse cx="27" cy="50" rx="5" ry="12" fill="#fff" opacity=".8" transform="rotate(24 27 50)" />
             </svg>

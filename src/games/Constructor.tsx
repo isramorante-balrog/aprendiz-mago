@@ -42,8 +42,8 @@ export function Constructor({ reto, onAcierto, autoLee }: PropsJuego<'constructo
   const n = reto.silabas.length;
   const max = Math.max(...reto.silabas.map((s) => s.length));
   return (
-    <div className="flex h-full w-full flex-col items-center justify-evenly" style={{ containerType: 'size' }}>
-      <button type="button" className="a-brotar" style={{ width: '38cqmin', height: '38cqmin' }} aria-label={`Escuchar ${reto.palabra}`} onClick={() => { fx.toque(); void decir(reto.palabra); }}>
+    <div className="h-full w-full" style={{ containerType: 'size' }}><div className="armar">
+      <button type="button" className="a-brotar armar-dibujo" aria-label={`Escuchar ${reto.palabra}`} onClick={() => { fx.toque(); void decir(reto.palabra); }}>
         <Arte id={reto.palabra} vivo className="h-full w-full drop-shadow-lg" />
       </button>
       <div className="flex items-stretch justify-center" style={{ gap: '1.6cqw' }}>
@@ -51,8 +51,8 @@ export function Constructor({ reto, onAcierto, autoLee }: PropsJuego<'constructo
           const puesta = puestas[i] !== null;
           return (
             <div key={i} data-hueco={i} className={`flex items-center justify-center rounded-[22px] ${i === siguiente ? 'a-latir' : ''}`}
-              style={{ width: `min(${Math.max(20, 15 + max * 5)}cqmin, ${(90 / n).toFixed(1)}cqw)`, height: '22cqmin', minHeight: 70, minWidth: 66, background: puesta ? '#fffbf0' : 'rgba(255,255,255,.4)', border: puesta ? '4px solid #fff' : `4px dashed ${color(i)}`, boxShadow: puesta ? '0 6px 0 #e0c897' : 'inset 0 4px 10px rgba(40,20,90,.18)' }}>
-              {puesta && <span className="lee a-brotar" style={{ color: color(i), fontSize: `min(13cqmin, ${(78 / n / Math.max(2, max) / 0.62).toFixed(1)}cqw)` }}>{caso(s)}</span>}
+              style={{ width: `min(${Math.max(20, 15 + max * 5)}cqmin, calc(var(--aw) / ${n}))`, height: '22cqmin', minHeight: 64, minWidth: 46, background: puesta ? '#fffbf0' : 'rgba(255,255,255,.4)', border: puesta ? '4px solid #fff' : `4px dashed ${color(i)}`, boxShadow: puesta ? '0 6px 0 #e0c897' : 'inset 0 4px 10px rgba(40,20,90,.18)' }}>
+              {puesta && <span className="lee a-brotar" style={{ color: color(i), fontSize: `min(13cqmin, calc(var(--aw) * ${(0.86 / n / Math.max(2, max) / 0.74).toFixed(3)}))` }}>{caso(s)}</span>}
             </div>
           );
         })}
@@ -64,7 +64,7 @@ export function Constructor({ reto, onAcierto, autoLee }: PropsJuego<'constructo
           </Ficha>
         ))}
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -91,10 +91,10 @@ export function Perdida({ reto, onAcierto }: PropsJuego<'perdida'>) {
       fallo();
     }
   };
-  const fs = `min(15cqmin, ${(86 / (n * Math.max(2, max) * 0.66)).toFixed(1)}cqw)`;
+  const fs = `min(15cqmin, calc(var(--aw) * ${(0.92 / (n * Math.max(2, max) * 0.74)).toFixed(3)}))`;
   return (
-    <div className="flex h-full w-full flex-col items-center justify-evenly" style={{ containerType: 'size' }}>
-      <button type="button" className="a-brotar" style={{ width: '38cqmin', height: '38cqmin' }} aria-label={`Escuchar ${reto.palabra}`} onClick={() => { fx.toque(); void decir(reto.palabra); }}>
+    <div className="h-full w-full" style={{ containerType: 'size' }}><div className="armar">
+      <button type="button" className="a-brotar armar-dibujo" aria-label={`Escuchar ${reto.palabra}`} onClick={() => { fx.toque(); void decir(reto.palabra); }}>
         <Arte id={reto.palabra} vivo className="h-full w-full drop-shadow-lg" />
       </button>
       <div className="carta flex items-center justify-center px-4 py-2" style={{ gap: '1cqw', minHeight: '24cqmin' }}>
@@ -106,11 +106,11 @@ export function Perdida({ reto, onAcierto }: PropsJuego<'perdida'>) {
       </div>
       <div className="flex flex-wrap items-center justify-center" style={{ gap: '5cqmin' }}>
         {reto.opciones.map((s, i) => (
-          <Ficha key={i} clave={s} etiqueta={`Sílaba ${s}`} usada={lista && s === buena} sacude={malas.includes(i) ? 1 : 0} brilla={ayuda && s === buena} onSoltar={soltar(i)} className="px-6">
+          <Ficha key={i} clave={s} etiqueta={`Sílaba ${s}`} usada={lista && s === buena} sacude={malas.includes(i) ? 1 : 0} tenue={malas.includes(i)} brilla={ayuda && s === buena} onSoltar={soltar(i)} className="px-6">
             <span className="lee" style={{ fontSize: 'max(36px, 15cqmin)' }}>{caso(s)}</span>
           </Ficha>
         ))}
       </div>
-    </div>
+    </div></div>
   );
 }

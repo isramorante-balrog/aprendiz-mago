@@ -31,12 +31,15 @@ export function Detective({ reto, onAcierto, autoLee }: PropsJuego<'detective'>)
     }
   };
   const imagen = reto.opciones[0].arte;
+  // Con palabras o sílabas largas, todas las burbujas se alargan igual
+  const ancho = !imagen && reto.opciones.some((o) => (o.texto?.length ?? 0) > 2);
+  const enFila = !!(reto.muestra || reto.frase);
   return (
     <div className="flex h-full w-full flex-col items-center justify-evenly gap-2" style={{ containerType: 'size' }}>
       {reto.frase && (
-        <div className="carta a-entrar flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 py-3">
+        <div className="carta a-entrar flex max-w-full flex-wrap items-center justify-center gap-x-[2.2cqw] px-4 py-2">
           {reto.frase.split(' ').map((w, i) => (
-            <button key={i} type="button" className="lee min-h-14 rounded-xl px-1 active:bg-miel/40" style={{ fontSize: 'min(11cqmin, 7cqw)' }} onClick={() => { fx.toque(); void decir(w); }}><Palabra texto={w} /></button>
+            <button key={i} type="button" className="lee min-h-12 rounded-xl px-1 active:bg-miel/40" style={{ fontSize: 'clamp(22px, min(10cqmin, 6.4cqw), 60px)' }} onClick={() => { fx.toque(); void decir(w); }}><Palabra texto={w} /></button>
           ))}
         </div>
       )}
@@ -45,23 +48,22 @@ export function Detective({ reto, onAcierto, autoLee }: PropsJuego<'detective'>)
           {reto.muestra.arte ? <Arte id={reto.muestra.arte} vivo className="h-full w-full" /> : <span className="lee text-silaba-a" style={{ fontSize: '26cqmin', lineHeight: 1 }}>{caso(reto.muestra.texto!)}</span>}
         </button>
       )}
-      <div className="flex w-full flex-wrap items-center justify-center" style={{ gap: '4cqmin' }}>
+      <div className="flex w-full flex-wrap items-center justify-center" style={{ gap: '3cqmin' }}>
         {reto.opciones.map((o, i) => {
-          const ancho = !imagen && (o.texto?.length ?? 0) > 3;
           const mala = malas.includes(i);
-          const lado = reto.muestra || reto.frase ? 34 : reto.opciones.length > 3 ? 37 : 44;
+          const lado = enFila ? 'min(36cqmin, 28cqw)' : `${reto.opciones.length > 3 ? 37 : 44}cqmin`;
           return (
             <div key={i} className="a-brotar" style={{ animationDelay: `${i * 90}ms` }}>
               <div className={mala ? '' : 'a-burbuja'} style={{ animationDelay: `${-i * 1.1}s` }}>
                 <button type="button" data-opcion={i} aria-label={o.texto ?? o.arte} onClick={(e) => tocar(i, e.currentTarget)} disabled={mala}
                   className={`relative flex items-center justify-center ${mala ? 'a-sacudir' : ''} ${ayuda && i === reto.correcta ? 'a-latir' : ''}`}
                   style={{
-                    width: ancho ? 'min(46cqw, 60cqmin)' : `${lado}cqmin`, height: ancho ? '24cqmin' : `${lado}cqmin`, minWidth: 84, minHeight: 72, padding: imagen ? '6cqmin' : 0,
+                    width: ancho ? 'min(46cqw, 60cqmin)' : lado, height: ancho ? '23cqmin' : lado, minWidth: 76, minHeight: 70, padding: imagen ? '16%' : 0,
                     borderRadius: ancho ? '14cqmin' : '50%', opacity: lista ? (i === reto.correcta ? 0 : 0.4) : mala ? 0.38 : 1, transition: 'opacity .25s, scale .25s', scale: lista && i === reto.correcta ? '1.5' : undefined,
                     background: `radial-gradient(circle at 34% 26%, #fff 0 9%, rgba(255,255,255,.93) 10%, ${TINTES[i % 4]}cc 62%, ${TINTES[i % 4]} 100%)`,
                     boxShadow: ayuda && i === reto.correcta ? '0 0 0 8px #ffe066, 0 0 34px #ffe066' : 'inset 0 0 0 4px rgba(255,255,255,.85), 0 10px 22px rgba(20,10,60,.25)',
                   }}>
-                  <span className="flex h-full w-full items-center justify-center" style={{ fontSize: ancho ? talla(o.texto, 14, 46) : talla(o.texto, 21, 30) }}><Contenido o={o} /></span>
+                  <span className="flex h-full w-full items-center justify-center" style={{ fontSize: ancho ? `min(13cqmin, calc(min(46cqw, 60cqmin) / ${(Math.max(...reto.opciones.map((x) => x.texto?.length ?? 1)) * 0.92).toFixed(2)}))` : talla(o.texto, 21, 30) }}><Contenido o={o} /></span>
                 </button>
               </div>
             </div>

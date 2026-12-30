@@ -65,14 +65,16 @@
 @keyframes entrar { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 @keyframes brotar { 0% { transform: scale(0); } 60% { transform: scale(1.14, .92); } 80% { transform: scale(.96, 1.06); } }
 @keyframes flotar { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
-@keyframes sacudir { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px) rotate(-2deg); } 45% { transform: translateX(8px) rotate(2deg); } 70% { transform: translateX(-5px); } 85% { transform: translateX(3px); } }
+@keyframes sacudir { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px) rotate(-2deg); opacity: .6; } 45% { transform: translateX(8px) rotate(2deg); } 70% { transform: translateX(-5px); opacity: .6; } 85% { transform: translateX(3px); } }
 @keyframes latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 @keyframes brillar { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 224, 102, .95), 0 7px 0 #e0c897; } 50% { box-shadow: 0 0 0 14px rgba(255, 224, 102, .35), 0 7px 0 #e0c897; } }
 @keyframes girar { to { transform: rotate(360deg); } }
 @keyframes parpadeo { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
 @keyframes subir-burbuja { 0%, 100% { transform: translate(0, 0) scale(1, 1); } 25% { transform: translate(6px, -9px) scale(1.02, .98); } 50% { transform: translate(-3px, -15px) scale(.98, 1.02); } 75% { transform: translate(-7px, -6px) scale(1.01, .99); } }
 @keyframes moneda { 0% { transform: translateY(60px) scale(0) rotateY(0); opacity: 0; } 30% { opacity: 1; } 70% { transform: translateY(-34px) scale(1.18) rotateY(1080deg); } 100% { transform: translateY(0) scale(1) rotateY(1440deg); } }
-@keyframes iris { 0% { transform: translate(-50%, -50%) scale(1); } 42%, 58% { transform: translate(-50%, -50%) scale(0); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@property --r { syntax: '<percentage>'; inherits: false; initial-value: 110%; }
+@keyframes iris { 0% { --r: 110%; } 42%, 58% { --r: 0%; } 100% { --r: 110%; } }
+.iris { background: radial-gradient(circle, #4a35a0, #2a1c5e 70%); mask-image: radial-gradient(circle farthest-corner, transparent var(--r), #000 calc(var(--r) + .4%)); animation: iris .78s cubic-bezier(.5, 0, .4, 1) both; }
 @keyframes nube-pasa { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
 .a-entrar { animation: entrar .42s cubic-bezier(.2, 1.2, .4, 1) both; }
 .a-brotar { animation: brotar .55s cubic-bezier(.3, 1.3, .5, 1) both; }
@@ -181,3 +183,41 @@
 @media (orientation: landscape) { .parejas > [data-fila] { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
 @media (orientation: portrait) { .parejas > [data-fila] { grid-template-rows: repeat(var(--n), minmax(0, 1fr)); } .parejas .par-texto { font-size: min(9cqmin, 8cqw); } }
 .par-arte > .arte { aspect-ratio: 1; width: auto; height: 100%; max-width: 100%; }
+
+/* ── Lección: la escena vive a un lado (horizontal) o arriba (vertical) ── */
+.leccion { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(var(--a), var(--b)); }
+.lec-escena, .lec-juego { position: absolute; }
+.lec-escena { overflow: hidden; z-index: 1; transition: left .7s cubic-bezier(.6, 0, .2, 1), top .7s cubic-bezier(.6, 0, .2, 1), width .7s cubic-bezier(.6, 0, .2, 1), height .7s cubic-bezier(.6, 0, .2, 1), border-radius .7s; }
+.lec-barra { position: absolute; z-index: 10; display: flex; align-items: center; gap: 12px; top: max(8px, var(--s-arriba)); left: max(12px, var(--s-izq)); }
+.lec-compa { position: absolute; z-index: 5; min-width: 64px; min-height: 74px; aspect-ratio: 130 / 150; }
+@media (orientation: landscape) {
+  .lec-escena { left: 62%; top: 0; width: 38%; height: 100%; border-radius: 34px 0 0 34px; box-shadow: -8px 0 0 rgba(255, 255, 255, .55); }
+  .lec-juego { left: max(16px, var(--s-izq)); top: calc(max(8px, var(--s-arriba)) + 76px); width: calc(62% - 40px - max(0px, var(--s-izq))); bottom: max(14px, var(--s-abajo)); }
+  .lec-barra { width: calc(62% - 40px); }
+  .lec-compa { right: calc(10px + var(--s-der)); bottom: max(8px, var(--s-abajo)); height: 24%; }
+}
+@media (orientation: portrait) {
+  .lec-escena { left: 0; top: 0; width: 100%; height: 34%; border-radius: 0 0 34px 34px; box-shadow: 0 8px 0 rgba(255, 255, 255, .55); }
+  .lec-juego { left: 14px; right: 14px; top: calc(34% + 22px); bottom: max(16px, var(--s-abajo)); }
+  .lec-barra { right: 12px; }
+  .lec-compa { right: 8px; top: 22.5%; height: 11.2%; }
+}
+.lec-juego, .lec-compa { transition: width .5s cubic-bezier(.4, 0, .2, 1), top .5s cubic-bezier(.4, 0, .2, 1); }
+/* Teatro: el escenario ocupa casi todo mientras se ordena la oración */
+@media (orientation: landscape) {
+  .cine .lec-escena { left: 101%; }
+  .cine .lec-juego { width: calc(100% - 40px - 13vw - max(0px, var(--s-izq))); }
+}
+@media (orientation: portrait) {
+  .cine .lec-escena { top: -36%; }
+  .cine .lec-juego { top: calc(max(8px, var(--s-arriba)) + 15% + 20px); }
+  .cine .lec-compa { top: calc(max(8px, var(--s-arriba)) + 74px); height: 9%; }
+}
+/* Constructor y Sílaba Perdida: en pantallas bajitas el dibujo pasa al lado */
+.armar { --aw: 90cqw; display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: space-evenly; }
+.armar-dibujo { width: 38cqmin; height: 38cqmin; }
+@container (max-height: 330px) and (min-aspect-ratio: 14 / 10) {
+  .armar { --aw: 60cqw; display: grid; grid-template: 1fr 1fr / 34% 1fr; align-items: center; justify-items: center; }
+  .armar-dibujo { grid-row: 1 / 3; width: 58cqh; height: 58cqh; }
+}
+.fase-final .lec-escena, .fase-premio .lec-escena { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; z-index: 5; }

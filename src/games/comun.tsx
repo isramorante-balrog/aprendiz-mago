@@ -23,13 +23,12 @@ const ANIMOS = ['Escuchemos otra vez', 'Casi, casi. Escucha', 'Vamos de nuevo. O
  */
 export function useIntentos(repite: Dicho[]) {
   const [fallos, setFallos] = useState(0);
+  const cuenta = useRef(0);
   const fallo = useCallback(() => {
     fx.suave();
     tacto.leve();
-    setFallos((n) => {
-      void decir([{ voz: ANIMOS[n % ANIMOS.length] }, { pausa: 120 }, ...repite]);
-      return n + 1;
-    });
+    void decir([{ voz: ANIMOS[cuenta.current++ % ANIMOS.length] }, { pausa: 120 }, ...repite]);
+    setFallos(cuenta.current);
   }, [repite]);
   return { fallos, fallo, ayuda: fallos >= 2, alPrimero: fallos === 0 };
 }
@@ -44,7 +43,7 @@ export function Contenido({ o, grande }: { o: Opcion; grande?: boolean }) {
 }
 
 /** Tamaño de letra que cabe según el largo, en unidades del contenedor. */
-export const talla = (t: string | undefined, max: number, ancho: number) => `min(${max}cqmin, ${(ancho / Math.max(1, (t ?? 'a').length * 0.68)).toFixed(1)}cqw)`;
+export const talla = (t: string | undefined, max: number, ancho: number) => `min(${max}cqmin, ${(ancho / Math.max(1, (t ?? 'a').length * 0.8)).toFixed(1)}cqw)`;
 
 interface Arrastre { dx: number; dy: number; activo: boolean }
 /**
@@ -84,13 +83,13 @@ function huecoCerca(x: number, y: number): number | null {
   return mejor;
 }
 
-export function Ficha({ children, onSoltar, usada, sacude, brilla, className = '', etiqueta, clave }: { children: React.ReactNode; onSoltar: (h: number | null, toque: boolean, el: HTMLElement) => void; usada?: boolean; sacude?: number; brilla?: boolean; className?: string; etiqueta: string; clave?: string }) {
+export function Ficha({ children, onSoltar, usada, sacude, tenue, brilla, className = '', etiqueta, clave }: { children: React.ReactNode; onSoltar: (h: number | null, toque: boolean, el: HTMLElement) => void; usada?: boolean; sacude?: number; /** Opción ya descartada. */ tenue?: boolean; brilla?: boolean; className?: string; etiqueta: string; clave?: string }) {
   const { estado, eventos } = useArrastre(onSoltar, usada);
   return (
     <div className={sacude ? 'a-sacudir' : ''} key={sacude ?? 0}>
       <button type="button" aria-label={etiqueta} disabled={usada} data-ficha={clave} {...eventos}
-        className={`carta relative flex items-center justify-center ${brilla ? 'a-brillar' : ''} ${className}`}
-        style={{ touchAction: 'none', minWidth: 72, minHeight: 72, zIndex: estado.activo ? 30 : 1, opacity: usada ? 0 : sacude ? 0.72 : 1, transform: `translate(${estado.dx}px, ${estado.dy}px) ${estado.activo ? 'scale(1.12) rotate(-2deg)' : ''}`, transition: estado.activo ? 'none' : 'transform .32s cubic-bezier(.3, 1.5, .5, 1), opacity .2s' }}>
+        className={`carta relative flex min-h-[72px] items-center justify-center ${brilla ? 'a-brillar' : ''} ${className}`}
+        style={{ touchAction: 'none', minWidth: 64, zIndex: estado.activo ? 30 : 1, opacity: usada ? 0 : tenue ? 0.55 : 1, transform: `translate(${estado.dx}px, ${estado.dy}px) ${estado.activo ? 'scale(1.12) rotate(-2deg)' : ''}`, transition: estado.activo ? 'none' : 'transform .32s cubic-bezier(.3, 1.5, .5, 1), opacity .2s' }}>
         {children}
       </button>
     </div>
