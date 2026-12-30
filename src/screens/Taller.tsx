@@ -23,15 +23,15 @@ const REMACHES = 'radial-gradient(circle at 50% 0%, #7f93d8, #39406f 70%)';
 
 /** Primero el niño decide qué quiere armar. */
 function Elegir({ onElegir }: { onElegir: (c: Categoria) => void }) {
-  const p = usePerfil()!; const { w, h } = useVentana(); const ancho = w > h;
+  const p = usePerfil()!; const { w, h } = useVentana(); const ancho = w > h; const alto = ancho ? Math.max(118, Math.min(h * 0.4, 230)) : Math.max(130, Math.min(h * 0.235, 270));
   useEffect(() => { void decir('¡Bienvenido al Taller! ¿Qué quieres armar?'); }, []);
-  const tarjeta = (c: InfoCategoria, i: number) => {
+  const tarjeta = (c: InfoCategoria, i: number, todo: boolean) => {
     const ps = de(c.id); const n = ps.filter((z) => p.coleccion.includes(z.id)).length; const lleno = n === ps.length; const g = !!c.arma;
     return (
       <button key={c.id} type="button" data-proyecto={c.id} aria-label={`${c.nombre}. ${n} de ${ps.length}`} onClick={() => { fx.pop(); tacto.leve(); void decir(c.nombre); onElegir(c.id); }}
-        className="a-brotar relative flex min-h-0 min-w-0 flex-col items-center overflow-hidden rounded-[24px] px-1.5 pb-2 pt-1.5 text-white transition-transform active:scale-95"
-        style={{ animationDelay: `${i * 45}ms`, gridColumn: `span ${g ? (ancho ? 5 : 6) : ancho ? 4 : i < 7 ? 4 : 6}`, background: `linear-gradient(color-mix(in srgb, ${c.color}, #fff 22%), ${c.color} 45%, color-mix(in srgb, ${c.color}, #1d1650 42%))`, boxShadow: lleno ? '0 0 0 4px #ffd84a, 0 6px 0 rgba(0,0,0,.28)' : '0 6px 0 rgba(0,0,0,.28)' }}>
-        <img src={fotoDe(c.arma ?? { robots: 'robot2', kaijus: 'kaiju3', vehiculos: 'excavadora', exploradores: 'rex', fantasia: 'castillo' }[c.id as string] ?? 'robot0')} alt="" draggable={false} className="min-h-0 w-full flex-1 object-contain drop-shadow-lg" />
+        className="a-brotar relative flex min-w-0 flex-col items-center overflow-hidden rounded-[24px] px-1.5 pb-2 pt-1.5 text-white transition-transform active:scale-95"
+        style={{ animationDelay: `${Math.min(i, 8) * 40}ms`, gridColumn: todo ? '1 / -1' : undefined, height: g ? alto : alto * 0.8, background: `linear-gradient(color-mix(in srgb, ${c.color}, #fff 22%), ${c.color} 45%, color-mix(in srgb, ${c.color}, #1d1650 42%))`, boxShadow: lleno ? '0 0 0 4px #ffd84a, 0 6px 0 rgba(0,0,0,.28)' : '0 6px 0 rgba(0,0,0,.28)' }}>
+        <img src={fotoDe(c.arma ?? c.foto!)} alt="" draggable={false} className="min-h-0 w-full flex-1 object-contain drop-shadow-lg" />
         <span className={`titulo-sombra shrink-0 text-center font-semibold leading-tight ${g ? 'text-[clamp(14px,min(2.6vh,4.4vw),24px)]' : 'text-[clamp(12px,min(2vh,3.5vw),18px)]'}`} style={{ WebkitTextStrokeWidth: 3 }}>{c.nombre}</span>
         <span className="mt-1 flex h-3 w-[86%] shrink-0 gap-[3px]" aria-hidden>{g ? ps.map((z) => <i key={z.id} className="h-full flex-1 rounded-full" style={{ background: p.coleccion.includes(z.id) ? '#ffd84a' : 'rgba(0,0,0,.35)' }} />) : <i className="h-full w-full overflow-hidden rounded-full bg-black/35"><b className="block h-full rounded-full bg-miel" style={{ width: `${(n / ps.length) * 100}%` }} /></i>}</span>
         {lleno && <span className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-hoja text-white shadow"><IcCheck className="h-6 w-6" /></span>}
@@ -42,8 +42,13 @@ function Elegir({ onElegir }: { onElegir: (c: Categoria) => void }) {
     <main className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: REMACHES }}>
       <Hud izquierda={<BotonAtras onClick={() => { if (!atras()) ir({ p: 'mapa' }, true); }} />} titulo={<Titulo className={ancho ? '' : 'hidden'}>¿Qué quieres armar?</Titulo>} />
       {!ancho && <h1 className="titulo-sombra relative shrink-0 pt-2 text-center text-[clamp(1.4rem,6.6vw,2.6rem)]">¿Qué quieres armar?</h1>}
-      <div className="mx-auto grid min-h-0 w-full max-w-[1200px] flex-1 gap-[clamp(8px,1.7vmin,18px)] p-[clamp(10px,2vmin,22px)]" style={{ gridTemplateColumns: `repeat(${ancho ? 20 : 12}, minmax(0, 1fr))`, gridTemplateRows: ancho ? '1.45fr 1fr' : '1.35fr 1.35fr 1fr 1fr', paddingBottom: 'max(14px, var(--s-abajo))' }}>
-        {CATEGORIAS.map(tarjeta)}
+      <div className="sin-barra relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-[clamp(10px,2vmin,22px)]" data-armables style={{ paddingBottom: 'max(26px, var(--s-abajo))' }}>
+        <div className="mx-auto max-w-[1240px]">
+          <h2 className="sticky top-0 z-10 -mx-3 bg-gradient-to-b from-[#46508a] via-[#46508ae6] to-transparent px-3 pb-3 pt-2 text-center text-[clamp(1.05rem,4.4vmin,1.6rem)] font-bold text-white">Para armar</h2>
+          <div className="grid gap-[clamp(9px,1.8vmin,18px)]" style={{ gridTemplateColumns: `repeat(${ancho ? 4 : 2}, minmax(0, 1fr))` }}>{CATEGORIAS.filter((c) => c.arma).map((c, i, l) => tarjeta(c, i, !ancho && l.length % 2 === 1 && i === l.length - 1))}</div>
+          <h2 className="sticky top-0 z-10 -mx-3 mt-3 bg-gradient-to-b from-[#46508a] via-[#46508ae6] to-transparent px-3 pb-3 pt-2 text-center text-[clamp(1.05rem,4.4vmin,1.6rem)] font-bold text-white">Para coleccionar</h2>
+          <div className="grid gap-[clamp(9px,1.8vmin,18px)]" style={{ gridTemplateColumns: `repeat(${ancho ? 4 : 2}, minmax(0, 1fr))` }}>{CATEGORIAS.filter((c) => !c.arma).map((c, i) => tarjeta(c, i + 7, false))}</div>
+        </div>
       </div>
     </main>
   );

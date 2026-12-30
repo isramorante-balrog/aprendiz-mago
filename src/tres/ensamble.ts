@@ -9,10 +9,11 @@ import type { Toma } from './direccion';
 import { Aura } from './efectos3';
 import { SETS, luz, type Set3 } from './escenarios';
 import { galopa } from './finales2';
-import { cieloNubes, reino } from './lugares';
+import { gesticula } from './gestos';
+import { cieloNubes, foro, obra as obraLugar, reino } from './lugares';
 import { Figura, molde } from './modelo';
 import { Obra, pintaPelaje } from './obra';
-import { cielo } from './utileria';
+import { cielo, F, objeto } from './utileria';
 import { lanza } from './vitrina';
 
 type P3 = [number, number, number];
@@ -22,7 +23,7 @@ function altura(c: [string, string, string], brillo: string, estrellas = 0): Set
   const g = new T.Group(); luz({ sombra: '#5a4ac8', clara: '#fff6e8', contra: brillo, suelo: c[2], niebla: c[2], dir: [-0.4, 0.8, 0.7], d: [60, 200] });
   g.add(cielo({ c, estrellas, nubes: estrellas ? 0 : 0.8, sol: brillo, solEn: [0, 0.12], solR: 0.03, rayos: 0.4 })); return { g, polvo: ['#ffffff', brillo], piedra: [brillo, '#ffffff'], frágil: [] };
 }
-export type Proyecto = Extract<Categoria, 'mecha' | 'titan' | 'magico' | 'caballeros'>;
+export type Proyecto = Extract<Categoria, 'mecha' | 'heroina' | 'mega' | 'radiante' | 'magico' | 'titan' | 'caballeros'>;
 /** Qué máquina trae cada parte del Mega Robot, y desde dónde llega. */
 const MAQUINAS: [string, number, number, P3, string][] = [
   ['excavadora', 0.62, 3.4, [-9, -3, -2], '#ffb52e'], ['tractocamion', 0.6, 0, [0, 8, -8], '#7ff0ff'], ['formula', 0.72, 2.2, [9, 3, 2], '#ff5a7a'], ['cohete', 0.62, 0, [0, -8, -5], '#8affc0'], ['bolido', 0.72, 4.2, [-8, 6, 3], '#ffe14a'], ['super', 0.7, 1.4, [7, 7, -6], '#d08aff'],
@@ -34,7 +35,7 @@ const MAQUINAS: [string, number, number, P3, string][] = [
  */
 export class Ensamble extends Teatro {
   private c!: Figura; private obra!: Obra; private halo!: Halo; private poder!: Aura; private av!: Actor; private maq: Figura[] = []; private asta: T.Object3D | null = null;
-  readonly lista: Promise<void>; private piezas; private info; private corre = false; private galope = 0;
+  readonly lista: Promise<void>; private piezas; private info; private corre = false; private galope = 0; private brio = -1; private cofre: Figura | null = null;
   /** `gran` es la batalla especial entre los dos gigantes. */
   constructor(readonly proyecto: Proyecto, protected avatar: string, private pelaje = 0, private gran = false) {
     super(); this.piezas = PIEZAS.filter((z) => z.categoria === proyecto); this.info = CATEGORIAS.find((c) => c.id === proyecto)!;
@@ -48,10 +49,11 @@ export class Ensamble extends Teatro {
     this.halo = new Halo(this.info.color, '#ffffff'); this.poder = new Aura('#7ff0ff'); this.s.add(this.c, this.av, this.halo, this.poder); this.c.visible = false;
     if (this.proyecto === 'caballeros') { this.asta = lanza(); this.asta.visible = false; this.s.add(this.asta); }
     if (this.gran) await this.cargaPelea({ robot: 0, kaiju: 16, lugar: 1, remate: 5, pelea: 1 });
+    else if (this.proyecto === 'mega') this.cofre = await this.figura('cofre', 1.1);
     else if (this.proyecto === 'mecha') this.maq = await Promise.all(MAQUINAS.map(async ([id, e, tono]) => { const f = await this.figura(id, e); f.u.uTono.value = tono; return f; }));
   }
-  empieza() { const yo = this; void this.lista.then(() => { yo.corre = true; yo.d.corre((function* () { yield* yo.gran ? yo.batalla() : { mecha: () => yo.mecha(), titan: () => yo.titan(), magico: () => yo.unicornio(), caballeros: () => yo.caballero() }[yo.proyecto](); yo.alAcabar(); })()); }); }
-  protected override vive(dt: number) { super.vive(dt); if (!this.corre || !this.c) return; const u = this.c.u.uDestello; u.value = Math.max(0, u.value - dt * 3); if (this.galope > 0) galopa(this.c, this.t, this.galope); this.halo.lookAt(this.cam.c.position); }
+  empieza() { const yo = this; void this.lista.then(() => { yo.corre = true; yo.d.corre((function* () { yield* yo.gran ? yo.batalla() : { mecha: () => yo.mecha(), heroina: () => yo.heroina(), mega: () => yo.mega(), radiante: () => yo.radiante(), titan: () => yo.titan(), magico: () => yo.unicornio(), caballeros: () => yo.caballero() }[yo.proyecto](); yo.alAcabar(); })()); }); }
+  protected override vive(dt: number) { super.vive(dt); if (!this.corre || !this.c) return; const u = this.c.u.uDestello; u.value = Math.max(0, u.value - dt * 3); if (this.galope > 0) galopa(this.c, this.t, this.galope); if (this.brio >= 0) gesticula(this.c, 'mega', this.t, dt, this.brio); this.halo.lookAt(this.cam.c.position); }
 
   // ── Piezas del oficio ──
   private escenario(s: Set3) { this.set = s; this.monta(s.g); }
@@ -100,6 +102,75 @@ export class Ensamble extends Teatro {
     yield* this.iris(true); this.limpiaEfectos(); this.halo.k = 0; this.poder.fuerza = 0; this.velo.u.uFranja.value = 0; this.escenario(SETS[1]()); r.position.set(0, 13, 0); r.haz(C.cae); this.d.corre(this.iris(false)); cam.corta({ a: [0, 3, 0], w: 6.6, h: 6.4, giro: 14, alto: -10 }); yield 0.3;
     yield this.d.pasa(0.45, (x) => { r.position.y = 13 * (1 - x); }, 'e'); r.haz(C.aterriza, { cruce: 0 }); fx.boom(); fx.pisada(); tacto.fuerte(); cam.sacude = 1; this.polvo(0, 26, 0, 0.9); this.onda([0, 0.07, 0], 8, 0.7, '#7ff0ff'); yield 0.9; r.haz(C.tajo); yield 0.4; fx.laser(); this.chispazo(r.donde('arma', 0, 0, 1.2), 2, '#7ff0ff'); yield 0.5; r.haz(C.victoria); this.alLetrero({ t: 'Mega Robot', clase: 'heroe' }); this.d.pasa(3, (x) => { r.u.uEnergia.value = 2 * (1 - x); });
     yield* this.remata({ a: [0.4, 2.1, 0], w: 6.2, h: 5.4, giro: -12, alto: -8 }, 2.4, 1.2);
+  }
+
+  /** La niña ya está ahí: aparece en un remolino de luz y lo demás llega volando a ella. */
+  private *aparece(frase: string, colores: string[]): Guion {
+    const { cam } = this; const k = this.c as Actor; this.esconde(); k.position.set(0, 0, 0); k.rotation.y = 0; k.haz(C.parado); this.halo.position.set(0, 1.7, -4); this.halo.scale.setScalar(8); this.brilla(0.6, 1);
+    cam.corta({ a: [0, 1.4, 0], w: 6.6, h: 5, giro: 26, alto: -8 }); cam.ve({ a: [0, 1.4, 0], w: 4.4, h: 3.8, giro: -6, alto: 0 }, 1.6); fx.campanitas(); this.di(frase, 'heroe', 1.8);
+    this.cada(1.1, 0.04, (i) => { const a = i * 0.5; this.echa('estrella', V(Math.cos(a) * 1.4, i * 0.12, Math.sin(a) * 1.4), { n: 2, vel: 0.8, tam: 0.2, vida: 0.9, c: [colores[i % colores.length], '#ffffff'] }); }); yield 0.9;
+    this.obra.pon(0); k.u.uDestello.value = 1; this.destello('#ffffff', 0.35, 0.8); fx.desbloqueo(); this.onda(V(0, 1.4, 0.6), 4, 0.5, colores[0], cam.c.position.clone()); k.haz(C.saluda, { cruce: 0 }); yield 1; k.haz(C.parado, { cruce: 0.25 }); yield 0.3; k.vida = 0;
+  }
+
+  // ── Superheroína: se transforma en el cielo y salva la ciudad de un meteoro ──
+  private *heroina(): Guion {
+    const { cam, av } = this; const k = this.c as Actor; const O = '#ffd84a'; const R = '#ff5a9a'; this.escenario(altura(['#2a1a7a', '#c0489a', '#ffc08a'], O, 1)); k.visible = false; yield* this.aparece('¡Es hora de ayudar!', [R, O, '#8af4ff']);
+    const L: [P3, Toma, string][] = [
+      [[0, -4, 0], { a: [0, 0.45, 0], w: 3.2, h: 2.4, giro: -22, alto: -2 }, O], [[0, 0, 4], { a: [0, 1.0, 0], w: 3.8, h: 3, giro: 16, alto: 0 }, R], [[-4, 0, 1], { a: [0, 0.8, 0], w: 3.4, h: 2.6, giro: -14, alto: 4 }, '#c08aff'], [[4, 2, 1], { a: [0, 1.0, 0], w: 3.8, h: 2.8, giro: 20, alto: -4 }, O],
+      [[0, 1, 4], { a: [0, 1.1, 0.2], w: 2.6, h: 2.2, giro: -8, alto: 0 }, '#8af4ff'], [[0, 5, 1], { a: [0, 2.1, 0], w: 3.4, h: 2.8, giro: 12, alto: -6 }, R], [[0, 3, -5], { a: [0, 1.3, -0.3], w: 4.6, h: 3.8, giro: 152, alto: 4 }, '#a06cff'], [[-4, 5, 0], { a: [-0.5, 1.2, 0.3], w: 4.4, h: 3.4, giro: 28, alto: -2 }, '#8af4ff'],
+    ];
+    for (const [i, [de, toma, color]] of L.entries()) { if (i % 2) fx.campanitas(); else fx.energia(); yield* this.acopla(i + 1, de, color, toma); this.echa('estrella', this.obra.centro(this.obra.e[i + 1]), { n: 20, vel: 6, tam: 0.2, vida: 0.9, g: 2, c: [color, '#ffffff'] }); yield 0.24; }
+    this.obra.completa(); k.vida = 1; k.haz(C.despierta); this.poder.position.set(0, 0, 0); this.poder.scale.set(1.5, 4, 1.5); this.d.pasa(0.4, (x) => { this.poder.fuerza = x; }); cam.corta({ a: [0, 1.5, 0], w: 4, h: 3.8, giro: 12, alto: -14 }); cam.ve({ a: [0, 1.6, 0], w: 5, h: 4.6, giro: -14, alto: -8 }, 1.4); yield 0.85; for (let i = 0; i < 3; i++) { this.onda([0, 0.4 + i * 0.8, 0], 5 + i * 2, 0.6, i % 2 ? R : O); fx.boom(); yield 0.14; } this.alDecir(this.info.grito!); yield 1.3;
+    // La ciudad está en apuros
+    const roca = objeto([{ g: F.roca(3, 1.5), c: '#8a5a78', grieta: 0.6 }, { g: F.roca(9, 0.8), c: '#a86a88', en: [0.9, 0.5, 0.3] }, { g: F.roca(14, 0.7), c: '#6a4468', en: [-0.8, -0.5, 0.6] }], { grieta: '#ff9a3a' }); roca.visible = false; this.s.add(roca);
+    yield* this.iris(true); this.limpiaEfectos(); this.halo.k = 0; this.poder.fuerza = 0; this.escenario(SETS[0]()); k.visible = false; av.visible = true; av.position.set(0, 0, 0); av.rotation.set(0, 0, 0); av.haz(C.asombro); roca.visible = true; this.d.corre(this.iris(false)); cam.corta({ a: [0, 1.6, 0], w: 6, h: 5, giro: 10, alto: -16 });
+    const cae = this.siempre((dt) => { roca.rotation.x += dt * 1.4; roca.rotation.y += dt * 0.9; this.echa('humo', roca.position.clone().add(V(0.5, 1, -0.6)), { n: 1, vel: 1.4, dir: V(0.4, 1, -0.4), cono: 0.4, tam: 0.8, vida: 0.7, c: ['#ff9a3a', '#ffd84a', '#8a5a78'] }); });
+    this.di('¡Cuidado, un meteoro!', 'villano', 1.6); fx.propulsor(); yield this.ruta(roca, [[5, 13, -9], [2.4, 7.4, -4], [0.8, 5, -1.4]], 1.5, 'l');
+    // Llega volando, lo detiene y lo vuelve estrellas
+    k.visible = true; k.rotation.set(0, LADO, 0); k.haz(C.vueloPuno, { cruce: 0 }); fx.turbo(); this.lineas(1, 0.8, 'uPlanas'); const estela = this.siempre(() => this.echa('estrella', k.position.clone().add(V(-0.6, 0.9, 0)), { n: 2, vel: 0.8, tam: 0.22, vida: 0.7, c: [R, O, '#8af4ff'] })); cam.ve({ a: [0.4, 3.4, 0], w: 8, h: 6.4, giro: 0, alto: -8 }, 0.6);
+    yield this.ruta(k, [[-10, 1.4, 0.6], [-5, 2.2, 0.6], [-0.9, 3.4, -0.4]], 0.8, 'l'); estela(); fx.boom(); tacto.fuerte(); cam.sacude = 1; this.d.congela(0.12); this.destello('#ffffff', 0.3, 0.9); this.chispazo(V(0.4, 4.6, 0.2), 3.4, O); this.onda(V(0.4, 4.6, 0.2), 7, 0.6, R, cam.c.position.clone());
+    k.haz(C.tajo, { cruce: 0.1 }); this.gira(k, 0.5, 0.2); yield 0.42; cae(); roca.visible = false; fx.superlaser(); fx.crujido(); this.destello('#fff6c8', 0.4, 1); this.echa('roca', V(0.8, 5, -1), { n: 26, vel: 9, tam: 0.3, vida: 1.2, g: 12, c: ['#8a5a78', '#a86a88', '#ffd84a'] }); this.echa('estrella', V(0.8, 5, -1), { n: 60, vel: 11, tam: 0.3, vida: 1.8, g: 3, c: [O, R, '#8af4ff', '#ffffff'] }); av.haz(C.brinca, { cruce: 0.1 }); yield 0.7;
+    k.haz(C.cae, { cruce: 0.15 }); const p0 = k.position.clone(); yield this.d.pasa(0.4, (x) => { k.position.lerpVectors(p0, V(-1.5, 0, 0.3), x); }, 'e'); k.haz(C.aterriza, { cruce: 0 }); fx.pisada(); cam.sacude = 0.7; this.polvo(-1.5, 16, 0.3, 0.7); this.onda([-1.5, 0.07, 0.3], 5, 0.6, R); cam.ve({ a: [-1.2, 1.1, 0.3], w: 4, h: 3.2, giro: 14, alto: -10 }, 0.5); yield 0.9; k.haz(C.victoria); this.alLetrero({ t: 'Superheroína', clase: 'heroe' }); yield 0.7;
+    k.haz(C.alza, { cruce: 0.2 }); yield* this.remata({ a: [-0.2, 1.7, 0], w: 5.6, h: 4.8, giro: -8, alto: -6 }, 1.2, 0.4, 1); k.haz(C.parado, { cruce: 0.3 }); this.s.remove(roca);
+  }
+
+  // ── Mega Excavadora: la grúa la arma en la obra y encuentra un tesoro ──
+  private *mega(): Guion {
+    const { cam, av } = this; const m = this.c; const A = '#ffb52e'; const cofre = this.cofre!; this.escenario(obraLugar()); m.visible = false; av.visible = true; av.position.set(0, 0, 0.6); av.rotation.set(0, 0.2, 0); av.haz(C.saluda);
+    cam.corta({ a: [0, 1, 0.6], w: 3.2, h: 2.8, giro: 18, alto: -4 }); cam.ve({ a: [0, 1.1, 0.6], w: 2.5, h: 2.2, giro: -8, alto: -6 }, 1.5); fx.motor(); this.di('¡Vamos a construir algo gigante!', 'heroe', 1.9); yield 1.9;
+    yield* this.iris(true); av.visible = false; this.esconde(); m.position.set(0, 0, 0); m.rotation.y = -0.5; this.d.corre(this.iris(false));
+    const L: [P3, Toma, string][] = [
+      [[-9, 0, 0], { a: [0, 0.8, 0], w: 6.4, h: 4.2, giro: -30, alto: 4 }, A], [[0, 8, 0], { a: [0, 1.5, 0], w: 6, h: 4.2, giro: 20, alto: 8 }, '#ff8a3a'], [[0, 7, -4], { a: [0, 2.2, -0.6], w: 5.6, h: 4.2, giro: 130, alto: 6 }, '#ff5a4a'], [[-3, 7, 2], { a: [-0.5, 2.6, 0.5], w: 4.8, h: 3.6, giro: -20, alto: 2 }, '#7ff0ff'],
+      [[4, 7, 3], { a: [0.4, 2.6, 1.2], w: 6.4, h: 4.6, giro: 30, alto: -4 }, A], [[0, -2, 7], { a: [0.2, 1.4, 2.4], w: 6, h: 4.2, giro: -34, alto: 4 }, '#ffffff'], [[0, 6, -7], { a: [0, 2.4, -1.8], w: 6.4, h: 4.6, giro: 116, alto: 4 }, '#ff8a3a'], [[0, 7, 0], { a: [-0.4, 3.2, 0.4], w: 5, h: 3.8, giro: -12, alto: -4 }, '#fff3b0'],
+    ];
+    for (const [j, [de, toma, color]] of L.entries()) { (j % 2 ? fx.motor : fx.forja)(); yield* this.acopla(j, de, color, toma, { gira: j ? 1 : 0 }); this.polvo(0, 10); yield 0.24; }
+    // Prende luces y motores
+    this.obra.completa(); this.brio = 0; cam.corta({ a: [-0.6, 3.2, 1], w: 3.4, h: 2.4, giro: -14, alto: 0 }); this.velo.u.uFranja.value = 1; yield 0.4; fx.energia(); this.destello('#fff6c8', 0.3, 0.7); this.chispazo(V(-0.2, 3.9, 1.6), 2, '#fff3b0', 0.4); m.u.uEnergia.value = 1.6; this.d.pasa(2.4, (x) => { m.u.uEnergia.value = 1.6 * (1 - x); }); yield 0.7; this.velo.u.uFranja.value = 0;
+    this.di(this.info.grito!, 'heroe', 2); fx.turbo(); cam.corta({ a: [0, 2, 0], w: 8, h: 6, giro: 22, alto: -12 }); cam.ve({ a: [0, 2, 0], w: 8.6, h: 6.4, giro: -16, alto: 4 }, 2); this.d.pasa(0.8, (x) => { this.brio = x; }); this.cada(1.9, 0.12, () => this.echa('humo', V(0.6, 4.2, -1.6), { n: 2, vel: 3, dir: V(0, 1, 0), cono: 0.4, tam: 0.5, vida: 0.9, c: ['#ffffff', '#d8dcf0'] })); yield 2;
+    // Excava y sale el tesoro
+    const hoyo = V(1.6, 0, 4.2); hoyo.set(Math.sin(m.rotation.y) * 5 + 0.4, 0, Math.cos(m.rotation.y) * 5.3); cam.ve({ a: [hoyo.x * 0.5, 1.4, hoyo.z * 0.5], w: 7.4, h: 5.4, giro: 26, alto: 6 }, 0.6); this.di('¡A excavar!', 'heroe', 1.2);
+    for (let i = 0; i < 4; i++) { fx.excavar(); cam.sacude = 0.6; this.echa('roca', hoyo.clone(), { n: 14, vel: 8, arriba: 1.6, abre: [0.6, 0, 0.4], tam: 0.26, vida: 1.1, g: 14, c: this.set.piedra }); this.echa('humo', hoyo.clone(), { n: 10, vel: 3.5, tam: 0.5, vida: 0.7, c: this.set.polvo }); yield 0.45; }
+    this.d.pasa(0.4, (x) => { this.brio = 1 - x; }); cofre.visible = true; cofre.rotation.y = 0.5; fx.fiu(); yield this.d.pasa(0.5, (x) => { cofre.position.copy(hoyo).setY(-1.2 + x * 1.2 + Math.sin(x * Math.PI) * 1.2); }, 'l'); fx.pisada(); this.polvo(hoyo.x, 12, hoyo.z, 0.6); cam.ve({ a: [hoyo.x, 0.9, hoyo.z], w: 3.6, h: 2.8, giro: 12, alto: 8 }, 0.5); yield 0.4;
+    fx.cofre(); this.d.pasa(0.5, (x) => { cofre.h.tapa.rotation.x = -1.9 * x; }, 'b'); this.destello('#fff2b0', 0.3, 0.7); this.echa('estrella', hoyo.clone().add(V(0, 0.9, 0)), { n: 40, vel: 7, dir: V(0, 1, 0), cono: 0.8, tam: 0.24, vida: 1.4, g: 5, c: ['#ffd84a', '#ffffff', '#8af4ff'] }); this.di('¡Encontramos un tesoro!', 'heroe', 2); yield 1.5;
+    this.alLetrero({ t: 'Mega Excavadora', clase: 'heroe' }); yield* this.remata({ a: [0.2, 1.9, 1], w: 8.6, h: 6.4, giro: 6, alto: 4 }, 2.9, 2.4, 1.1);
+  }
+
+  // ── Bailarina Radiante: del camerino al gran foro ──
+  private *radiante(): Guion {
+    const { cam, av } = this; const k = this.c as Actor; const c = ['#ff7ab8', '#ffd84a', '#8af0e0', '#c08aff', '#ffffff']; this.escenario(altura(['#6a3ac0', '#f08ac8', '#ffe4d0'], '#fff0f8', 1)); k.visible = false; yield* this.aparece('¡Hoy es la gran función!', c);
+    const cinta = this.siempre((_, t) => { const a = t * 4; this.echa('estrella', V(Math.cos(a) * 1.7, 1.3 + Math.sin(t * 1.9) * 1.2, Math.sin(a) * 1.7), { n: 1, vel: 0.3, tam: 0.17, vida: 1, g: 0.5, c: [c[Math.floor(t * 6) % 5], '#ffffff'] }); });
+    const L: [P3, Toma, string][] = [
+      [[0, 0, 4], { a: [0, 1.0, 0], w: 3.6, h: 2.8, giro: -16, alto: 0 }, c[0]], [[0, 5, 0], { a: [0, 0.9, 0], w: 4, h: 3, giro: 18, alto: 12 }, c[4]], [[0, -4, 0], { a: [0, 0.4, 0], w: 3, h: 2.2, giro: -26, alto: 0 }, c[0]], [[0, 2, -5], { a: [0, 1.3, -0.4], w: 5.4, h: 4, giro: 158, alto: 2 }, c[2]],
+      [[0, 5, 0], { a: [0, 2.3, 0], w: 3.2, h: 2.6, giro: 12, alto: -4 }, c[1]], [[3, 3, 3], { a: [0, 1.6, 0], w: 3.4, h: 2.8, giro: -14, alto: 2 }, c[3]], [[-4, 3, 1], { a: [-0.4, 1.2, 0.2], w: 4, h: 3.2, giro: 22, alto: 0 }, c[0]],
+    ];
+    for (const [i, [de, toma, color]] of L.entries()) { (i % 2 ? fx.campanitas : fx.aletazo)(); yield* this.acopla(i + 1, de, color, toma, { gira: 1 }); this.echa('estrella', this.obra.centro(this.obra.e[i + 1]), { n: 26, vel: 5, tam: 0.2, vida: 1.1, g: 1.5, c }); yield 0.26; }
+    this.obra.completa(); cinta(); k.vida = 1; k.haz(C.trompo); cam.corta({ a: [0, 1.5, 0], w: 4.4, h: 4, giro: 0, alto: -10 }); fx.campanitas(); this.di(this.info.grito!, 'heroe', 2); this.cada(1.4, 0.06, (i) => this.echa('estrella', V(Math.cos(i) * 1.2, 0.6 + (i % 8) * 0.3, Math.sin(i) * 1.2), { n: 2, vel: 3, tam: 0.2, vida: 1, c })); yield 1.5;
+    yield* this.iris(true); this.limpiaEfectos(); this.halo.k = 0; this.escenario(foro()); k.position.set(0, 0, 0); k.rotation.set(0, 0, 0); k.haz(C.reverencia, { cruce: 0 }); this.d.corre(this.iris(false)); cam.corta({ a: [0, 2.2, 0], w: 9, h: 7, giro: -16, alto: 10 }); cam.ve({ a: [0, 1.5, 0], w: 6, h: 4.8, giro: 0, alto: 2 }, 1.6); fx.fanfarria(); yield 1.7;
+    const alas = this.siempre((_, t) => { this.echa('estrella', k.position.clone().add(V(Math.sin(t * 7) * 0.8, 1.4, -0.4)), { n: 1, vel: 0.5, tam: 0.18, vida: 1.1, g: 0.8, c }); });
+    // Baila, gira y salta de lado a lado con las alas abiertas
+    k.haz(C.baila, { cruce: 0.2 }); cam.ve({ a: [0, 1.4, 0], w: 4.6, h: 3.8, giro: 14, alto: 0 }, 1.6); yield 1.9; k.haz(C.vuelaHada, { cruce: 0.2 }); fx.aletazo(); this.d.corre((function* (yo: Ensamble): Guion { for (let i = 0; i < 4; i++) { fx.campanitas(); yo.papel((i % 2 ? 1 : -1) * 2, 5, -1, 10); yield 0.6; } })(this)); cam.ve({ a: [0, 2, 0], w: 7, h: 5.4, giro: -8, alto: -2 }, 0.8);
+    yield this.ruta(k, [[0, 0, 0], [-2.4, 1.5, -0.6], [0, 2.1, -1.4], [2.4, 1.4, -0.4], [0, 0, 0.4]], 2.4, 's'); k.haz(C.trompo, { cruce: 0.1 }); fx.chispas(); this.onda([0, 0.07, 0.4], 5, 0.6, c[0]); cam.ve({ a: [0, 1.4, 0.4], w: 4.4, h: 3.8, giro: 10, alto: -4 }, 0.6); this.cada(1.3, 0.08, (i) => this.echa('estrella', V(Math.cos(i * 0.8) * 1.3, 0.4 + (i % 8) * 0.3, 0.4 + Math.sin(i * 0.8) * 1.3), { n: 2, vel: 2, tam: 0.2, vida: 1, c })); yield 1.5;
+    k.haz(C.reverencia, { cruce: 0.2 }); this.alLetrero({ t: 'Bailarina Radiante', clase: 'heroe' }); this.d.luego(1.6, () => k.haz(C.saluda, { cruce: 0.3 })); for (let i = 0; i < 8; i++) this.echa('estrella', V((i - 3.5) * 0.7, 4.4, 1), { n: 4, vel: 1.4, tam: 0.24, vida: 2, g: 3, c: ['#ff5a8a', '#ff9ac0', '#ffffff'] }); yield* this.remata({ a: [0.3, 1.5, 0.3], w: 5.4, h: 4.6, giro: -6, alto: -2 }, 1.7, 0.7, 1); alas(); k.haz(C.parado, { cruce: 0.3 }); void av;
   }
 
   // ── Kaiju Supremo: nace del volcán ──

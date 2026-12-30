@@ -1,6 +1,6 @@
 import type { Dominios } from './repaso';
 
-export type TemaId = 'carros' | 'mecha' | 'dinos' | 'dragones' | 'espacio' | 'deportes' | 'magia' | 'princesas' | 'pasteles' | 'sirenas' | 'unicornios';
+export type TemaId = 'carros' | 'mecha' | 'dinos' | 'dragones' | 'espacio' | 'deportes' | 'magia' | 'princesas' | 'pasteles' | 'sirenas' | 'unicornios' | 'heroes';
 export type Lectura = 'unidad' | 'siempre' | 'tocar';
 
 export interface Perfil {

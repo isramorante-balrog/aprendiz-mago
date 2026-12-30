@@ -13,9 +13,9 @@ export const POSES_CHISPA = { calma: [0, 2.2], habla: [1, 1.5], celebra: [2, 0.6
 export const BICHOS = 12;
 export const POSES_BICHO = { quieto: [0, 2.2], asusta: [1, 1.4], brinca: [2, 0.68] } as const;
 
-const ROBOTS: Record<string, string> = { robot: 'robot0', 'robot dorado': 'robot6', robotina: 'robot4', 'robot espacial': 'robot9' };
+const PROPIOS: Record<string, string> = { 'Capitán Cóndor': 'condor', 'Búho Nocturno': 'buho', Centella: 'centella', 'Gecko Trepador': 'gecko', 'Coloso Cuarzo': 'cuarzo', 'Comandante Turbo': 'turbo', 'Guerrera Jaguar': 'jaguar', 'Quetzal Veloz': 'quetzal', 'Reina Marea': 'marea', 'Súper Ajolote': 'ajolote', robot: 'robot0', 'robot dorado': 'robot6', robotina: 'robot4', 'robot espacial': 'robot9' };
 /** Nombre del modelo de cada personaje que puede elegir el niño. */
-export const modeloDe = (avatar: string) => ROBOTS[avatar] ?? avatar.replace(' en juego', '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-');
+export const modeloDe = (avatar: string) => PROPIOS[avatar] ?? avatar.replace(' en juego', '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-');
 /** Palabras ilustradas con un personaje animado. Los animales conservan su dibujo, que se reconoce mejor. */
 const GENTE = new Set([
   'mago', 'maga', 'niña', 'niño', 'princesa', 'superhéroe', 'superheroína', 'futbolista', 'futbolista estrella', 'basquetbolista', 'robot', 'robot dorado', 'robotina', 'robot espacial',

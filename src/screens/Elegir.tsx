@@ -20,7 +20,7 @@ export function ElegirTema({ valor, onElegir }: { valor: TemaId; onElegir: (t: T
   const tarjeta = 'flex min-h-0 min-w-0 flex-col items-center justify-end gap-0.5 overflow-hidden rounded-[22px] px-1 pb-1.5 pt-1 text-white transition-transform active:scale-95';
   const letra = 'flex h-[2.3em] shrink-0 items-center text-center text-[clamp(12px,min(2.1vh,3.6vw),20px)] font-semibold leading-[1.1]';
   return (
-    <div className="grid h-full w-full gap-[clamp(7px,1.6vmin,16px)] p-1.5" style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))`, gridAutoRows: 'minmax(0, 1fr)' }}>
+    <div className="grid h-full w-full gap-[clamp(7px,1.6vmin,16px)] p-1.5" style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${TEMAS.length / columnas}, minmax(0, 1fr)) minmax(0, 0.42fr)` }}>
       {TEMAS.map((t) => (
         <button key={t.id} type="button" aria-label={t.nombre} aria-pressed={valor === t.id} data-tema={t.id} onClick={() => elige(t.id)}
           className={tarjeta} style={{ background: `linear-gradient(${t.color}, color-mix(in srgb, ${t.color}, #1d1650 45%))`, boxShadow: valor === t.id ? '0 0 0 5px #ffd84a, 0 8px 16px rgba(0,0,0,.35)' : '0 5px 0 rgba(0,0,0,.28)' }}>
@@ -29,9 +29,9 @@ export function ElegirTema({ valor, onElegir }: { valor: TemaId; onElegir: (t: T
         </button>
       ))}
       <button type="button" aria-label="¡Sorpresa!" onClick={() => { const otros = TEMAS.filter((t) => t.id !== valor); elige(otros[Math.floor(Math.random() * otros.length)].id, '¡Sorpresa!'); }}
-        className={tarjeta} style={{ background: 'conic-gradient(from 20deg, #ef5b6b, #ffb52e, #58c98a, #47b5e6, #a98cf0, #ef5b6b)', boxShadow: '0 5px 0 rgba(0,0,0,.28)' }}>
-        <Arte id="premio" vivo className="min-h-0 w-full flex-1" />
-        <span className={`${letra} titulo-sombra`} style={{ WebkitTextStrokeWidth: 3 }}>¡Sorpresa!</span>
+        className="flex min-h-0 min-w-0 items-center justify-center gap-3 overflow-hidden rounded-[22px] px-3 text-white transition-transform active:scale-95" style={{ gridColumn: '1 / -1', background: 'linear-gradient(100deg, #ef5b6b, #ffb52e, #58c98a, #47b5e6, #a98cf0)', boxShadow: '0 5px 0 rgba(0,0,0,.28)' }}>
+        <Arte id="premio" vivo className="h-[84%] w-16" />
+        <span className="titulo-sombra text-[clamp(18px,min(3vh,5vw),28px)] font-semibold" style={{ WebkitTextStrokeWidth: 3 }}>¡Sorpresa!</span>
       </button>
     </div>
   );

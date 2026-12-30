@@ -7,15 +7,16 @@ import { PAPEL, V } from './aventura';
 import * as C from './clips';
 import { SETS, type Set3 } from './escenarios';
 import { galopa } from './finales2';
-import { cieloNubes, excavacion, hangar, obra as obraLugar, reino, salon, torre } from './lugares';
+import { gesticula } from './gestos';
+import { cieloNubes, excavacion, foro, hangar, obra as obraLugar, reino, salon, torre } from './lugares';
 import { Figura, molde } from './modelo';
 import { Escena3, suelta } from './nucleo';
 import { Obra, pintaPelaje } from './obra';
 import { F, objeto } from './utileria';
 
-const LUGARES: Record<Categoria, () => Set3> = { mecha: hangar, titan: SETS[3], magico: cieloNubes, robots: SETS[1], kaijus: SETS[3], vehiculos: obraLugar, caballeros: salon, exploradores: excavacion, fantasia: cieloNubes };
+const LUGARES: Record<Categoria, () => Set3> = { mecha: hangar, titan: SETS[3], magico: cieloNubes, heroina: SETS[0], mega: obraLugar, radiante: foro, robots: SETS[1], heroes: SETS[0], kaijus: SETS[3], autos: SETS[5], obras: obraLugar, caballeros: salon, dinos: excavacion, naves: SETS[6], fantasia: cieloNubes };
 /** Algunas piezas lucen más en su propio mundo. */
-const PROPIO: Record<string, () => Set3> = { estacion: SETS[6], rover: SETS[6], cohete: SETS[6], alien: SETS[6], castillo: () => reino(), carroza: () => reino(), ballena: SETS[2], coral: SETS[2], caldero: torre, escoba: torre };
+const PROPIO: Record<string, () => Set3> = { castillo: () => reino(), carroza: () => reino(), ballena: SETS[2], coral: SETS[2], caldero: torre, escoba: torre };
 
 /** Lanza del caballero: no viene en su modelo porque descansa a un lado. */
 export function lanza() {
@@ -29,7 +30,7 @@ export function lanza() {
 /** Pedestal giratorio donde se presume la colección. */
 export class Vitrina extends Escena3 {
   private plato = new T.Group(); private figura: Figura | null = null; private obra: Obra | null = null; private lanza: T.Object3D | null = null;
-  private giro = -0.5; private meta = -0.5; private solo = true; private alto = 3; private gesto = 0; private lugar = ''; private n = 0; private ocupado = 0; private id = '';
+  private giro = -0.5; private meta = -0.5; private solo = true; private alto = 3; private gesto = 0; private lugar = ''; private n = 0; private ocupado = 0; private brio = 0; private id = '';
   constructor() {
     super();
     const base = objeto([{ g: F.cil(1.72, 1.9, 0.26, 40), c: '#4a3f8a', en: [0, -0.3, 0], lustre: 0.6 }, { g: F.cil(1.78, 1.78, 0.08, 40), c: '#ffc72e', en: [0, -0.1, 0], lustre: 1 }, { g: F.cil(1.62, 1.62, 0.05, 40), c: '#7a68c8', en: [0, -0.045, 0], lustre: 0.5 },
@@ -88,15 +89,15 @@ export class Vitrina extends Escena3 {
     const f = this.figura; if (!f || this.ocupado > 0) return; tacto.medio(); const g = this.gesto++; const id = this.id;
     const arriba = V(0, this.alto * 0.7, 0.8);
     if (f instanceof Actor) {
-      const robot = /^robot/.test(id); const lista = robot ? [C.tajo, C.gancho, C.despierta, C.patada, C.victoria, C.mortal] : /^kaiju/.test(id) ? [C.ruge, C.zarpazo, C.pisoton] : id === 'armadura' ? [C.tajo, C.reves, C.victoria] : id === 'alien' ? [C.baila, C.brinca] : [C.ruge, C.pisoton];
+      const robot = /^robot/.test(id); const heroe = PIEZAS.some((z) => z.modelo === id && z.categoria === 'heroes'); const lista = id === 'heroina' ? [C.tajo, C.victoria, C.alza, C.mortal] : id === 'radiante' ? [C.trompo, C.baila, C.reverencia, C.brinca] : heroe ? [C.victoria, C.directo, C.patada, C.mortal, C.aterriza] : robot ? [C.tajo, C.gancho, C.despierta, C.patada, C.victoria, C.mortal] : /^kaiju/.test(id) ? [C.ruge, C.zarpazo, C.pisoton] : id === 'armadura' ? [C.tajo, C.reves, C.victoria] : id === 'alien' ? [C.baila, C.brinca] : [C.ruge, C.pisoton];
       const c = lista[g % lista.length]; const dur = c.ciclo ? 1.8 : c.c[c.c.length - 1][0]; f.haz(c); this.ocupado = dur;
       if (c === C.ruge) { fx.rugido(); this.d.luego(0.4, () => { this.cam.sacude = 0.6; for (let i = 0; i < 3; i++) this.d.luego(i * 0.2, () => this.onda(arriba, 2.4 + i, 0.5, '#ffffff', this.cam.c.position.clone())); }); } else if (c === C.pisoton) this.d.luego(0.6, () => { fx.boom(); this.cam.sacude = 0.9; this.onda([0, 0.42, 0], 4.5, 0.5, '#ffe8a8'); this.echa('humo', V(0, 0.5, 0), { n: 14, vel: 3, tam: 0.6, vida: 0.7, c: ['#fff0d8', '#d8c8e8'] }); }); else if (c === C.despierta) { fx.energia(); f.u.uEnergia.value = 1.6; this.d.pasa(1.6, (k) => { f.u.uEnergia.value = 1.6 * (1 - k); }); } else if (c === C.victoria || c.ciclo) fx.fanfarria(); else { fx.fiu(); this.d.luego(C.IMPACTO.get(c) ?? 0.3, () => { fx.encaja(); this.chispazo(V(0.6, this.alto * 0.5, 1.6), 0.8, '#fff3b0'); }); }
       this.d.luego(dur, () => { if (this.figura === f) f.haz(this.reposo(id), { cruce: 0.3 }); }); return;
     }
     // Lo que no tiene brazos brinca, gira y echa chispas
-    this.ocupado = 1.1; const y = f.position.y; const e = f.scale.x; const r0 = this.meta; fx.boing();
-    this.d.pasa(0.9, (k) => { if (this.figura !== f) return; f.position.y = y + Math.sin(k * Math.PI) * 0.7; const a = Math.sin(k * Math.PI * 2) * 0.08; f.scale.set(e * (1 - a), e * (1 + a), e * (1 - a)); this.giro = this.meta = r0 + k * Math.PI * 2; if (k >= 1) { this.meta = this.giro = r0; f.scale.setScalar(e); fx.pisada(); this.onda([0, 0.42, 0], 3, 0.4, '#fff3b0'); } }, 's');
-    if (['minero', 'torre', 'tractocamion', 'super', 'muscle', 'formula', 'todoterreno', 'bolido', 'excavadora', 'rover', 'cohete'].includes(id)) { fx.motor(); this.echa('humo', V(0, 0.6, -0.8), { n: 14, vel: 2.4, tam: 0.5, vida: 0.9, c: ['#ffffff', '#d8dcf0'] }); } else { fx.campanitas(); this.echa('estrella', arriba, { n: 18, vel: 4, tam: 0.18, vida: 1, g: 4, c: PAPEL }); }
+    this.ocupado = f.h.del_i && f.h.mandibula ? 1.7 : 1.1; const salta = !(f.h.del_i && f.h.mandibula) && id !== 'mega'; const y = f.position.y; const e = f.scale.x; const r0 = this.meta; if (salta) fx.boing();
+    if (salta) this.d.pasa(0.9, (k) => { if (this.figura !== f) return; f.position.y = y + Math.sin(k * Math.PI) * 0.7; const a = Math.sin(k * Math.PI * 2) * 0.08; f.scale.set(e * (1 - a), e * (1 + a), e * (1 - a)); this.giro = this.meta = r0 + k * Math.PI * 2; if (k >= 1) { this.meta = this.giro = r0; f.scale.setScalar(e); fx.pisada(); this.onda([0, 0.42, 0], 3, 0.4, '#fff3b0'); } }, 's');
+    if (f.h.del_i && f.h.mandibula) { fx.rugido(); this.cam.sacude = 0.4; this.echa('humo', V(0, 0.5, 0), { n: 12, vel: 3, tam: 0.5, vida: 0.7, c: ['#fff0d8', '#e8d0a8'] }); } else if (id === 'ptero') { fx.aletazo(); fx.rugido(); } else if (id === 'bomberos' || id === 'patrulla') { fx.sirena(); this.echa('chispa', arriba, { n: 16, vel: 6, tam: 0.5, vida: 0.5, c: ['#ff4a5a', '#4a8aff'] }); } else if (['autos', 'obras', 'naves', 'mega'].includes(PIEZAS.find((z) => z.modelo === id)?.categoria ?? '')) { fx.motor(); this.echa('humo', V(0, 0.6, -0.8), { n: 14, vel: 2.4, tam: 0.5, vida: 0.9, c: ['#ffffff', '#d8dcf0'] }); } else { fx.campanitas(); this.echa('estrella', arriba, { n: 18, vel: 4, tam: 0.18, vida: 1, g: 4, c: PAPEL }); }
   }
   gira(dx: number) { this.solo = false; this.meta += dx * 6; }
   festeja() { fx.fanfarria(); tacto.exito(); this.toca(); for (let i = 0; i < 4; i++) this.d.luego(i * 0.3, () => this.echa('confeti', V((i - 1.5) * 1.6, 4.6, 0.6), { n: 26, vel: 2, abre: [0.7, 0.2, 0.4], tam: 0.16, vida: 2.6, g: 2.2, roce: 1, c: PAPEL })); }
@@ -106,10 +107,11 @@ export class Vitrina extends Escena3 {
     this.giro += (this.meta - this.giro) * Math.min(1, dt * 9); this.plato.rotation.y = this.giro;
     const f = this.figura; if (!f) return; const a = this.s.userData.anima as Set3['anima']; a?.(this.t, dt);
     if (f instanceof Actor) f.paso(dt); else {
-      for (const k in f.h) { const b = f.h[k]; if (/^ruedas/.test(k)) b.rotation.x += dt * (this.ocupado ? 9 : 0.8); if (/^(cola|ala)/.test(k)) b.rotation.y = Math.sin(this.t * 2 + k.length) * 0.16; if (k === 'banderas' || k === 'medusas') b.position.y = f.reposo[k].y + Math.sin(this.t * 1.8) * 0.04; }
+      for (const k in f.h) { const b = f.h[k]; if (/^(cola\d|ala_)/.test(k)) b.rotation.y = Math.sin(this.t * 2 + k.length) * 0.16; if (k === 'banderas' || k === 'medusas') b.position.y = f.reposo[k].y + Math.sin(this.t * 1.8) * 0.04; }
+      this.brio += ((this.ocupado > 0 ? 1 : 0) - this.brio) * Math.min(1, dt * 6); if (this.id !== 'magico' && this.id !== 'corcel') gesticula(f, this.id, this.t, dt, this.brio);
       if (this.id === 'magico') { galopa(f, this.t, this.ocupado > 0 ? 0.8 : 0.14); const a = Math.sin(this.t * (this.ocupado > 0 ? 9 : 2)) * (this.ocupado > 0 ? 0.5 : 0.16); f.h.ala_i.rotation.z = a; f.h.ala_d.rotation.z = -a; f.h.cola3.rotation.x = Math.sin(this.t * 1.7 - 1.4) * 0.25; }
       if (this.id === 'corcel') galopa(f, this.t, this.ocupado > 0 ? 0.8 : 0.18);
-      if (['ballena', 'escoba', 'estacion', 'arcoiris'].includes(this.id)) f.position.y += Math.cos(this.t * 1.5) * dt * 0.18;
+      if (['ballena', 'escoba', 'arcoiris'].includes(this.id)) f.position.y += Math.cos(this.t * 1.5) * dt * 0.18;
     }
   }
 }

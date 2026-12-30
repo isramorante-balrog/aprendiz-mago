@@ -1,4 +1,4 @@
-export type Categoria = 'mecha' | 'titan' | 'magico' | 'robots' | 'kaijus' | 'vehiculos' | 'caballeros' | 'exploradores' | 'fantasia';
+export type Categoria = 'mecha' | 'heroina' | 'mega' | 'radiante' | 'magico' | 'titan' | 'caballeros' | 'robots' | 'heroes' | 'kaijus' | 'autos' | 'obras' | 'dinos' | 'naves' | 'fantasia';
 export interface Pieza {
   id: string;
   nombre: string;
@@ -11,18 +11,24 @@ export interface Pieza {
   /** Huesos que aporta cuando es solo una parte del modelo. */
   parte?: string[];
 }
-export interface InfoCategoria { id: Categoria; nombre: string; icono: string; color: string; /** Las piezas se arman sobre un mismo modelo. */ arma?: string; completo?: string; /** Lo que se dice al terminar de armarlo. */ grito?: string }
-/** Primero los cuatro que se arman por partes; después las colecciones. */
+export interface InfoCategoria { id: Categoria; nombre: string; icono: string; color: string; /** Las piezas se arman sobre un mismo modelo. */ arma?: string; completo?: string; /** Lo que se dice al terminar de armarlo. */ grito?: string; /** Retrato que la representa. */ foto?: string }
+/** Primero los que se arman por partes; después las colecciones. */
 export const CATEGORIAS: InfoCategoria[] = [
   { id: 'mecha', nombre: 'Mega Robot', icono: 'robot', color: '#4a6fd6', arma: 'robot0', completo: '¡Mega Robot completo! ¡Tócalo para verlo pelear!', grito: '¡Mega Robot, unión total!' },
+  { id: 'heroina', nombre: 'Superheroína', icono: 'superheroína', color: '#c93a86', arma: 'heroina', completo: '¡Superheroína completa! ¡Tócala para verla en acción!', grito: '¡Luz, valor y corazón!' },
+  { id: 'mega', nombre: 'Mega Excavadora', icono: 'excavadora', color: '#ef8a22', arma: 'mega', completo: '¡Mega Excavadora completa! ¡Tócala para verla trabajar!', grito: '¡Mega Excavadora, a trabajar!' },
+  { id: 'radiante', nombre: 'Bailarina Radiante', icono: 'bailarina', color: '#e06ab8', arma: 'radiante', completo: '¡Bailarina completa! ¡Tócala para verla bailar!', grito: '¡Que empiece la función!' },
   { id: 'magico', nombre: 'Unicornio Mágico', icono: 'unicornio', color: '#d85fb4', arma: 'magico', completo: '¡Unicornio completo! ¡Tócalo para verlo volar!', grito: '¡Unicornio, magia arcoíris!' },
   { id: 'titan', nombre: 'Kaiju Supremo', icono: 'volcán', color: '#7a3ac0', arma: 'kaiju16', completo: '¡Kaiju Supremo completo! ¡Tócalo para que ruja!', grito: '¡Ha despertado el Kaiju Supremo!' },
   { id: 'caballeros', nombre: 'Gran Caballero', icono: 'escudo', color: '#c9405a', arma: 'armadura', completo: '¡Caballero completo! ¡Qué valiente!', grito: '¡Por el reino y el honor!' },
-  { id: 'robots', nombre: 'Robots', icono: 'robotina', color: '#7a58d6' },
-  { id: 'kaijus', nombre: 'Kaijus', icono: 'dragón', color: '#b8384a' },
-  { id: 'vehiculos', nombre: 'Máquinas', icono: 'excavadora', color: '#ef8a22' },
-  { id: 'exploradores', nombre: 'Dinos y Naves', icono: 'dinosaurio', color: '#2f9e6b' },
-  { id: 'fantasia', nombre: 'Fantasía', icono: 'castillo', color: '#e0589a' },
+  { id: 'robots', nombre: 'Robots', icono: 'robotina', color: '#7a58d6', foto: 'robot2' },
+  { id: 'heroes', nombre: 'Superhéroes', icono: 'superhéroe', color: '#2f6fd8', foto: 'condor' },
+  { id: 'kaijus', nombre: 'Kaijus', icono: 'dragón', color: '#b8384a', foto: 'kaiju3' },
+  { id: 'autos', nombre: 'Autos', icono: 'auto', color: '#e0453a', foto: 'super' },
+  { id: 'obras', nombre: 'Construcción', icono: 'grúa', color: '#d98a12', foto: 'cargador' },
+  { id: 'dinos', nombre: 'Dinosaurios', icono: 'dinosaurio', color: '#2f9e6b', foto: 'tricera' },
+  { id: 'naves', nombre: 'Naves Espaciales', icono: 'cohete', color: '#4a4ad0', foto: 'platillo' },
+  { id: 'fantasia', nombre: 'Fantasía', icono: 'castillo', color: '#e0589a', foto: 'castillo' },
 ];
 const p = (categoria: Categoria, id: string, nombre: string, costo: number, dato: string, modelo = id, parte?: string[]): Pieza => ({ id, nombre, categoria, costo, dato, modelo, parte });
 const dos = (...x: string[]) => x.flatMap((h) => [`${h}_i`, `${h}_d`]);
@@ -46,6 +52,34 @@ export const PIEZAS: Pieza[] = [
   p('magico', 'm-sellos', 'Sellos de Estrellas', 1, 'Cada sello guarda un recuerdo feliz.', 'magico', ['sello']),
   p('magico', 'm-pelaje', 'Pelaje de Colores', 1, '¡Cambia de color! Toca la brocha para pintarlo.', 'magico', ['pelaje']),
   p('magico', 'm-montura', 'Montura Real', 1, 'Tiene una silla suave y una tiara de oro.', 'magico', ['silla', 'tiara']),
+
+  p('heroina', 'h-nina', 'Una niña valiente', 1, 'Ayuda a todos sin que se lo pidan.', 'heroina', ['cadera', 'pecho', 'cabeza', 'ojos', 'boca', 'extra_pelo', 'extra_pelo2', ...dos('muslo', 'pierna', 'pie', 'brazo', 'antebrazo', 'mano')]),
+  p('heroina', 'h-botas', 'Botas con Alas', 1, '¡Con ellas salta edificios enteros!', 'heroina', dos('bota', 'botin')),
+  p('heroina', 'h-traje', 'Traje de Luz', 1, 'Brilla más cuando dice la verdad.', 'heroina', ['traje', 'traje2', ...dos('manga', 'media')]),
+  p('heroina', 'h-falda', 'Cinturón del Corazón', 1, 'Guarda curitas, una lupa y dulces.', 'heroina', ['falda']),
+  p('heroina', 'h-guantes', 'Guantes de Fuerza', 1, '¡Levantan un camión con una mano!', 'heroina', dos('guante', 'guantin')),
+  p('heroina', 'h-emblema', 'Estrella del Valor', 1, 'Se enciende cuando alguien necesita ayuda.', 'heroina', ['collar']),
+  p('heroina', 'h-mascara', 'Máscara y Tiara', 1, 'Así nadie sabe quién es. ¡Shhh!', 'heroina', ['mascara', 'tiara']),
+  p('heroina', 'h-capa', 'Capa Voladora', 1, '¡Arriba, arriba y más arriba!', 'heroina', ['extra_capa', 'extra_capa2']),
+  p('heroina', 'h-rayo', 'Rayo de Cristal', 2, '¡Detiene a los villanos sin lastimarlos!', 'heroina', ['arma']),
+
+  p('mega', 'x-orugas', 'Cuatro Orugas', 1, 'Con cuatro orugas nunca se atasca.', 'mega', ['orugas']),
+  p('mega', 'x-torreta', 'Plataforma Giratoria', 1, 'Da vueltas completas para mirar a todos lados.', 'mega', ['torreta']),
+  p('mega', 'x-motor', 'Motor Turbo', 1, 'Tiene la fuerza de mil caballos.', 'mega', ['motor']),
+  p('mega', 'x-cabina', 'Cabina de Mando', 1, 'Desde aquí se maneja todo con dos palancas.', 'mega', ['cabina']),
+  p('mega', 'x-brazo', 'Brazo Gigante', 1, 'Llega tan alto como una casa.', 'mega', ['brazo', 'codo']),
+  p('mega', 'x-pala', 'Pala con Dientes', 1, 'En una sola palada cabe un auto.', 'mega', ['pala']),
+  p('mega', 'x-rueda', 'Rueda Excavadora', 1, 'Gira y gira hasta hacer un túnel.', 'mega', ['rueda']),
+  p('mega', 'x-luces', 'Torre de Luces', 1, 'Para trabajar también de noche.', 'mega', ['luces']),
+
+  p('radiante', 'b-nina', 'Una niña bailarina', 1, 'Practica todos los días y nunca se rinde.', 'radiante', ['cadera', 'pecho', 'cabeza', 'ojos', 'boca', 'extra_pelo', 'extra_pelo2', ...dos('muslo', 'pierna', 'pie', 'brazo', 'antebrazo', 'mano')]),
+  p('radiante', 'b-traje', 'Traje de Seda', 1, 'Es suave como una nube.', 'radiante', ['traje', 'traje2']),
+  p('radiante', 'b-tutu', 'Tutú de Encaje', 1, 'Tiene cinco capas que flotan al girar.', 'radiante', ['falda']),
+  p('radiante', 'b-zapatillas', 'Zapatillas de Listón', 1, 'Sirven para bailar en la punta de los pies.', 'radiante', dos('bota', 'botin')),
+  p('radiante', 'b-alas', 'Alas de Mariposa', 1, '¡Con ellas los saltos duran más!', 'radiante', dos('ala')),
+  p('radiante', 'b-corona', 'Corona de la Función', 1, 'Tiene un corazón justo en el centro.', 'radiante', ['tiara']),
+  p('radiante', 'b-flores', 'Flores y Collar', 1, 'Las flores huelen a primavera.', 'radiante', ['mascara', 'collar', ...dos('guantin')]),
+  p('radiante', 'b-liston', 'Listón Mágico', 1, 'Dibuja figuras en el aire.', 'radiante', ['arma']),
 
   p('titan', 't-patas', 'Patas de Terremoto', 1, '¡Cada paso hace temblar las montañas!', 'kaiju16', ['cadera', ...dos('muslo', 'pierna', 'pie')]),
   p('titan', 't-coraza', 'Coraza de Volcán', 1, 'Tiene dos volcanes en los hombros.', 'kaiju16', ['lomo', 'pecho']),
@@ -88,15 +122,41 @@ export const PIEZAS: Pieza[] = [
   kaiju(14, 'Nebulón', 'Viene de una nube de estrellas muy lejana.'),
   kaiju(15, 'Trimascar', 'Tiene tres máscaras: feliz, enojada y triste.'),
 
-  p('vehiculos', 'oruga', 'Excavadora de Orugas', 1, 'Sus orugas no se hunden en el lodo.', 'excavadora'),
-  p('vehiculos', 'minero', 'Camión Minero Gigante', 1, 'Cada llanta es más alta que tu papá.'),
-  p('vehiculos', 'torre', 'Grúa Torre', 1, 'Ayuda a construir edificios altísimos.'),
-  p('vehiculos', 'tractocamion', 'Tractocamión', 1, 'Lleva cargas enormes por la carretera.'),
-  p('vehiculos', 'super', 'Superdeportivo Italiano', 2, '¡Es bajito para cortar el viento!'),
-  p('vehiculos', 'muscle', 'Muscle Car', 1, 'Su motor ruge como un león.'),
-  p('vehiculos', 'formula', 'Auto de Fórmula 1', 2, 'Sus alas lo pegan al suelo en las curvas.'),
-  p('vehiculos', 'todoterreno', 'Todoterreno 4x4', 1, 'Sube montañas y cruza ríos.'),
-  p('vehiculos', 'bolido', 'Bólido de Carreras', 1, 'Es tan veloz que casi vuela.'),
+  p('heroes', 'condor', 'Capitán Cóndor', 1, 'Vuela sobre las montañas y carga autobuses.'),
+  p('heroes', 'buho', 'Búho Nocturno', 1, 'Resuelve misterios cuando todos duermen.'),
+  p('heroes', 'centella', 'Centella', 1, 'Le da la vuelta al mundo antes del recreo.'),
+  p('heroes', 'gecko', 'Gecko Trepador', 1, 'Camina por las paredes y por el techo.'),
+  p('heroes', 'cuarzo', 'Coloso Cuarzo', 1, 'Es de cristal, muy fuerte y muy tierno.'),
+  p('heroes', 'turbo', 'Comandante Turbo', 1, 'Construyó su armadura en la cochera.'),
+  p('heroes', 'jaguar', 'Guerrera Jaguar', 1, 'Su escudo brilla como el sol de la selva.'),
+  p('heroes', 'quetzal', 'Quetzal Veloz', 1, 'Sus plumas son verdes, rojas y doradas.'),
+  p('heroes', 'marea', 'Reina Marea', 1, 'Los delfines le cuentan sus secretos.'),
+  p('heroes', 'ajolote', 'Súper Ajolote', 1, 'Se tropieza mucho, pero siempre llega a ayudar.'),
+
+  p('obras', 'oruga', 'Excavadora de Orugas', 1, 'Sus orugas no se hunden en el lodo.', 'excavadora'),
+  p('obras', 'minero', 'Camión Minero Gigante', 1, 'Cada llanta es más alta que tu papá.'),
+  p('obras', 'torre', 'Grúa Torre', 1, 'Ayuda a construir edificios altísimos.'),
+  p('autos', 'tractocamion', 'Tractocamión', 1, 'Lleva cargas enormes por la carretera.'),
+  p('autos', 'super', 'Superdeportivo Italiano', 2, '¡Es bajito para cortar el viento!'),
+  p('autos', 'muscle', 'Muscle Car', 1, 'Su motor ruge como un león.'),
+  p('autos', 'formula', 'Auto de Fórmula 1', 2, 'Sus alas lo pegan al suelo en las curvas.'),
+  p('autos', 'todoterreno', 'Todoterreno 4x4', 1, 'Sube montañas y cruza ríos.'),
+  p('autos', 'bolido', 'Bólido de Carreras', 1, 'Es tan veloz que casi vuela.'),
+  p('autos', 'redondo', 'Auto Redondito', 1, 'Tiene el motor atrás y la cajuela adelante.'),
+  p('autos', 'combi', 'Camioneta Playera', 1, 'Lleva tablas de surf y a todos los amigos.'),
+  p('autos', 'gigante', 'Camioneta Monstruo', 2, '¡Aplasta autos viejos con sus llantotas!'),
+  p('autos', 'hotrod', 'Clásico de Motor', 1, 'Lleva el motor de fuera para presumirlo.'),
+  p('autos', 'convertible', 'Convertible de Aletas', 1, 'No tiene techo. ¡Agárrate el sombrero!'),
+  p('autos', 'bomberos', 'Camión de Bomberos', 1, 'Su escalera llega hasta el quinto piso.'),
+  p('autos', 'patrulla', 'Patrulla', 1, 'Prende sus luces para que le abran paso.'),
+  p('autos', 'helados', 'Camión de Helados', 1, '¿De qué sabor quieres el tuyo?'),
+
+  p('obras', 'aplanadora', 'Aplanadora', 1, 'Deja el camino liso como una mesa.'),
+  p('obras', 'bulldozer', 'Bulldozer', 1, 'Empuja montañas de tierra con su hoja.'),
+  p('obras', 'revolvedora', 'Revolvedora de Cemento', 1, 'Da vueltas para que el cemento no se seque.'),
+  p('obras', 'cargador', 'Cargador Frontal', 1, 'Su cucharón levanta piedras enormes.'),
+  p('obras', 'montacargas', 'Montacargas', 1, 'Sube cajas pesadas sin cansarse.'),
+  p('obras', 'topo', 'Perforadora Topo', 2, 'Hace túneles debajo de la ciudad.'),
 
   p('caballeros', 'armadura', 'Armadura de Dragón', 1, 'Hecha con escamas que regaló un dragón amigo.', 'armadura', ['cadera', 'pecho', 'espalda', ...dos('ala', 'muslo', 'pierna', 'pie', 'brazo', 'antebrazo', 'mano')]),
   p('caballeros', 'solar', 'Escudo Solar', 1, 'Brilla tanto como el sol.', 'armadura', ['escudo']),
@@ -104,14 +164,25 @@ export const PIEZAS: Pieza[] = [
   p('caballeros', 'lanza', 'Lanza Estelar', 1, 'Su punta es una estrella fugaz.', 'armadura', ['lanza']),
   p('caballeros', 'yelmo', 'Yelmo Real', 1, 'Solo lo usan los caballeros valientes.', 'armadura', ['cabeza', 'ojos', 'capa']),
 
-  p('exploradores', 'estego', 'Estegosaurio', 1, 'Tenía placas en la espalda y picos en la cola.'),
-  p('exploradores', 'raptor', 'Velociraptor', 1, 'Era del tamaño de un pavo y tenía plumas.'),
-  p('exploradores', 'rex', 'Tiranosaurio Rex', 2, 'Su mordida era la más fuerte de todas.'),
-  p('exploradores', 'espino', 'Espinosaurio', 1, 'Le gustaba nadar y comer pescado.'),
-  p('exploradores', 'estacion', 'Estación Espacial', 2, 'Los astronautas viven ahí y flotan todo el día.'),
-  p('exploradores', 'rover', 'Rover Marciano', 1, 'Es un robot que pasea por el planeta Marte.'),
-  p('exploradores', 'cohete', 'Cohete Lunar', 1, 'Despega con un fuego enorme. ¡Tres, dos, uno!'),
-  p('exploradores', 'alien', 'Amigo Marciano', 1, 'Viene en paz y le encantan las galletas.'),
+  p('dinos', 'estego', 'Estegosaurio', 1, 'Tenía placas en la espalda y picos en la cola.'),
+  p('dinos', 'raptor', 'Velociraptor', 1, 'Era del tamaño de un pavo y tenía plumas.'),
+  p('dinos', 'rex', 'Tiranosaurio Rex', 2, 'Su mordida era la más fuerte de todas.'),
+  p('dinos', 'espino', 'Espinosaurio', 1, 'Le gustaba nadar y comer pescado.'),
+  p('dinos', 'tricera', 'Triceratops', 1, 'Tenía tres cuernos y comía plantas.'),
+  p('dinos', 'braqui', 'Braquiosaurio', 2, 'Era tan alto como un edificio de cuatro pisos.'),
+  p('dinos', 'anquilo', 'Anquilosaurio', 1, 'Tenía armadura y un mazo en la cola.'),
+  p('dinos', 'parasauro', 'Parasaurolofo', 1, 'Su cresta sonaba como una trompeta.'),
+  p('dinos', 'ptero', 'Pteranodonte', 1, 'Volaba sobre el mar. Era primo de los dinosaurios.'),
+
+  p('naves', 'estacion', 'Estación Espacial', 2, 'Los astronautas viven ahí y flotan todo el día.'),
+  p('naves', 'rover', 'Rover Marciano', 1, 'Es un robot que pasea por el planeta Marte.'),
+  p('naves', 'cohete', 'Cohete Lunar', 1, 'Despega con un fuego enorme. ¡Tres, dos, uno!'),
+  p('naves', 'alien', 'Amigo Marciano', 1, 'Viene en paz y le encantan las galletas.'),
+  p('naves', 'transbordador', 'Transbordador', 1, 'Sube como cohete y aterriza como avión.'),
+  p('naves', 'platillo', 'Platillo Volador', 1, 'Lo maneja un marciano muy educado.'),
+  p('naves', 'alunizador', 'Módulo Lunar', 1, 'Con una nave así llegamos a la Luna.'),
+  p('naves', 'caza', 'Nave Relámpago', 1, 'Cruza las estrellas a toda velocidad.'),
+  p('naves', 'telescopio', 'Telescopio Espacial', 1, 'Toma fotos de galaxias muy lejanas.'),
 
   p('fantasia', 'corcel', 'Unicornio de Cristal', 1, 'Su cuerno deja un camino de estrellas.'),
   p('fantasia', 'dragonazo', 'Dragón Gigante', 2, 'Echa fuego, pero solo para calentar chocolate.'),

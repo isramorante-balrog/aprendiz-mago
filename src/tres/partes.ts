@@ -16,6 +16,7 @@ const ROBOT: Parte[] = [
 export const PARTES: Record<string, Parte[]> = {
   robot: ROBOT,
   excavadora: [{ t: 'las orugas', h: ['orugas'] }, { t: 'el motor', h: ['torreta', 'motor'] }, { t: 'la cabina', h: ['cabina'] }, { t: 'las luces', h: ['luces'] }, { t: 'el brazo', h: ['brazo'] }, { t: 'el codo', h: ['codo'] }, { t: 'la pala', h: ['pala'] }],
+  heroe: [{ t: 'las botas', h: ['cadera', ...lados('_i', 'muslo', 'pierna', 'pie'), ...lados('_d', 'muslo', 'pierna', 'pie')] }, { t: 'el traje', h: ['pecho'] }, { t: 'los guantes', h: [...lados('_i', 'brazo', 'antebrazo', 'mano'), ...lados('_d', 'brazo', 'antebrazo', 'mano'), 'arma', 'escudo'] }, { t: 'la máscara', h: ['cabeza', 'ojos', 'boca', 'extra_pelo', 'extra_col'] }, { t: 'la capa', h: ['extra_capa', 'extra_capa2', 'ala_i', 'ala_d', 'cola1', 'cola2', 'cola3'] }, { t: 'el cinturón', h: ['cinto'] }, { t: 'el emblema', h: ['emblema'] }],
   bolido: [{ t: 'el chasis', h: ['chasis'] }, { t: 'las llantas grandes', h: ['ruedas_t'] }, { t: 'las llantas de adelante', h: ['ruedas_d'] }, { t: 'el motor', h: ['motor'] }, { t: 'el alerón', h: ['aleron'] }, { t: 'la cabina', h: ['cabina', 'asiento'] }, { t: 'los faros', h: ['faros'] }],
   fosil: [{ t: 'las patas', h: ['cadera', ...lados('_i', 'muslo', 'pierna', 'pie'), ...lados('_d', 'muslo', 'pierna', 'pie')] }, { t: 'la cola', h: ['cola1', 'cola2', 'cola3', 'cola4'] }, { t: 'las costillas', h: ['lomo'] }, { t: 'el pecho', h: ['pecho'] }, { t: 'los brazos', h: [...lados('_i', 'brazo', 'antebrazo', 'mano'), ...lados('_d', 'brazo', 'antebrazo', 'mano')] }, { t: 'el cráneo', h: ['cabeza', 'ojos'] }, { t: 'la mandíbula', h: ['mandibula'] }],
   armadura: [{ t: 'las botas', h: [...lados('_i', 'muslo', 'pierna', 'pie'), ...lados('_d', 'muslo', 'pierna', 'pie')] }, { t: 'la pechera', h: ['cadera', 'pecho', 'espalda', 'ala_i', 'ala_d'] }, { t: 'los guantes', h: [...lados('_i', 'brazo', 'antebrazo', 'mano'), ...lados('_d', 'brazo', 'antebrazo', 'mano')] }, { t: 'el yelmo', h: ['cabeza', 'ojos'] }, { t: 'la capa', h: ['capa'] }, { t: 'el escudo', h: ['escudo'] }, { t: 'la espada', h: ['arma'] }],
@@ -29,7 +30,7 @@ export const PARTES: Record<string, Parte[]> = {
 /** Qué se construye en cada vuelta del tema. */
 export const OBRAS: Record<TemaId, string[]> = {
   mecha: ['robot'], carros: ['excavadora', 'bolido'], dinos: ['fosil'], dragones: ['armadura'], espacio: ['cohete'], deportes: ['robot'],
-  magia: ['caldero'], princesas: ['castillo'], pasteles: ['pastel'], sirenas: ['coral'], unicornios: ['arcoiris'],
+  magia: ['caldero'], princesas: ['castillo'], pasteles: ['pastel'], sirenas: ['coral'], unicornios: ['arcoiris'], heroes: ['heroe'],
 };
 export const ganaste = (t: string) => `¡Ganaste ${t}!`;
 export const tambien = (t: string) => `¡Y también ${t}!`;

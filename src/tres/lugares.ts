@@ -154,6 +154,25 @@ export function cieloNubes(): Set3 {
   g.add(objeto(p, { escala: 0.14 })); return { g, polvo: ['#ffffff', '#ffe0f8'], piedra: ['#ffe27a', '#ffb8e4', '#a8f0ff'], frágil: [] };
 }
 /** Decorado que corre hacia atrás sin fin: tramos iguales que se turnan. */
+/** Foro de ballet: telón, reflectores y palcos dorados. */
+export function foro(): Set3 {
+  const g = new T.Group(); luz({ sombra: '#7a4ab8', clara: '#fff0e0', contra: '#ffb0e0', suelo: '#ffa88a', niebla: '#5a2a68', dir: [-0.3, 0.85, 0.7] });
+  g.add(cielo({ c: ['#2a1248', '#5a2468', '#a84a88'], nubes: 0, solR: 0.01, solEn: [0, 0.2], rayos: 0.3 }), piso('#c98a5a'));
+  const p: Pieza[] = []; const O = '#ffc72e';
+  for (let i = -14; i <= 14; i++) p.push(caja(i % 2 ? '#d89a64' : '#cc8c58', [i * 1.3, 0, 0], 1.26, 0.03, 14));
+  // Cielo pintado con luna y estrellas al fondo
+  p.push(caja('#5a4ac0', [0, 0, -9.4], 17, 11, 0.2), { g: F.cil(2.1, 2.1, 0.12, 32), c: '#fff0b8', brillo: 0.7, en: [0, 5.2, -9.2], giro: [90, 0, 0] });
+  for (let i = 0; i < 22; i++) p.push({ g: F.cono(0.16, 0.3, 4), c: '#fff6c8', brillo: 1, en: [-8 + az(i) * 16, 2 + az(i + 40) * 8, -9.2], giro: [0, 0, i * 20] });
+  for (let i = 0; i < 9; i++) p.push({ g: F.bola(1.3, 2), c: i % 2 ? '#f8d8ff' : '#ffffff', en: [-8 + i * 2, 0.3 + az(i) * 0.4, -8.6], esc: [1.1, 0.8, 0.4], liso: true });
+  // Telón recogido en pliegues
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const x = 5.2 + i * 0.72; const ancho = 0.52; p.push({ g: F.cil(ancho * 0.86, ancho * (1.05 + (i < 2 ? 0.1 : 0)), 11, 12), c: i % 2 ? '#d8326a' : '#b8225a', en: [s * x, 0, -6.6 + (i % 2) * 0.3], pincel: 0.4 }, { g: F.cil(ancho * 1.12, ancho * 1.12, 0.3, 12), c: O, en: [s * x, 0.05, -6.6 + (i % 2) * 0.3] }); }
+  for (let i = -8; i <= 8; i++) p.push({ g: F.bola(1.0, 2), c: i % 2 ? '#d8326a' : '#b8225a', en: [i * 1.3, 9.6, -6.2], esc: [0.8, 1.2, 0.5], liso: true }, { g: F.bola(0.2, 1), c: O, en: [i * 1.3, 8.35, -6.0], lustre: 1 });
+  // Candilejas y reflectores
+  for (let i = -7; i <= 7; i++) p.push({ g: F.bola(0.2, 1), c: '#fff3b0', brillo: 1, en: [i * 1.5, 0.2, 4.6] }, caja(O, [i * 1.5, 0, 4.8], 0.7, 0.34, 0.16, { lustre: 0.8 }));
+  for (const s of [-1, 1]) p.push({ g: F.cil(0.14, 0.18, 8, 8), c: '#4a3068', en: [s * 11.6, 0, -4] }, { g: F.cil(0.5, 0.75, 1.1, 14), c: '#4a3068', en: [s * 11.4, 7.6, -3.6], giro: [60, s * -40, 0] }, { g: F.bola(0.55, 2), c: '#fffbd8', brillo: 1, en: [s * 11.0, 7.4, -3.1] });
+  for (const x of [-4.2, -3.2, 3.2, 4.2]) p.push(...flor(x, -4.8, ['#ff7ab0', '#ffffff', '#ffd84a', '#c08aff'][Math.abs(Math.round(x)) % 4], 1.6));
+  g.add(objeto(p, { escala: 0.14 })); return { g, polvo: ['#ffd8f0', '#ffe9b8'], piedra: ['#d89a64', '#ffc72e'], frágil: [] };
+}
 export class Cinta extends T.Group {
   vel = 0; x = 0;
   constructor(ps: Pieza[], private largo: number, n = 3, o: Parameters<typeof objeto>[1] = {}) {

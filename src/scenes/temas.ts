@@ -20,6 +20,9 @@ const aire = (f: Forma, c: string, tam: number, cuantas: number, sube = false): 
 const L = (t: string) => t.split(',');
 
 export const TEMAS: InfoTema[] = [
+  { id: 'heroes', nombre: 'Superhéroes', icono: 'superhéroe', color: '#2f6fe0', pincel: 'laser', grito: ['¡Al rescate!', '¡Superfuerza!', '¡Gran poder!'],
+    cielo: ['#2a3aa8', '#f0709a', '#ffd48a'], lomas: ['#5a5ac0', '#3a3a90'], camino: camino('#ffd84a', '#d83a5a', '#ffffff', '18 14', { ancho: 1.08 }), aire: aire('estrella', '#ffd84a #ff6a8a #7ad8ff #ffffff', 4.5, 24, true),
+    cosas: L('@edificio,superhéroe,relámpago,@farol,superheroína,escudo,@edificio,estrella,ciudad,@antena'), vuela: L('superhéroe,helicóptero,superheroína') },
   { id: 'carros', nombre: 'Carros y Máquinas', icono: 'excavadora', color: '#ef8a22', pincel: 'llanta', grito: ['¡Motores listos!', '¡Turbo!', '¡A toda velocidad!'],
     cielo: ['#3f9be8', '#a6dcf4', '#ffe2a8'], lomas: ['#e0a860', '#c98a48'], camino: camino('#ffffff', '#4a4e63', '#ffd84a', '26 20', { ancho: 1.1 }), aire: aire('nieve', '#ffffff #ffe9c0', 4, 18, true),
     cosas: L('excavadora,semáforo,auto,@cono,grúa,moto,camión,rueda,@cono,tractor'), vuela: L('helicóptero,globo,avión') },
