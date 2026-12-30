@@ -3,9 +3,17 @@ apply plugin: 'com.android.application'
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
-def junitVersion = rootProject.ext.junitVersion
-def androidxJunitVersion = rootProject.ext.androidxJunitVersion
-def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// La versión vive en package.json: 1.2.3 se convierte en versionCode 10203.
+def paquete = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+def numeros = paquete.version.tokenize('-')[0].tokenize('.')*.toInteger()
+
+// La llave llega por variables de entorno (GitHub Actions) o por android/keystore.properties (local).
+def llave = new Properties()
+def archivoLlave = rootProject.file('keystore.properties')
+if (archivoLlave.exists()) archivoLlave.withInputStream { llave.load(it) }
+def dato = { nombre -> System.getenv(nombre) ?: llave.getProperty(nombre) }
+def hayLlave = dato('MAGO_KEYSTORE_FILE') && dato('MAGO_KEYSTORE_PASSWORD') && dato('MAGO_KEY_ALIAS')
 
 android {
     namespace = "com.isramorante.aprendizmago"
@@ -13,19 +21,37 @@ android {
     defaultConfig {
         applicationId "com.isramorante.aprendizmago"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        versionCode numeros[0] * 10000 + numeros[1] * 100 + numeros[2]
+        versionName paquete.version
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures {
+        resValues = true
+    }
+    signingConfigs {
+        if (hayLlave) {
+            release {
+                storeFile file(dato('MAGO_KEYSTORE_FILE'))
+                storePassword dato('MAGO_KEYSTORE_PASSWORD')
+                keyAlias dato('MAGO_KEY_ALIAS')
+                keyPassword dato('MAGO_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
+        debug {
+            // Convive con la versión oficial sin chocar con su firma
+            applicationIdSuffix '.prueba'
+            resValue 'string', 'app_name', 'Mago (prueba)'
+        }
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false
+            resValue 'string', 'app_name', 'Aprendiz de Mago'
+            if (hayLlave) signingConfig signingConfigs.release
         }
     }
 }
@@ -36,18 +62,6 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    testImplementation "junit:junit:$junitVersion"
-    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }
 
 apply from: 'capacitor.build.gradle'
-
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
-}

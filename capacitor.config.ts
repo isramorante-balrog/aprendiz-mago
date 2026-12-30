@@ -10,6 +10,7 @@ const config: CapacitorConfig = {
     minWebViewVersion: 111,
   },
   server: { errorPath: 'webview-antiguo.html' },
+  plugins: { SystemBars: { hidden: true, initialViewportFitValueHint: 'cover' } },
 };
 
 export default config;
