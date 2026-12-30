@@ -5,7 +5,9 @@ import { escuchar, musica } from '../audio/musica';
 import { decir } from '../audio/voz';
 import { abrirDescarga, REPO, versionInstalada } from '../core/actualizacion';
 import { guardarFoto, guardarYa, limpiarFoto, progresoUnidad, siguienteLeccion, useEstado, usePerfil } from '../core/estado';
+import { EXAMENES, PREGUNTAS, TROPIEZOS } from '../core/examenes';
 import { reducirFoto } from '../core/foto';
+import { MISIONES } from '../core/numeros';
 import { estadoDe, type Estado } from '../core/repaso';
 import type { Ajustes, Lectura, Premio } from '../core/tipos-estado';
 import { LECCIONES, UNIDADES } from '../data/curriculo';
@@ -16,6 +18,7 @@ import { Avatar } from '../ui/Figura';
 import { Boton, BotonAtras, Modal } from '../ui/basicos';
 import { FotoPremio } from '../ui/FotoPremio';
 import { IcAlto, IcBasura, IcCamara, IcDescarga, IcImagen, IcLapiz, IcMas, IcMenos, IcPlay, IcRepetir, Moneda } from '../ui/iconos';
+import { Medalla } from '../ui/Medalla';
 import { atras, ir } from '../ui/nav';
 import { revisar, useNovedad } from '../ui/novedad';
 import { fecha } from '../ui/util';
@@ -83,6 +86,16 @@ function Progreso() {
       <Tarjeta titulo={`¿Cómo va ${p.nombre}?`}>
         <p className="text-lg">{sig ? <>Sigue la lección <b>{sig.titulo}</b>, del mundo <b>{UNIDADES[sig.unidad - 1].nombre}</b>.</> : '¡Completó todas las lecciones! Puede repetir cualquiera para ganar más plata.'}</p>
         <p className="mt-2 text-lg">{ayuda.length ? <>La app está repasando con más frecuencia: <b className="lee">{ayuda.slice(0, 14).join(', ')}</b>.</> : 'Por ahora no hay sonidos que necesiten refuerzo.'}</p>
+      </Tarjeta>
+      <Tarjeta titulo="Números">
+        <p className="mb-3 text-lg">{Object.keys(p.misiones ?? {}).length} de {MISIONES.length} misiones cumplidas.</p>
+        <div className="flex flex-wrap gap-2">{MISIONES.map((m) => { const n = p.misiones?.[m.id] ?? 0; return <span key={m.id} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-medium" style={{ background: n ? '#c9f0c0' : '#ece8f6' }}><Arte id={m.icono} className="h-7 w-7" />{m.nombre}{n > 1 && <b>×{n}</b>}</span>; })}</div>
+      </Tarjeta>
+      <Tarjeta titulo="Exámenes y medallas">
+        <p className="mb-3 text-lg">Son {PREGUNTAS} preguntas cortas y se abren con tu PIN. La medalla se gana con {PREGUNTAS - TROPIEZOS} respuestas correctas a la primera. Conviene que el niño los haga sin ayuda y que tú estés cerca.</p>
+        {EXAMENES.some((e) => p.examenes?.[e.id]) ? <ul className="divide-y divide-tinta/10">{EXAMENES.filter((e) => p.examenes?.[e.id]).map((e) => { const x = p.examenes![e.id]; return (
+          <li key={e.id} className="flex min-h-16 items-center gap-3 py-2 text-lg">{p.medallas?.[e.id] ? <Medalla icono={e.icono} className="h-14 shrink-0" /> : <Arte id={e.icono} className="h-12 w-12 shrink-0" />}<span className="min-w-0 flex-1"><b className="block leading-tight">{e.nombre}</b><span className="text-base text-tinta/75">Último intento: {x.aciertos} de {PREGUNTAS}, {new Date(x.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}. {x.veces === 1 ? '1 intento' : `${x.veces} intentos`}.</span></span></li>
+        ); })}</ul> : <p className="text-lg text-tinta/75">Todavía no hay exámenes hechos.</p>}
       </Tarjeta>
       <Tarjeta titulo="Letras y sonidos">
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">{(Object.keys(TINTE) as Estado[]).map((e) => <span key={e} className="flex items-center gap-2 text-base"><span className="h-5 w-5 rounded-md border border-tinta/15" style={{ background: TINTE[e] }} />{NOMBRE[e]}</span>)}</div>

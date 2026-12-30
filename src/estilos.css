@@ -285,3 +285,5 @@
   .arcade-marca .carta .arte { width: 34px; height: 34px; }
   .arcade-marca .carta .lee { min-width: 26px; height: 36px; padding: 0 5px; font-size: 1.1rem; }
 }
+
+@keyframes rana-salta { 0% { transform: translate(var(--de), var(--sube, 0)); } 50% { transform: translate(calc(var(--de) / 2), calc(var(--sube, 0px) / 2 - 20cqmin)) scale(1.08, .94); } 100% { transform: none; } }

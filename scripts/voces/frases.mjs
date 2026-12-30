@@ -11,7 +11,7 @@ import { createServer } from 'vite';
 const salida = process.argv[process.argv.indexOf('--salida') + 1] ?? 'frases.json';
 const s = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const de = (x) => s.ssrLoadModule(`/src/${x}`);
-const [{ crearRetos }, { LECCIONES, UNIDADES }, { CUENTOS }, { PIEZAS, CATEGORIAS }, { TEMAS }, { AVATARES }, { ORACIONES }, { DIBUJOS_VOZ }, { PARTES, ganaste, tambien }, { NOMBRE_COSA }] = await Promise.all(['core/retos.ts', 'data/curriculo.ts', 'data/cuentos.ts', 'data/coleccion.ts', 'scenes/temas.ts', 'ui/util.ts', 'data/oraciones.ts', 'art/indice.ts', 'tres/partes.ts', 'ui/sorpresas.ts'].map(de));
+const [{ crearRetos }, { LECCIONES, UNIDADES }, { CUENTOS }, { PIEZAS, CATEGORIAS }, { TEMAS }, { AVATARES }, { ORACIONES }, { DIBUJOS_VOZ }, { PARTES, ganaste, tambien }, { NOMBRE_COSA }, { MISIONES, TODOS_LOS_NUMEROS }, { EXAMENES, crearExamen }] = await Promise.all(['core/retos.ts', 'data/curriculo.ts', 'data/cuentos.ts', 'data/coleccion.ts', 'scenes/temas.ts', 'ui/util.ts', 'data/oraciones.ts', 'art/indice.ts', 'tres/partes.ts', 'ui/sorpresas.ts', 'core/numeros.ts', 'core/examenes.ts'].map(de));
 /** tipo → qué tan claro y lento se dice */
 const voz = new Map(); const fon = new Set();
 /** Con dos vocales separadas ya es una palabra, aunque sea corta. */
@@ -60,6 +60,11 @@ CATEGORIAS.forEach((c) => { di(c.nombre); if (c.completo) di(c.completo); if (c.
 di('Cuesta una moneda de plata'); di('Hoy vas a leer oraciones. ¡Arriba el telón!'); for (let n = 2; n <= 6; n++) di(`Cuesta ${n} monedas de plata`);
 for (let n = 2; n <= 40; n++) di(`Te faltan ${n} monedas. ¡Sigue jugando!`);
 for (let n = 2; n <= 20; n++) { di(`Te faltan ${n} monedas de oro`); di(`Tienes ${n} monedas de oro`); } di('Tienes 1 moneda de oro');
+// Números: las cifras sueltas, los lugares y todo lo que piden las misiones y los exámenes
+TODOS_LOS_NUMEROS.forEach((x) => di(x, 'palabra')); for (const x of ['un', 'una', 'más', 'menos', 'unidad', 'unidades', 'decena', 'decenas', 'centena', 'centenas', 'millar', 'millares']) di(x, 'palabra');
+MISIONES.forEach((m) => di(m.nombre)); EXAMENES.forEach((e) => di(e.nombre));
+const pide = (r) => [r.consigna, r.repite].flat().forEach((d) => { if (d.voz) di(d.voz, / /.test(d.voz) ? 'frase' : 'palabra'); });
+for (let k = 0; k < 120; k++) { MISIONES.forEach((m) => m.retos(Math.random).forEach(pide)); if (k < 60) EXAMENES.forEach((e) => crearExamen(e.id, k).forEach((q) => { pide(q.r); })); }
 void ORACIONES;
 writeFileSync(salida, JSON.stringify({ voz: Object.fromEntries(voz), fon: [...fon] }, null, 1));
 const n = {}; for (const t of voz.values()) n[t] = (n[t] ?? 0) + 1;

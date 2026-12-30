@@ -24,10 +24,13 @@ export const inicial = (): EstadoGuardado => ({
 });
 
 const nuevoPerfil = (d: Pick<Perfil, 'nombre' | 'avatar' | 'tema'>): Perfil => ({
-  ...d, id: id(), mayusculas: true, lectura: 'unidad', plata: 0, oro: 0, lecciones: {}, unidadesOro: [], cuentos: [], dominio: {}, reloj: 0, coleccion: [], regalos: [], armados: [], pelaje: 0,
+  ...d, id: id(), mayusculas: true, lectura: 'unidad', plata: 0, oro: 0, lecciones: {}, unidadesOro: [], cuentos: [], dominio: {}, reloj: 0, coleccion: [], regalos: [], armados: [], pelaje: 0, misiones: {}, medallas: {}, examenes: {},
 });
 /** Plata extra al terminar un cuento o un mundo, una sola vez cada uno. */
-export const REGALO = { cuento: 2, mundo: 3 };
+export const REGALO = { cuento: 2, mundo: 3, mision: 3 };
+/** Plata al día por repetir misiones: anima a practicar sin que sustituya a leer. */
+export const EXTRA_DIARIO = 3;
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 /** Entrega los regalos pendientes. También alcanza a quien ya había terminado cuentos antes de que existieran. */
 function regala(p: Perfil): Perfil {
   const ya = new Set(p.regalos ?? []); let plata = p.plata;
@@ -64,6 +67,10 @@ interface Acciones {
   completarLeccion(leccion: string): ResultadoLeccion;
   /** Devuelve la plata ganada: solo la primera vez. */
   completarCuento(unidad: number): number;
+  /** Devuelve la plata ganada: 3 la primera vez y 1 al repetir, con tope diario. */
+  completarMision(mision: string): number;
+  /** Anota el resultado; devuelve si ganó medalla y si es la primera (que además trae una moneda de oro). */
+  calificar(examen: string, aciertos: number, aprobado: boolean): { medalla: boolean; oro: number };
   comprarPieza(pieza: string): boolean;
   guardarPremio(p: Omit<Premio, 'id'> & { id?: string }): void;
   borrarPremio(id: string): void;
@@ -121,6 +128,19 @@ export const useEstado = create<EstadoGuardado & Acciones>()((set, get) => {
       if (!p || p.cuentos.includes(u)) return 0;
       editar((q) => regala({ ...q, cuentos: [...q.cuentos, u] }));
       return REGALO.cuento;
+    },
+    completarMision(m) {
+      const p = perfilActivo(get()); if (!p) return 0;
+      const veces = p.misiones?.[m] ?? 0; const extra = p.extra?.dia === hoy() ? p.extra : { dia: hoy(), n: 0 };
+      const plata = !veces ? REGALO.mision : extra.n < EXTRA_DIARIO ? 1 : 0;
+      editar(() => ({ plata: p.plata + plata, misiones: { ...p.misiones, [m]: veces + 1 }, extra: veces && plata ? { ...extra, n: extra.n + 1 } : extra }));
+      return plata;
+    },
+    calificar(id, aciertos, aprobado) {
+      const p = perfilActivo(get()); if (!p) return { medalla: false, oro: 0 };
+      const fecha = new Date().toISOString(); const ya = p.medallas?.[id]; const oro = aprobado && !ya ? 1 : 0;
+      editar(() => ({ oro: p.oro + oro, examenes: { ...p.examenes, [id]: { fecha, aciertos, veces: (p.examenes?.[id]?.veces ?? 0) + 1 } }, medallas: aprobado ? { ...p.medallas, [id]: { fecha: ya?.fecha ?? fecha, aciertos: Math.max(aciertos, ya?.aciertos ?? 0) } } : p.medallas }));
+      return { medalla: aprobado, oro };
     },
     comprarPieza(pid) {
       const p = perfilActivo(get());

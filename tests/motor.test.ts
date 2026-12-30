@@ -5,6 +5,7 @@ import { LECCIONES, leccionPorId, indiceDe, rasgosHasta } from '../src/data/curr
 import { analizar } from '../src/core/silabas';
 import { abierta, normalizar, perfilActivo, siguienteLeccion, useEstado, inicial, REGALO } from '../src/core/estado';
 import { PIEZAS } from '../src/data/coleccion';
+import { MISIONES } from '../src/core/numeros';
 import { ARTE, seConfunden } from '../src/art/indice';
 
 describe('repaso espaciado', () => {
@@ -143,7 +144,7 @@ describe('economía', () => {
     expect(useEstado.getState().canjes[0]).toMatchObject({ costo: 1, perfil: 'Leo' });
   });
   it('toda la colección se puede comprar con una vuelta al juego', () => {
-    expect(PIEZAS.reduce((a, x) => a + x.costo, 0)).toBeLessThanOrEqual(LECCIONES.length + 8 * (REGALO.mundo + REGALO.cuento));
+    expect(PIEZAS.reduce((a, x) => a + x.costo, 0)).toBeLessThanOrEqual(LECCIONES.length + 8 * (REGALO.mundo + REGALO.cuento) + MISIONES.length * REGALO.mision);
   });
   it('entrega una sola vez los regalos de cuentos y mundos, también a quien ya los había terminado', () => {
     const viejo = { id: 'x', nombre: 'Ana', plata: 5, cuentos: [1, 2], unidadesOro: [1] };

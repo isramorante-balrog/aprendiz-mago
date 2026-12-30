@@ -64,8 +64,8 @@ function Isla({ u, lado, estado, frac, oro, actual, suyo, onTocar }: { /** Adorn
 
 function BotonDock({ arte, nombre, onClick, color }: { arte: string; nombre: string; onClick: () => void; color: string }) {
   return (
-    <button type="button" aria-label={nombre} onClick={() => { fx.boton(); void decir(nombre); onClick(); }} className="flex min-w-[68px] flex-col items-center transition-transform active:translate-y-1 active:scale-95">
-      <span className="flex h-[clamp(66px,10vmin,92px)] w-[clamp(66px,10vmin,92px)] items-center justify-center rounded-[22px] p-1.5" style={{ background: color, boxShadow: `0 6px 0 color-mix(in srgb, ${color}, #000 32%), inset 0 3px 0 rgba(255,255,255,.4)` }}><Arte id={arte} vivo className="h-full w-full" /></span>
+    <button type="button" aria-label={nombre} onClick={() => { fx.boton(); void decir(nombre); onClick(); }} className="flex min-w-[64px] flex-col items-center transition-transform active:translate-y-1 active:scale-95">
+      <span className="flex h-[clamp(64px,10vmin,92px)] w-[clamp(64px,10vmin,92px)] items-center justify-center rounded-[22px] p-1.5" style={{ background: color, boxShadow: `0 6px 0 color-mix(in srgb, ${color}, #000 32%), inset 0 3px 0 rgba(255,255,255,.4)` }}><Arte id={arte} vivo className="h-full w-full" /></span>
       <span className="titulo-sombra mt-1 text-sm leading-none" style={{ WebkitTextStrokeWidth: 4 }}>{nombre}</span>
     </button>
   );
@@ -181,12 +181,13 @@ export function Mapa() {
       <Hud className="absolute inset-x-0 top-0" izquierda={
         <button type="button" aria-label={`${p.nombre}. Cambiar de personaje`} data-avatar onClick={() => { fx.boton(); setQuienSoy(true); }} className="carta relative h-[68px] w-[68px] !rounded-full p-1.5 transition-transform active:scale-90"><Avatar id={p.avatar} className="h-full w-full" /><span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-uva text-white" aria-hidden><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 3v5h-5M4 21v-5h5" /></svg></span></button>
       } titulo={cuantos > 1 ? <span className="titulo-sombra hidden truncate text-xl sm:block">{p.nombre}</span> : undefined} />
-      <nav className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-center gap-[clamp(6px,2.4vw,26px)] px-3" style={{ paddingBottom: 'max(10px, var(--s-abajo))' }}>
+      <nav className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-center gap-[clamp(3px,1.6vw,26px)] px-1.5" style={{ paddingBottom: 'max(10px, var(--s-abajo))' }}>
         <BotonDock arte={temaPorId(p.tema).icono} nombre="Aventura" color={temaPorId(p.tema).color} onClick={() => setTema(true)} />
+        <BotonDock arte="bloques" nombre="Misiones" color="#4fc08a" onClick={() => ir({ p: 'misiones' })} />
         <BotonDock arte="martillo" nombre="Taller" color="#a9b6d6" onClick={() => ir({ p: 'taller' })} />
         <BotonDock arte="cofre" nombre="Bóveda" color="#f5a83c" onClick={() => ir({ p: 'boveda' })} />
         <button type="button" aria-label="Zona de Padres" onClick={() => { fx.toque(); setAcceso(true); }} className="relative flex min-w-[64px] flex-col items-center text-white">
-          <span className="flex h-[clamp(66px,10vmin,92px)] w-[clamp(66px,10vmin,92px)] items-center justify-center rounded-[22px] bg-tinta/60"><IcPadres className="h-1/2 w-1/2" /></span>
+          <span className="flex h-[clamp(64px,10vmin,92px)] w-[clamp(64px,10vmin,92px)] items-center justify-center rounded-[22px] bg-tinta/60"><IcPadres className="h-1/2 w-1/2" /></span>
           <span className="titulo-sombra mt-1 text-sm leading-none" style={{ WebkitTextStrokeWidth: 4 }}>Papás</span>
           {nueva && <span className="absolute right-0 top-0 h-4 w-4 rounded-full border-2 border-white bg-coral" role="status" aria-label="Hay una actualización" />}
         </button>

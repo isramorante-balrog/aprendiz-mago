@@ -8,6 +8,7 @@ import { Boveda } from './screens/Boveda';
 import { Cuento } from './screens/Cuento';
 import { Leccion } from './screens/Leccion';
 import { Mapa } from './screens/Mapa';
+import { Examen, Mision, Misiones } from './screens/Misiones';
 import { Mundo } from './screens/Mundo';
 import { Padres } from './screens/Padres';
 import { NuevoPerfil, Perfiles } from './screens/Perfiles';
@@ -26,6 +27,9 @@ function Pantalla({ r }: { r: Ruta }) {
     case 'mundo': return <Mundo key={`${r.n}-${r.sigue ?? ''}`} n={r.n} sigue={r.sigue} />;
     case 'leccion': return <Leccion key={`${r.id}-${r.vuelta}`} id={r.id} />;
     case 'cuento': return <Cuento key={r.n} n={r.n} />;
+    case 'misiones': return <Misiones lado={r.lado} />;
+    case 'mision': return <Mision key={`${r.id}-${r.vuelta}`} id={r.id} />;
+    case 'examen': return <Examen key={`${r.id}-${r.vuelta}`} id={r.id} />;
     case 'taller': return <Taller />;
     case 'boveda': return <Boveda />;
     case 'padres': return <Padres />;

@@ -35,6 +35,7 @@ export function Detective({ reto, onAcierto, autoLee }: PropsJuego<'detective'>)
   const imagen = reto.opciones[0].arte;
   // Con palabras o sílabas largas, todas las burbujas se alargan igual
   const ancho = !imagen && reto.opciones.some((o) => (o.texto?.length ?? 0) > 2);
+  const larga = (reto.muestra?.texto?.length ?? 0) > 2;
   const enFila = !!(reto.muestra || reto.frase);
   return (
     <div className="flex h-full w-full flex-col items-center justify-evenly gap-2" style={{ containerType: 'size' }}>
@@ -46,8 +47,8 @@ export function Detective({ reto, onAcierto, autoLee }: PropsJuego<'detective'>)
         </div>
       )}
       {reto.muestra && (
-        <button type="button" className="carta a-entrar flex items-center justify-center p-3" style={{ width: '34cqmin', height: '34cqmin', minWidth: 96, minHeight: 96 }} aria-label="Escuchar otra vez" onClick={() => { fx.toque(); void decir(reto.repite); }}>
-          {reto.muestra.arte ? <Arte id={reto.muestra.arte} vivo className="h-full w-full" /> : <span className="lee text-silaba-a" style={{ fontSize: '26cqmin', lineHeight: 1 }}>{caso(reto.muestra.texto!)}</span>}
+        <button type="button" className="carta a-entrar flex items-center justify-center p-3" style={{ width: larga ? undefined : '34cqmin', height: larga ? '26cqmin' : '34cqmin', minWidth: 96, minHeight: 96, padding: larga ? '0 5cqmin' : undefined }} aria-label="Escuchar otra vez" onClick={() => { fx.toque(); void decir(reto.repite); }}>
+          {reto.muestra.arte ? <Arte id={reto.muestra.arte} vivo className="h-full w-full" /> : <span className="lee text-silaba-a" style={{ fontSize: larga ? `min(19cqmin, ${(112 / reto.muestra.texto!.length).toFixed(1)}cqw)` : '26cqmin', lineHeight: 1 }}>{larga ? <Palabra texto={reto.muestra.texto!} /> : caso(reto.muestra.texto!)}</span>}
         </button>
       )}
       <div className="flex w-full flex-wrap items-center justify-center" style={{ gap: '3cqmin' }}>

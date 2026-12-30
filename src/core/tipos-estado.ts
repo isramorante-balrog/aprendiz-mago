@@ -24,6 +24,14 @@ export interface Perfil {
   regalos?: string[];
   /** Proyectos cuya película de armado ya se vio. */
   armados?: string[];
+  /** Misiones de números terminadas: cuántas veces. */
+  misiones?: Record<string, number>;
+  /** Plata ganada hoy por repetir misiones. */
+  extra?: { dia: string; n: number };
+  /** Exámenes aprobados: cada uno vale una medalla. */
+  medallas?: Record<string, { fecha: string; aciertos: number }>;
+  /** Último resultado de cada examen, para los papás. */
+  examenes?: Record<string, { fecha: string; aciertos: number; veces: number }>;
   /** Color elegido para el unicornio. */
   pelaje?: number;
 }
