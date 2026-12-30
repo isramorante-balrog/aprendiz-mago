@@ -14,7 +14,7 @@ export const Arte = memo(function Arte({ id, className = '', color, accion, vivo
   const estilo = { ...(color ? { '--c': TONOS[color] } : {}), ...style } as React.CSSProperties;
   if (esFigura(id)) return (
     <div className={`arte flex justify-center ${accion && !POSE[accion] ? `act act-${accion}` : ''} ${className}`} style={style} role={etiqueta ? 'img' : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true}>
-      <Avatar id={id} vivo={vivo || !!accion} pose={accion && POSE[accion]} voltear={voltear} className="h-full w-full" />
+      <Avatar id={id} vivo={vivo || !!accion} pose={accion && POSE[accion]} voltear={voltear} cabe className="h-full w-full" />
     </div>
   );
   return (

@@ -22,9 +22,13 @@ const fallas = [];
 async function pagina(nombre, [width, height], tema = 'carros') {
   const pg = await b.newPage({ viewport: { width, height }, hasTouch: true });
   pg.on('pageerror', (e) => fallas.push(`${nombre}: ${e.message}`));
-  pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404|AudioContext/.test(m.text())) fallas.push(`${nombre}: consola: ${m.text().slice(0, 300)}`); });
+  pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404|AudioContext|GL Driver/.test(m.text())) fallas.push(`${nombre}: consola: ${m.text().slice(0, 300)}`); });
   await pg.route('https://api.github.com/**', (r) => r.fulfill({ status: 404, body: '{}' }));
   await pg.addInitScript((k) => { const t = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => t(f, (ms ?? 0) / k, ...a); }, RAPIDEZ);
+  // Sin tarjeta gráfica el 3D se come el procesador: aquí se prueba el juego, no la imagen
+  if (!capturas) await pg.addInitScript(() => { for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear']) WebGL2RenderingContext.prototype[f] = () => undefined; });
+  // El reloj de las animaciones corre más rápido para no tardar una hora
+  if (!capturas) await pg.addInitScript((k) => { const n = performance.now.bind(performance); const raf = window.requestAnimationFrame.bind(window); performance.now = () => n() * k; window.requestAnimationFrame = (f) => raf((t) => f(t * k)); }, 2.5);
   await pg.goto(URL);
   await pg.waitForFunction(() => window.__qa);
   await pg.evaluate((t) => { const s = window.__qa.useEstado.getState(); s.crearPerfil({ nombre: 'Leo', avatar: 'dragón', tema: t }); s.ajustar({ exploracion: true }); }, tema);
@@ -45,7 +49,9 @@ async function tocar(pg, sel) {
   throw new Error(`${sel} está tapado por ${tapa}`);
 }
 async function arrastrar(pg, de, a) {
-  const p = await centro(pg, de);
+  // Se espera a que el tablero termine de entrar
+  let p = await centro(pg, de);
+  for (let i = 0, igual = 0; i < 40 && igual < 3; i++) { await pg.waitForTimeout(50); const z = await centro(pg, de); igual = z && p && Math.hypot(z[0] - p[0], z[1] - p[1]) < 1 ? igual + 1 : 0; p = z; }
   const q = await centro(pg, a);
   if (!p || !q) throw new Error(`arrastre sin origen o destino: ${de} → ${a}`);
   await pg.mouse.move(...p);
@@ -58,6 +64,7 @@ const limpia = (s) => s.normalize('NFD').replace(/\u0301/g, '').normalize('NFC')
 /** Juega un minijuego con el dedo, siguiendo el gesto que el propio juego enseña. */
 async function arcade(pg, paso) {
   const t0 = Date.now();
+  let tapado = 0;
   const sigue = () => pg.evaluate((p) => window.__paso === p && window.__fase === 'juego' && !window.__juego.acabado, paso);
   await pg.waitForFunction(() => window.__juego && document.querySelector('.arcade canvas'));
   while (await sigue()) {
@@ -66,7 +73,10 @@ async function arcade(pg, paso) {
     // Lo que todavía no entra a la pantalla no se puede tocar
     const vp = pg.viewportSize();
     if (g?.pts.length && g.pts[0][0] > 0 && g.pts[0][1] > 0 && g.pts[0][0] < vp.width && g.pts[0][1] < vp.height) {
-      for (const [x, y] of g.pts) { const t = await pg.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest('.arcade') ? null : (e?.outerHTML.slice(0, 90) ?? 'fuera de la pantalla'); }, [x, y]); if (t && g.pts[0][0] === x && g.pts[0][1] === y) throw new Error(`minijuego tapado por ${t}`); }
+      // Algo que pasa por debajo del botón de salir se espera; si se queda ahí, es un error
+      const [x, y] = g.pts[0]; const t = await pg.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest('.arcade') ? null : (e?.outerHTML.slice(0, 90) ?? 'fuera de la pantalla'); }, [x, y]);
+      if (t) { tapado ||= Date.now(); if (Date.now() - tapado > 6000) throw new Error(`minijuego ${await pg.evaluate(() => window.__juego.reto.juego)} tapado en ${x | 0},${y | 0} de ${vp.width}×${vp.height} por ${t}`); await pg.waitForTimeout(80); continue; }
+      tapado = 0;
       await pg.mouse.move(...g.pts[0]);
       await pg.mouse.down();
       for (let i = 1; i < g.pts.length; i++) { const a = g.pts[i - 1]; for (let k = 1; k <= 4; k++) await pg.mouse.move(a[0] + ((g.pts[i][0] - a[0]) * k) / 4, a[1] + ((g.pts[i][1] - a[1]) * k) / 4); }
@@ -83,7 +93,14 @@ async function resolver(pg, conError) {
   const ficha = async (bueno, hueco, i) => {
     const j = await pg.evaluate((x) => [...document.querySelectorAll('[data-ficha]')].findIndex((e) => !e.disabled && e.dataset.ficha.normalize('NFD').replace(/\u0301/g, '').normalize('NFC') === x), limpia(bueno));
     await pg.evaluate((k) => { document.querySelectorAll('[data-ficha]').forEach((e, i) => (e.id = `ficha-${i}`)); }, j);
-    if (i % 2) await tocar(pg, `#ficha-${j}`); else await arrastrar(pg, `#ficha-${j}`, `[data-hueco="${hueco}"]`);
+    // Si el toque no entró, un niño lo intenta otra vez; a la tercera es un error
+    for (let k = 0; k < 3; k++) {
+      if (i % 2) await tocar(pg, `#ficha-${j}`); else await arrastrar(pg, `#ficha-${j}`, `[data-hueco="${hueco}"]`);
+      const puesta = await pg.waitForFunction(([k, p]) => window.__paso !== p || window.__fase !== 'juego' || (document.querySelector(`#ficha-${k}`)?.disabled ?? true), [j, paso], { timeout: 1200 }).then(() => true, () => false);
+      if (puesta) return;
+      console.log(`reintento ${r.modo} ${bueno} ${i % 2 ? 'toque' : 'arrastre'}`);
+    }
+    throw new Error(`la ficha ${bueno} no entra`);
   };
   await pg.waitForTimeout(r.modo === 'teatro' ? 750 : 160);
   // El tablero termina de acomodarse después de un minijuego
@@ -164,11 +181,11 @@ try {
     const dims = Object.values(VISTAS);
     const temas = ['carros', 'mecha', 'dinos', 'dragones', 'espacio', 'deportes', 'magia', 'princesas', 'pasteles', 'sirenas', 'unicornios'];
     let bien = 0;
-    await Promise.all([0, 1, 2].map(async (w) => {
+    await Promise.all([0, 1, 2, 3, 4].map(async (w) => {
       const pg = await pagina(`niño ${w}`, dims[(w + parte) % 5], temas[(w * 4 + parte) % 11]);
       for (let id; (id = cola.shift()); ) {
         try {
-          await jugar(pg, id); bien++;
+          const ini = Date.now(); await jugar(pg, id); bien++; console.log(`bien ${id} ${Math.round((Date.now() - ini) / 1000)} s`);
           const mudas = await pg.evaluate(() => { const x = window.__sinVoz ?? []; window.__sinVoz = []; return [...new Set(x)]; });
           if (mudas.length) fallas.push(`${id}: falta grabar ${mudas.join(' | ')}`);
         } catch (e) {

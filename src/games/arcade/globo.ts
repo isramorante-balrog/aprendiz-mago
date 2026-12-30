@@ -33,7 +33,7 @@ export class Globo extends Juego {
   /** El dedo se pone del lado contrario al que debe ir el globo. */
   gesto(): Gesto | null {
     const b = this.bl.filter((z) => z.nace > 0.7 && this.esBuena(z.q)).sort((p, q) => dist(p.x, p.y, this.g.x, this.g.y) - dist(q.x, q.y, this.g.x, this.g.y))[0];
-    if (!b || this.g.vy < -40) return null;
+    if (!b || this.g.vy < -40 || this.g.vy > 90) return null;
     const a = Math.atan2(b.y - this.g.y, b.x - this.g.x);
     return { tipo: 'toque', pts: [[this.g.x - Math.cos(a) * this.R * 0.7, this.g.y - Math.sin(a) * this.R * 0.7]] };
   }
@@ -42,9 +42,10 @@ export class Globo extends Juego {
     const d = dist(x, y, this.g.x, this.g.y);
     if (d > this.R * 2.1) return;
     let a = d < 6 ? -Math.PI / 2 : Math.atan2(this.g.y - y, this.g.x - x);
-    // Siempre sube, aunque se toque por arriba
-    if (Math.sin(a) > -0.3) a = Math.cos(a) >= 0 ? -0.5 : Math.PI + 0.5;
-    const f = 300;
+    // Tocarlo por arriba lo baja despacio, para alcanzar las estrellas de abajo; cerca del piso siempre sube
+    const baja = Math.sin(a) > 0.35 && this.g.y < this.piso - this.R * 4.5;
+    if (!baja && Math.sin(a) > -0.3) a = Math.cos(a) >= 0 ? -0.5 : Math.PI + 0.5;
+    const f = baja ? 170 : 300;
     this.g.vx = Math.cos(a) * f; this.g.vy = Math.sin(a) * f; this.g.apl = 1;
     fx.boing(); tacto.medio();
     this.ps.emitir(8, x, y, { f: 'estrella', vel: 130, tam: 5 });

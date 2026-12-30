@@ -181,7 +181,7 @@
 
 /* ── Compañero ── */
 /* Hojas de cuadros de los personajes animados */
-.cuadros { position: relative; }
+.cuadros { position: relative; pointer-events: none; }
 .cuadros > div { position: absolute; left: 50%; aspect-ratio: 1; background-repeat: no-repeat; animation: cuadros 1s steps(10) infinite; will-change: background-position; }
 @keyframes cuadros { from { background-position-x: 0; } to { background-position-x: 111.1112%; } }
 
@@ -210,7 +210,7 @@
   .lec-escena { left: 0; top: 0; width: 100%; height: 34%; border-radius: 0 0 34px 34px; box-shadow: 0 8px 0 rgba(255, 255, 255, .55); }
   .lec-juego { left: 14px; right: 14px; top: calc(34% + 22px); bottom: max(16px, var(--s-abajo)); }
   .lec-barra { right: 12px; }
-  .lec-compa { right: 8px; top: 22.5%; height: 11.2%; }
+  .lec-compa { left: 12px; top: 22.5%; height: 11.2%; }
 }
 .lec-juego, .lec-compa { transition: width .5s cubic-bezier(.4, 0, .2, 1), top .5s cubic-bezier(.4, 0, .2, 1); }
 /* Teatro: el escenario ocupa casi todo mientras se ordena la oración */
@@ -221,7 +221,7 @@
 @media (orientation: portrait) {
   .cine .lec-escena { top: -36%; }
   .cine .lec-juego { top: calc(max(8px, var(--s-arriba)) + 15% + 20px); }
-  .cine .lec-compa { top: calc(max(8px, var(--s-arriba)) + 74px); height: 9%; }
+  .cine .lec-compa { left: auto; right: 8px; top: calc(max(8px, var(--s-arriba)) + 74px); height: 9%; }
 }
 /* Constructor y Sílaba Perdida: en pantallas bajitas el dibujo pasa al lado */
 .armar { --aw: 90cqw; display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: space-evenly; }
@@ -248,7 +248,7 @@
 .accion .lec-barra { width: auto; pointer-events: none; }
 .accion .lec-barra button { pointer-events: auto; }
 .accion .lec-barra [role=progressbar] { display: none; }
-.accion .lec-compa { top: max(8px, var(--s-arriba)); right: calc(10px + var(--s-der)); bottom: auto; height: 74px; z-index: 11; }
+.accion .lec-compa { left: auto; top: max(8px, var(--s-arriba)); right: calc(10px + var(--s-der)); bottom: auto; height: 74px; z-index: 11; }
 @media (orientation: landscape) { .accion .lec-escena { left: 101%; } }
 @media (orientation: portrait) { .accion .lec-escena { top: -36%; } }
 /* Pieza ganada: la animación ocupa toda la pantalla, sin barra encima */

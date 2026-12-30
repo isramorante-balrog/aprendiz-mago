@@ -89,7 +89,7 @@ export function Ficha({ children, onSoltar, usada, sacude, tenue, brilla, classN
     <div className={sacude ? 'a-sacudir' : ''} key={sacude ?? 0}>
       <button type="button" aria-label={etiqueta} disabled={usada} data-ficha={clave} {...eventos}
         className={`carta relative flex min-h-[72px] items-center justify-center ${brilla ? 'a-brillar' : ''} ${className}`}
-        style={{ touchAction: 'none', minWidth: 64, zIndex: estado.activo ? 30 : 1, opacity: usada ? 0 : tenue ? 0.55 : 1, transform: `translate(${estado.dx}px, ${estado.dy}px) ${estado.activo ? 'scale(1.12) rotate(-2deg)' : ''}`, transition: estado.activo ? 'none' : 'transform .32s cubic-bezier(.3, 1.5, .5, 1), opacity .2s' }}>
+        style={{ touchAction: 'none', pointerEvents: usada ? 'none' : undefined, minWidth: 64, zIndex: estado.activo ? 30 : 1, opacity: usada ? 0 : tenue ? 0.55 : 1, transform: `translate(${estado.dx}px, ${estado.dy}px) ${estado.activo ? 'scale(1.12) rotate(-2deg)' : ''}`, transition: estado.activo ? 'none' : 'transform .32s cubic-bezier(.3, 1.5, .5, 1), opacity .2s' }}>
         {children}
       </button>
     </div>
