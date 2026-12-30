@@ -90,7 +90,7 @@ export function NuevoPerfil() {
           <div className="my-auto w-full">
             {paso === 0 && <div className="flex flex-col items-center gap-3"><Compa animo={habla ? 'habla' : 'calma'} className="a-flotar h-[min(30vmin,240px)] w-auto" /><input autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={16} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" aria-label="Nombre del niño o la niña" className="carta mx-auto block w-[min(88vw,520px)] px-6 py-5 text-center text-4xl font-semibold outline-none placeholder:text-tinta/30" /></div>}
             {paso === 1 && (
-              <div className="mx-auto grid max-w-[720px] grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+              <div className="mx-auto grid grid-cols-3 gap-3 sm:grid-cols-6" style={{ maxWidth: "min(720px, 130vh)" }}>
                 {AVATARES.map((a) => <button key={a} type="button" aria-label={a} aria-pressed={avatar === a} onClick={() => { fx.pop(); void decir(a); setAvatar(a); }} className="carta aspect-square p-2 transition-transform active:scale-90" style={avatar === a ? { outline: '7px solid #ffd84a', transform: 'scale(1.06)' } : undefined}><Arte id={a} vivo={avatar === a} className="h-full w-full" /></button>)}
               </div>
             )}

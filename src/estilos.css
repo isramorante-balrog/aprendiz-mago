@@ -202,6 +202,7 @@
   .lec-barra { right: 12px; }
   .lec-compa { right: 8px; top: 22.5%; height: 11.2%; }
 }
+@media (orientation: portrait) { .fase-final .lec-compa { top: 84%; } }
 .lec-juego, .lec-compa { transition: width .5s cubic-bezier(.4, 0, .2, 1), top .5s cubic-bezier(.4, 0, .2, 1); }
 /* Teatro: el escenario ocupa casi todo mientras se ordena la oración */
 @media (orientation: landscape) {

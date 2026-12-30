@@ -23,16 +23,21 @@ export function Cuento({ n }: { n: number }) {
   const [tocada, setTocada] = useState<number | null>(null);
   const habla = useHabla((s) => s.si);
   const turno = useRef(0);
+  const leyendo = useRef(-1);
   const total = cuento.paginas.length;
   const pg = cuento.paginas[pag];
   const fin = pag >= total;
 
   const revivir = () => { setVive(true); if (pg) sonarEscena(pg.escena); };
   const leer = async () => {
-    const mio = ++turno.current;
+    // Tocar muchas veces seguidas no reinicia la lectura
+    if (leyendo.current === turno.current) return;
+    const mio = (leyendo.current = ++turno.current);
     setVive(false);
     await decir([...(pg.narra ? [{ voz: pg.narra }, { pausa: 250 }] : []), { voz: pg.texto }]);
-    if (mio === turno.current) revivir();
+    if (mio !== turno.current) return;
+    leyendo.current = -1;
+    revivir();
   };
   useEffect(() => { musica('cuento'); return () => { turno.current = -99; }; }, []); // eslint-disable-line
   useEffect(() => {

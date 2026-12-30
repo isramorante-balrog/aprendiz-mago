@@ -217,7 +217,7 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
           <div className="a-moneda" style={{ width: paso === 'oro' ? 'min(40vmin,260px)' : 'min(32vmin,200px)' }}><Moneda tipo={paso} className="h-auto w-full drop-shadow-2xl" /></div>
           {paso === 'plata' && palabra && <Arte id={palabra} vivo className="a-brotar h-[22vmin] w-[22vmin]" />}
         </div>
-        <div className="carta px-6 py-2 text-[clamp(1.1rem,4vmin,1.7rem)] font-semibold">{paso === 'oro' ? `+1 moneda de oro por ${u.lema}` : palabra ? <>Ya puedes leer <Palabra texto={palabra} /></> : '+1 moneda de plata'}</div>
+        <div className="carta px-6 py-2 text-[clamp(1.1rem,4vmin,1.7rem)] font-semibold">{paso === 'oro' ? '+1 moneda de oro' : palabra ? <>Ya puedes leer <Palabra texto={palabra} /></> : '+1 moneda de plata'}</div>
         <div className={`flex flex-wrap items-center justify-center gap-4 pt-1 transition-opacity duration-300 ${botones ? '' : 'pointer-events-none opacity-0'}`} data-premio={botones ? 'listo' : ''}>
           <Boton color="crema" onClick={() => ir({ p: 'mapa' }, true)}>Mapa</Boton>
           {r.oro > 0 && <Boton color="uva" onClick={() => reemplazar({ p: 'cuento', n: l.unidad })}>Leer el cuento</Boton>}

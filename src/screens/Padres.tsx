@@ -332,10 +332,12 @@ export function Padres() {
   if (!p) return null;
   return (
     <main className="absolute inset-0 flex flex-col bg-[#f1edf9]">
-      <header className="flex items-center gap-3 bg-white px-3 pb-2 shadow-sm" style={{ paddingTop: 'max(8px, var(--s-arriba))', paddingLeft: 'max(12px, var(--s-izq))' }}><BotonAtras onClick={() => { if (!atras()) ir({ p: 'mapa' }, true); }} /><h1 className="text-2xl font-bold">Zona de Padres</h1></header>
-      <nav className="sin-barra flex gap-2 overflow-x-auto bg-white px-3 pb-3" role="tablist">
+      <div className="relative z-10 bg-white shadow-sm [@media(max-height:480px)]:flex [@media(max-height:480px)]:items-center">
+      <header className="flex shrink-0 items-center gap-3 px-3 pb-2" style={{ paddingTop: 'max(8px, var(--s-arriba))', paddingLeft: 'max(12px, var(--s-izq))' }}><BotonAtras onClick={() => { if (!atras()) ir({ p: 'mapa' }, true); }} /><h1 className="text-2xl font-bold">Zona de Padres</h1></header>
+      <nav className="sin-barra flex gap-2 overflow-x-auto px-3 pb-3 pt-1.5" role="tablist">
         {SECCIONES.map(([id, t]) => <button key={id} type="button" role="tab" data-seccion={id} aria-selected={sec === id} onClick={() => { fx.toque(); setSec(id); }} className={`relative min-h-14 shrink-0 rounded-2xl px-4 text-lg font-semibold ${sec === id ? 'bg-uva text-white' : 'bg-[#ece6fa]'}`}>{t}{id === 'acerca' && hay && <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full border-2 border-white bg-coral" />}</button>)}
       </nav>
+      </div>
       <div ref={caja} className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5" style={{ paddingBottom: 'max(24px, var(--s-abajo))' }}>
         <div className="mx-auto flex max-w-[960px] flex-col gap-4">
           {sec === 'progreso' && <Progreso />}

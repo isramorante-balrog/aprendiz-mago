@@ -19,8 +19,8 @@ export const CUENTOS: Cuento[] = [
     paginas: [
       { texto: 'Mamá puma pone la mesa.', escena: { fondo: 'casa', actores: [{ arte: 'mesa', x: 64, t: 1.1 }, { arte: 'puma', x: 30, accion: 'saluda' }] } },
       { texto: 'Papá sapo da la sopa.', escena: { fondo: 'casa', actores: [{ arte: 'sapo', x: 32, accion: 'salta' }, { arte: 'sopa', x: 68, t: 0.9, accion: 'come' }] } },
-      { texto: '¡Nada, pato, nada! ¡La sopa no!', escena: { fondo: 'casa', actores: [{ arte: 'pato', x: 50, y: 24, t: 0.7, accion: 'nada' }, { arte: 'sopa', x: 50, t: 1.4 }] } },
-      { texto: '¡Puma, sapo, pato: a la tina!', escena: { fondo: 'casa', actores: [{ arte: 'puma', x: 25, y: 22, t: 0.75, accion: 'baila' }, { arte: 'sapo', x: 50, y: 22, t: 0.7, accion: 'baila' }, { arte: 'pato', x: 75, y: 22, t: 0.7, accion: 'baila' }, { arte: 'tina', x: 50, t: 1.7 }] } },
+      { texto: '¡Nada, pato, nada! ¡La sopa no!', escena: { fondo: 'casa', actores: [{ arte: 'pato', x: 50, y: 60, t: 0.7, accion: 'nada' }, { arte: 'sopa', x: 50, t: 1.4 }] } },
+      { texto: '¡Puma, sapo, pato: a la tina!', escena: { fondo: 'casa', actores: [{ arte: 'puma', x: 30, y: 58, t: 0.75, accion: 'baila' }, { arte: 'sapo', x: 50, y: 58, t: 0.7, accion: 'baila' }, { arte: 'pato', x: 70, y: 58, t: 0.7, accion: 'baila' }, { arte: 'tina', x: 50, t: 1.7 }] } },
     ],
   },
   {

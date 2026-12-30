@@ -25,7 +25,7 @@ export function EscenaCanvas({ escena, className = '' }: { escena: EscenaTema; c
       const dt = Math.min(0.05, (t - previo) / 1000);
       previo = t;
       c.setTransform(d, 0, 0, d, 0, 0);
-      escena.cuadro(c, w, h, dt);
+      if (w > 1 && h > 1) escena.cuadro(c, w, h, dt);
       raf = requestAnimationFrame(paso);
     };
     raf = requestAnimationFrame(paso);

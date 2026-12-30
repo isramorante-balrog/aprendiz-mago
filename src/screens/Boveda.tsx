@@ -65,7 +65,7 @@ export function Boveda() {
       {ganado && (
         <Modal titulo="¡Premio ganado!" onCerrar={() => setGanado(null)} className="w-[min(92vw,460px)] text-center">
           <h2 className="titulo-mago text-4xl">¡Felicidades!</h2>
-          <FotoPremio foto={ganado.foto} icono={ganado.icono} className="a-flotar mx-auto my-4 h-44 w-44" />
+          <FotoPremio foto={ganado.foto} icono={ganado.icono} className="a-flotar mx-auto my-4 h-[min(11rem,34vh)] w-[min(11rem,34vh)]" />
           <p className="mb-4 text-2xl font-bold">{ganado.titulo}</p>
           <Boton color="verde" onClick={() => setGanado(null)}>¡Gracias!</Boton>
         </Modal>
