@@ -55,6 +55,25 @@ async function arrastrar(pg, de, a) {
 }
 const limpia = (s) => s.normalize('NFD').replace(/\u0301/g, '').normalize('NFC');
 
+/** Juega un minijuego con el dedo, siguiendo el gesto que el propio juego enseña. */
+async function arcade(pg, paso) {
+  const t0 = Date.now();
+  const sigue = () => pg.evaluate((p) => window.__paso === p && window.__fase === 'juego' && !window.__juego.acabado, paso);
+  await pg.waitForFunction(() => window.__juego && document.querySelector('.arcade canvas'));
+  while (await sigue()) {
+    if (Date.now() - t0 > 90000) throw new Error(`minijuego ${await pg.evaluate(() => window.__juego.reto.juego)} sin terminar (${await pg.evaluate(() => window.__juego.hechos)})`);
+    const g = await pg.evaluate(() => { const j = window.__juego; const g = j.t > 0.8 ? j.gesto() : null; const b = document.querySelector('.arcade').getBoundingClientRect(); const k = 1 / j.aUnidades(1); return g && { ...g, pts: g.pts.map(([x, y]) => [b.left + x * k, b.top + y * k]) }; });
+    if (g?.pts.length) {
+      for (const [x, y] of g.pts) { const t = await pg.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest('.arcade') ? null : (e?.outerHTML.slice(0, 90) ?? 'fuera de la pantalla'); }, [x, y]); if (t && g.pts[0][0] === x && g.pts[0][1] === y) throw new Error(`minijuego tapado por ${t}`); }
+      await pg.mouse.move(...g.pts[0]);
+      await pg.mouse.down();
+      for (let i = 1; i < g.pts.length; i++) { const a = g.pts[i - 1]; for (let k = 1; k <= 4; k++) await pg.mouse.move(a[0] + ((g.pts[i][0] - a[0]) * k) / 4, a[1] + ((g.pts[i][1] - a[1]) * k) / 4); }
+      await pg.mouse.up();
+      for (let i = 1; i < (g.veces ?? 1); i++) { await pg.waitForTimeout(40); await pg.mouse.click(...g.pts[0]); }
+    }
+    await pg.waitForTimeout(40);
+  }
+}
 async function resolver(pg, conError) {
   const r = await pg.evaluate(() => window.__reto);
   const paso = await pg.evaluate(() => window.__paso);
@@ -65,19 +84,14 @@ async function resolver(pg, conError) {
     if (i % 2) await tocar(pg, `#ficha-${j}`); else await arrastrar(pg, `#ficha-${j}`, `[data-hueco="${hueco}"]`);
   };
   await pg.waitForTimeout(r.modo === 'teatro' ? 750 : 160);
+  // El tablero termina de acomodarse después de un minijuego
+  if (r.modo !== 'arcade') await pg.waitForFunction(() => { const b = document.querySelector('.lec-juego').getBoundingClientRect(); const k = `${b.width},${b.top}`; const q = window.__caja === k; window.__caja = k; return q; }, null, { polling: 120 });
   switch (r.modo) {
     case 'detective':
       if (conError) { await tocar(pg, `[data-opcion="${r.correcta ? 0 : 1}"]`); await espera(); }
       await tocar(pg, `[data-opcion="${r.correcta}"]`);
       break;
-    case 'lluvia': {
-      const t0 = Date.now();
-      while ((await pg.evaluate((p) => window.__paso === p && window.__fase === 'juego', paso)) && Date.now() - t0 < 60000) {
-        await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-gota="si"]')].find((e) => { const q = e.getBoundingClientRect(); const c = e.offsetParent.getBoundingClientRect(); return q.top > c.top - 20 && q.bottom < c.bottom; }); g?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
-        await espera();
-      }
-      break;
-    }
+    case 'arcade': await arcade(pg, paso); break;
     case 'trazo':
       for (let v = 0; v < 12; v++) {
         const s = (await pg.evaluate(() => document.querySelector('[data-trazo="si"]')?.camino()))?.[0];
@@ -106,7 +120,7 @@ async function resolver(pg, conError) {
       break;
     }
   }
-  await pg.waitForFunction((p) => window.__paso !== p || window.__fase !== 'juego', paso, { timeout: 15000 });
+  await pg.waitForFunction((p) => window.__paso !== p || window.__fase !== 'juego', paso, { timeout: 45000 });
 }
 async function jugar(pg, id) {
   const antes = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0].plata);
@@ -135,7 +149,7 @@ try {
           if (hechos.has(k)) continue;
           hechos.add(k);
           await pg.evaluate((i) => window.__irA(i), i);
-          await pg.waitForTimeout(k === 'lluvia' ? 4200 : 1100);
+          await pg.waitForTimeout(k === 'arcade' ? 2600 : 1100);
           await pg.screenshot({ path: `${capturas}/${k}-${v}.png` });
         }
       }
@@ -146,12 +160,13 @@ try {
     const [parte, de] = (arg('parte') ?? '1/1').split('/').map(Number);
     const cola = ids.filter((_, i) => i % de === parte - 1);
     const dims = Object.values(VISTAS);
-    const temas = ['carros', 'mecha', 'dinos', 'dragones', 'espacio'];
+    const temas = ['carros', 'mecha', 'dinos', 'dragones', 'espacio', 'deportes', 'magia', 'princesas', 'pasteles', 'sirenas', 'unicornios'];
     let bien = 0;
     await Promise.all([0, 1, 2].map(async (w) => {
-      const pg = await pagina(`niño ${w}`, dims[(w + parte) % 5], temas[(w + parte) % 5]);
+      const pg = await pagina(`niño ${w}`, dims[(w + parte) % 5], temas[(w * 4 + parte) % 11]);
       for (let id; (id = cola.shift()); ) {
         try { await jugar(pg, id); bien++; } catch (e) {
+          console.log(`falla ${id}: ${e.message.split('\n')[0]}`);
           fallas.push(`${id} (${dims[(w + parte) % 5]}, paso ${await pg.evaluate(() => `${window.__paso} ${window.__reto?.modo}`)}): ${e.message.split('\n')[0]}`);
           await pg.screenshot({ path: `/tmp/falla-${id}.png` });
         }

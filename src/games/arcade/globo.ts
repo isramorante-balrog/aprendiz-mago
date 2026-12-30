@@ -75,7 +75,8 @@ export class Globo extends Juego {
     this.avatar(c, ax, piso + 24 - Math.abs(Math.sin(this.t * 8)) * 5 - this.pies * 16, Math.min(84, this.H * 0.25), { giro: (g.x - ax) * 0.002, voltear: g.x < ax });
     this.bl = this.bl.filter((b) => {
       b.nace = Math.min(1, b.nace + dt * 2.4);
-      const r = R * 0.92 * suave(b.nace);
+      const r = R * 0.92 * suave(Math.max(0, b.nace));
+      if (b.nace <= 0) return true;
       const y = b.y + Math.sin(this.t * 1.7 + b.f * 2) * 5;
       c.strokeStyle = 'rgba(120,70,40,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(b.x, -10); c.lineTo(b.x, y - r); c.stroke();
       if (this.ayuda && this.esBuena(b.q)) this.halo(c, b.x, y, r * 1.1);
@@ -86,6 +87,8 @@ export class Globo extends Juego {
       g.vx = Math.cos(a) * 130; g.vy = Math.sin(a) * 130 + 20; g.x = b.x + Math.cos(a) * (R + r * 0.9); g.y = y + Math.sin(a) * (R + r * 0.9);
       if (this.esBuena(b.q)) { this.acerto(b.q, b.x, y); return false; }
       fx.boing(); this.erro(b.q);
+      // Se esconde un momento: así nunca tapa el paso a la correcta
+      b.nace = -5;
       return true;
     });
     // Globo

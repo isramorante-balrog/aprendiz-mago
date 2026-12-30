@@ -79,6 +79,8 @@
 .a-entrar { animation: entrar .42s cubic-bezier(.2, 1.2, .4, 1) both; }
 .a-brotar { animation: brotar .55s cubic-bezier(.3, 1.3, .5, 1) both; }
 .a-flotar { animation: flotar 3.6s ease-in-out infinite; }
+@keyframes respirar { 50% { transform: scale(1.04, .97); } }
+.a-respirar { animation: respirar 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
 .a-sacudir { animation: sacudir .5s ease-in-out; }
 .a-latir { animation: latir 1.3s ease-in-out infinite; }
 .a-brillar { animation: brillar 1.1s ease-in-out infinite; }

@@ -204,8 +204,9 @@ export function crearRetos(l: Leccion, dominio: Dominios, reloj: number, az: Aza
           const otras = l.silabas.filter((x) => x !== v);
           return letras(v, otras.length ? otras : FIGURAS, `f:${v}`, { fon: v }, true);
         }
-        const mal = barajar(Object.entries(ini).filter(([k]) => k !== v).flatMap(([, xs]) => xs), az).slice(0, 5);
-        return empieza(v, v, ini[v], mal);
+        const mal = barajar(Object.entries(ini).filter(([k]) => k !== v).flatMap(([, xs]) => xs).filter((x) => !SIN_NOMBRE.has(x)), az).slice(0, 5);
+        const claros = (xs: string[]) => { const f = xs.filter((x) => !SIN_NOMBRE.has(x)); return f.length >= 3 ? f : xs; };
+        return empieza(v, v, claros(ini[v]), mal);
       }
       if (l.oraciones?.length) {
         const o = l.oraciones[nOracion++ % l.oraciones.length];
