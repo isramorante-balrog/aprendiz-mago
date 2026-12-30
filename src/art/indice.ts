@@ -20,3 +20,5 @@ const PARECIDOS = [
 export const seConfunden = (a: string, b: string) => a === b || PARECIDOS.some((g) => g.includes(a) && g.includes(b));
 /** Dibujos que un niño nombraría de otra forma: no sirven para adivinar cómo empiezan. */
 export const SIN_NOMBRE = new Set([...Object.keys(HEROES), 'uno', 'universo', 'meta', 'papa', 'mimo', 'pesa', 'lodo', 'soda', 'buque', 'gema', 'lata', 'tina', 'ola', 'cine', 'dino', 'bloques', 'amigos', 'premio', 'gol', 'nave', 'paquete', 'cráter', 'videojuego', 'juguete', 'parque', 'bosque', 'relámpago', 'dulce', 'balón', 'buque', 'coche', 'taxi', 'moño', 'nieve', 'reina', 'nido', 'pino', 'mamá', 'papá', 'bebé', 'niño', 'niña', 'meteorito', 'monstruo', 'pavo', 'puma', 'tigre', 'pila', 'remo', 'crayón', 'cebra']);
+/** Dibujos que la voz puede nombrar al tocarlos. */
+export const DIBUJOS_VOZ = Object.keys(ARTE).filter((x) => !/en juego$|~/.test(x));
