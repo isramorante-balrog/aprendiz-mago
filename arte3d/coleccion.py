@@ -12,6 +12,11 @@ def perfil(c, h, pts, ancho, color, x=0, y=0, b=.05, **k):
 
 
 def llanta(c, h, x, z, r, w, rin=O, rayos=5, taco=0):
+    if h == 'ruedas':  # cada eje es su propio hueso: si no, al girar unas llantas darían la vuelta a las otras
+        n = 1 + sum(k.startswith('ruedas') and k != 'ruedas' for k in c.nom); hueso = (f'ruedas{n}', 'raiz', np.array((0, r, z), float))
+        if 'ruedas' in c.nom: c.huesos[c.nom.index('ruedas')] = hueso
+        else: c.huesos.append(hueso)
+        c.nom = [k[0] for k in c.huesos]; h = hueso[0]
     for s in (1, -1):
         c.mas(h, B.torno(((r * .5, -w / 2), (r * .9, -w / 2), (r, -w * .3), (r, w * .3), (r * .9, w / 2), (r * .5, w / 2)), 26), K, (s * x, r, z), (0, 0, 90), lustre=.25, pincel=.8)
         c.mas(h, B.cilindro(r * .64, w * 1.03), rin, (s * x, r, z), (0, 0, 90), lustre=1)
@@ -104,7 +109,7 @@ def formula():
     for s in (1, -1): perfil(c, 'chasis', ((-1.1, .22), (.35, .22), (.4, .5), (.2, .62), (-1.1, .42)), .42, N, x=s * .5, b=.1, lustre=1); c.mas('chasis', B.caja(.3, .26, .08, .04), K, (s * .5, .44, .4))
     llanta(c, 'ruedas', .92, 1.35, .4, .4, N, 7); llanta(c, 'ruedas', .92, -1.35, .44, .5, N, 7)
     for s in (1, -1):
-        for z in (1.35, -1.35): c.mas('ruedas', B.cilindro(.035, .7, lados=8), ACERO, (s * .5, .46, z), (0, 0, 90)); c.mas('ruedas', B.cilindro(.03, .74, lados=8), ACERO, (s * .5, .36, z - .14), (0, 16 * s, 90))
+        for z in (1.35, -1.35): c.mas('chasis', B.cilindro(.035, .7, lados=8), ACERO, (s * .5, .46, z), (0, 0, 90)); c.mas('chasis', B.cilindro(.03, .74, lados=8), ACERO, (s * .5, .36, z - .14), (0, 16 * s, 90))
         c.mas('alas', B.caja(.06, .36, .5, .03), N, (s * .92, .3, 2.2)); c.mas('alas', B.caja(.06, .7, .56, .04), A, (s * .72, 1.04, -1.75))
     c.mas('alas', B.prisma(((-.22, 0), (.24, -.04), (.2, .05)), 1.8, .02), N, (0, .2, 2.24), LADO, lustre=1); c.mas('alas', B.prisma(((-.2, 0), (.12, -.02), (.1, .05)), 1.6, .02), W, (0, .34, 2.14), LADO); c.mas('alas', B.prisma(((-.26, 0), (.26, .04), (.24, .12), (-.28, .14)), 1.4, .02), N, (0, 1.26, -1.75), LADO, lustre=1); c.mas('alas', B.caja(.1, .6, .24, .03), K, (0, .86, -1.6))
     c.mas('detalles', B.torno(((.3, 0), (.36, .05), (.32, .14), (.24, .14)), 22), K, (0, .66, .18), esc=(.86, 1, 1.3)); c.mas('detalles', B.esfera(.24, 18), W, (0, .88, .08), lustre=1); c.mas('detalles', B.esfera(.245, 18), ('#8ae0ff', .3), (0, .88, .12), esc=(.9, .5, .95), lustre=1); c.mas('detalles', B.dona(.36, .04, 24, 8, 180), K, (0, .9, .16), (0, 0, 0)); c.mas('detalles', B.cilindro(.16, .02), W, (0, .56, 1.3), (12, 0, 0)); c.mas('detalles', B.prisma(tuple(estrella(.11, .5)), .03, .01), N, (0, .575, 1.3), (-78, 0, 0))
@@ -136,7 +141,7 @@ def rover():
     c = Cosa(chasis=(0, .7, 0), ruedas=(0, .3, 0), cuello=(0, 1.2, .4), brazo=(0, .8, .9)); A = '#ff9a3a'
     c.mas('chasis', B.caja(1.2, .44, 1.6, .1), W, (0, .92, -.1), lustre=.6); c.mas('chasis', B.caja(1.24, .1, 1.64, .03), A, (0, .8, -.1)); c.mas('chasis', B.caja(1.5, .05, 1.0, .02), W, (0, 1.2, -.42), (-6, 0, 0)); [c.mas('chasis', B.caja(.32, .06, .26, .01), ('#2f56d0', .15), (x, 1.225, -.42 + z), (-6, 0, 0), lustre=1) for x in (-.52, -.17, .17, .52) for z in (-.3, 0, .3)]
     for z in (.85, 0, -.85):
-        llanta(c, 'ruedas', .82, z, .32, .3, A, 5, 12); [c.mas('ruedas', B.cilindro(.05, .5, lados=8), ACERO, (s * .7, .52, z * .8), hacia=(-s * .3, .6, -z * .5)) for s in (1, -1)]
+        llanta(c, 'ruedas', .82, z, .32, .3, A, 5, 12); [c.mas('chasis', B.cilindro(.05, .5, lados=8), ACERO, (s * .7, .52, z * .8), hacia=(-s * .3, .6, -z * .5)) for s in (1, -1)]
     c.mas('cuello', B.cilindro(.08, .9), ACERO, (.0, 1.5, .5), lustre=1); c.mas('cuello', B.caja(.92, .46, .4, .14), W, (0, 2.06, .54), lustre=.8); c.mas('cuello', B.caja(.96, .1, .44, .04), A, (0, 2.28, .54))
     for s in (1, -1): c.mas('cuello', B.cilindro(.18, .12), K, (s * .22, 2.06, .74), (90, 0, 0)); c.mas('cuello', B.esfera(.15, 16), ('#5ad8ff', .9), (s * .22, 2.06, .8), esc=(1, 1, .4), lustre=1); c.mas('cuello', B.esfera(.05, 10), ('#ffffff', 1), (s * .22 + .05, 2.12, .86))
     c.mas('cuello', B.cilindro(.02, .5, lados=6), ACERO, (.34, 2.5, .4)); c.mas('cuello', B.esfera(.07, 10), ('#ff5a5a', 1), (.34, 2.78, .4))

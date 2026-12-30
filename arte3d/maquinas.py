@@ -137,7 +137,7 @@ def helados():
 
 # ── Construcción ──
 def aplanadora():
-    A = '#ffb51f'; c = Cosa(rodillo=(0, .75, 1.35), chasis=(0, .8, 0), ruedas=(0, .7, -1.2), cabina=(0, 1.5, -.3))
+    A = '#ffb51f'; c = Cosa(rodillo=(0, .78, 1.45), chasis=(0, .8, 0), ruedas=(0, .7, -1.2), cabina=(0, 1.5, -.3))
     c.mas('rodillo', B.torno(((.3, -.86), (.7, -.86), (.78, -.8), (.78, .8), (.7, .86), (.3, .86)), 34), ACERO, (0, .78, 1.45), aro_x, lustre=1, pincel=.6); cada(c, 'rodillo', B.cilindro(.42, .06), O, (.88, .78, 1.45), aro_x); [c.mas('rodillo', B.dona(.785, .015, 34, 6), G, (x, .78, 1.45), aro_x) for x in (-.4, 0, .4)]
     cada(c, 'chasis', B.caja(.14, .3, 1.7, .05), A, (.98, .86, .95)); c.mas('chasis', B.caja(2.1, .26, .3, .06), A, (0, 1.0, .34)); perfil(c, 'chasis', ((-1.95, .7), (.3, .7), (.3, 1.25), (-.5, 1.4), (-1.8, 1.5), (-2.0, 1.2)), 1.3, A, b=.1, pincel=.6); [c.mas('chasis', B.caja(1.0, .05, .06, .01), K, (0, .9 + i * .1, -1.98)) for i in range(5)]
     llanta(c, 'ruedas', .82, -1.2, .7, .5, O, 6, 12); cabina(c, 'cabina', 0, 1.4, -.35, 1.1, 1.05, 1.0, A, '#e8791a'); c.mas('cabina', B.torno(((.1, 0), (.1, .1), (0, .22)), 14), ('#ff7a2b', 1), (0, 2.56, -.35)); c.mas('chasis', B.cilindro(.08, .7), G, (.4, 1.8, -1.5)); foco(c, 'cabina', .4, 2.36, .26, .11); return c, dict(nombre='aplanadora')

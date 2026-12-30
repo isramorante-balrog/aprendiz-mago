@@ -32,7 +32,7 @@ function deLectura(unidad: number, az: Azar): Pregunta[] {
     for (const v of pincel.slice(0, 3)) r.push({ modo: 'trazo', claves: [`f:${v}`], texto: v, caso: 'preferido', consigna: [{ voz: 'Sigue el camino de estrellas y dibuja:' }, { fon: v }], repite: [{ fon: v }] });
     return alterna(r);
   }
-  const deLeccion = barajar(ls.flatMap((l) => [0, 1, 2, 3].flatMap(() => crearRetos(l, {}, 0, az))), az); const usadas = new Set<string>();
+  const deLeccion = barajar(ls.flatMap((l) => [0, 1].flatMap(() => crearRetos(l, {}, 0, az))), az); const usadas = new Set<string>();
   const toma = (modo: RetoExamen['modo'], n: number, sirve: (x: RetoExamen) => boolean = () => true) => { for (const x of deLeccion) { if (n <= 0) return; if (x.modo !== modo || !sirve(x as RetoExamen)) continue; const c = 'palabra' in x ? x.palabra : JSON.stringify('oracion' in x ? x.oracion : 'frase' in x ? x.frase : x); if (usadas.has(c)) continue; usadas.add(c); r.push(x as RetoExamen); n--; } };
   if (unidad === 8) { toma('teatro', 4); toma('detective', 6, (x) => 'frase' in x && !!x.frase); toma('teatro', PREGUNTAS - r.length); return alterna(r); }
   toma('constructor', 2); toma('perdida', 1);
