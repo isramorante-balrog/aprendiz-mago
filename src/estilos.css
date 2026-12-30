@@ -234,3 +234,9 @@
 @media (orientation: landscape) { .accion .lec-escena { left: 101%; } }
 @media (orientation: portrait) { .accion .lec-escena { top: -36%; } }
 .fase-final .lec-escena, .fase-premio .lec-escena { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; z-index: 5; }
+/* En teléfonos angostos la palabra del minijuego cabe entre los dos botones */
+@media (max-width: 430px) {
+  .arcade-marca .carta { gap: 4px; padding: 3px 7px; }
+  .arcade-marca .carta .arte { width: 34px; height: 34px; }
+  .arcade-marca .carta .lee { min-width: 26px; height: 36px; padding: 0 5px; font-size: 1.1rem; }
+}

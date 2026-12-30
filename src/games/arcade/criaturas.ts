@@ -8,7 +8,7 @@ type Cx = CanvasRenderingContext2D;
 interface Bicho { nombre: string; cuerpo: string; panza: string; forma: 'gota' | 'bola' | 'larga' | 'cubo' | 'nube'; orejas: 'punta' | 'larga' | 'cuerno' | 'hoja' | 'antena' | 'aleta' | 'llama'; cola: string }
 /** Criaturas originales de la app. */
 export const CRIATURAS: Bicho[] = [
-  { nombre: 'Chispín', cuerpo: '#ffd23f', panza: '#fff3b8', forma: 'bola', orejas: 'larga', cola: '#ff8a2b' },
+  { nombre: 'Chispín', cuerpo: '#36c5b0', panza: '#d3f7ea', forma: 'nube', orejas: 'larga', cola: '#ff9f43' },
   { nombre: 'Hojita', cuerpo: '#6cc56a', panza: '#d9f5c4', forma: 'gota', orejas: 'hoja', cola: '#3f8a45' },
   { nombre: 'Brasita', cuerpo: '#ff7a3d', panza: '#ffe0a8', forma: 'gota', orejas: 'llama', cola: '#ffc72e' },
   { nombre: 'Gotín', cuerpo: '#4fb8ee', panza: '#d5f2ff', forma: 'bola', orejas: 'aleta', cola: '#2f7fd6' },
@@ -31,12 +31,12 @@ export function pintaCriatura(c: Cx, i: number, x: number, base: number, alto: n
   const el = (cx: number, cy: number, rx: number, ry: number, f: string, g = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(cx, cy, rx, ry, g, 0, 6.3); c.fill(); };
   const pa = (f: string, d: string) => { c.fillStyle = f; c.fill(new Path2D(d)); };
   c.save(); c.translate(30, -24); c.rotate(Math.sin(t * 5 + i) * 0.2);
-  if (b.orejas === 'llama') { pa(b.cola, 'M0 0Q26 -4 22 -34Q34 -12 30 4Q18 18 0 8Z'); pa('#ff4d3a', 'M4 4Q20 2 20 -16Q26 0 20 8Q12 14 4 8Z'); } else if (b.orejas === 'larga') pa(b.cola, 'M0 0L18 -10L12 -20L32 -34L24 -18L32 -12L10 8Z'); else pa(b.cola, 'M0 -2Q24 -26 34 -12Q34 6 0 10Z');
+  if (b.orejas === 'llama') { pa(b.cola, 'M0 0Q26 -4 22 -34Q34 -12 30 4Q18 18 0 8Z'); pa('#ff4d3a', 'M4 4Q20 2 20 -16Q26 0 20 8Q12 14 4 8Z'); } else if (b.orejas === 'larga') pa(b.cola, 'M0 4Q14 -2 16 -12Q8 -26 22 -30Q38 -30 34 -14Q30 6 4 12Z'); else pa(b.cola, 'M0 -2Q24 -26 34 -12Q34 6 0 10Z');
   c.restore();
   // Orejas detrás
   const par = (f: () => void) => { f(); c.save(); c.scale(-1, 1); f(); c.restore(); };
   if (b.orejas === 'punta') par(() => { pa(b.cuerpo, 'M10 -76L34 -104L38 -62Z'); pa(b.cola, 'M18 -78L31 -94L33 -68Z'); });
-  if (b.orejas === 'larga') par(() => { c.save(); c.rotate(Math.sin(t * 3 + i) * 0.05); pa(b.cuerpo, 'M8 -78Q26 -122 42 -112Q46 -92 28 -66Z'); pa('#2b2350', 'M30 -112Q42 -116 43 -108Q44 -100 38 -92Z'); c.restore(); });
+  if (b.orejas === 'larga') par(() => { c.save(); c.rotate(Math.sin(t * 3 + i) * 0.05); pa(b.cuerpo, 'M8 -78Q26 -122 42 -112Q46 -92 28 -66Z'); pa(b.cola, 'M30 -112Q42 -116 43 -108Q44 -100 38 -92Z'); c.restore(); });
   if (b.orejas === 'cuerno') par(() => pa('#fff3d6', 'M16 -80Q18 -98 32 -102Q28 -84 30 -72Z'));
   if (b.orejas === 'aleta') par(() => pa(b.cola, 'M30 -60Q58 -84 56 -52Q58 -34 32 -42Z'));
   if (b.orejas === 'antena') par(() => { c.strokeStyle = b.cola; c.lineWidth = 4; c.beginPath(); c.moveTo(12, -78); c.quadraticCurveTo(16, -98, 26, -100); c.stroke(); el(27, -101, 6, 6, b.cola); });
@@ -166,8 +166,8 @@ export class Criaturas extends Juego {
     const R = 27 * esc;
     if (o.e === 'listo') this.resplandor(c, o.x, o.y, 62, '140,240,255', 0.55);
     c.save(); c.translate(o.x, o.y); c.rotate(o.giro);
-    this.circulo(c, 0, 0, R, '#6a45d8'); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, R, 0, Math.PI); c.fill();
-    this.caja(c, -R, -R * 0.13, R * 2, R * 0.26, 0, '#2b2350'); this.circulo(c, 0, 0, R * 0.38, '#2b2350'); this.estrella(c, 0, 0, R * 0.32, '#fff'); this.brillo(c, 0, 0, R);
+    this.circulo(c, 0, 0, R, '#6a45d8'); this.circulo(c, R * 0.12, R * 0.14, R * 0.8, '#8a68f0'); this.circulo(c, R * 0.2, R * 0.24, R * 0.55, '#b79bff');
+    c.strokeStyle = '#7ff0ff'; c.lineWidth = R * 0.1; c.beginPath(); c.ellipse(0, 0, R * 1.18, R * 0.36, -0.5, 0, 6.3); c.stroke(); this.estrella(c, 0, 0, R * 0.56, '#ffd84a'); this.brillo(c, 0, 0, R);
     c.restore();
   }
 }
