@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { create } from 'zustand';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import type { Dicho } from '../core/retos';
 import { useEstado } from '../core/estado';
@@ -22,6 +23,9 @@ export const elegirIdioma = (disponibles: string[]): string | null => {
   }
   return null;
 };
+
+/** `si` es verdadero mientras suena la voz: mueve la boca del Compañero Mago. */
+export const useHabla = create(() => ({ si: false }));
 
 type Motor = 'nativo' | 'web' | 'ninguno';
 let motor: Motor = 'ninguno';
@@ -124,6 +128,7 @@ async function fonema(k: string, t: number): Promise<void> {
 
 export function callar() {
   turno++;
+  useHabla.setState({ si: false });
   agachar(false);
   try { sonando?.stop(); } catch { /* ya terminó */ }
   sonando = null;
@@ -136,6 +141,7 @@ export async function decir(que: string | Dicho[]): Promise<void> {
   const mio = turno;
   const partes: Dicho[] = typeof que === 'string' ? [{ voz: que }] : que;
   agachar(true);
+  useHabla.setState({ si: true });
   // Une frases contiguas para que la entonación sea natural.
   const juntas: Dicho[] = [];
   for (const p of partes) {
@@ -149,5 +155,8 @@ export async function decir(que: string | Dicho[]): Promise<void> {
     else if ('fon' in p) await fonema(p.fon, mio);
     else await espera(p.pausa);
   }
-  if (mio === turno) agachar(false);
+  if (mio === turno) {
+    agachar(false);
+    useHabla.setState({ si: false });
+  }
 }
