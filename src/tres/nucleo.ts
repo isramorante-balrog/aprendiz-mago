@@ -16,6 +16,10 @@ export function motor3(): T.WebGLRenderer {
   return motor;
 }
 
+let sirve: boolean | undefined;
+/** Algunos equipos muy viejos no tienen WebGL: la app sigue, sin las aventuras animadas. */
+export const hay3D = () => { if (sirve === undefined) { try { sirve = !!motor3().getContext(); } catch { sirve = false; } } return sirve; };
+
 /** Escena 2.5D: actores, cámara, guion y efectos con un mismo reloj. */
 export abstract class Escena3 {
   readonly s = new T.Scene();
@@ -50,23 +54,26 @@ export abstract class Escena3 {
   lineas(k: number, dur: number, tipo: 'uLineas' | 'uPlanas' = 'uLineas') { const u = this.velo.u[tipo]; u.value = k; this.d.pasa(dur, (x) => { u.value = k * (1 - x); }, 'e'); }
   destello(color: string, dur = 0.3, k = 1) { this.velo.u.uDC.value.set(color); this.d.pasa(dur, (x) => { this.velo.u.uDestello.value = k * (1 - x); }, 'd'); }
   protected abstract vive(dt: number, real: number): void;
+  /** Un cuadro: avanza en pasos cortos, así un teléfono lento salta cuadros en lugar de ir en cámara lenta. */
   cuadro(r: T.WebGLRenderer, w: number, h: number, real: number) {
+    const n = Math.max(1, Math.ceil(real / 0.034)); for (let i = 0; i < n; i++) this.avanza(real / n, w / h);
+    this.velo.u.uAsp.value = w / h; r.render(this.s, this.cam.c);
+  }
+  private avanza(real: number, aspecto: number) {
     const dt = this.d.paso(real);
     this.t += dt; LUZ.uT.value = this.t;
     this.vive(dt, real);
     for (const f of [...this.pasos]) f(dt);
-    this.cam.paso(dt || real * 0.2, w / h);
+    this.cam.paso(dt || real * 0.2, aspecto);
     this.sol.position.copy(LUZ.uDir.value).multiplyScalar(26).add(this.sol.target.position);
     for (const e of this.ens.values()) e.paso(dt, this.cam.c);
     for (const o of this.ondas) o.paso(dt);
     for (const c of this.chispazos) c.paso(dt, this.cam.c);
-    this.velo.u.uAsp.value = w / h;
-    r.render(this.s, this.cam.c);
   }
   limpiaEfectos() { for (const e of this.ens.values()) e.limpia(); LUZ.uImpacto.value = 0; }
   fuera() { this.limpiaEfectos(); this.d.limpia(); suelta(this.s); }
 }
 /** Libera la memoria de video de lo que ya no se usa (los moldes compartidos se conservan). */
 export function suelta(o: T.Object3D) {
-  o.traverse((x) => { const m = x as T.Mesh; if (!m.isMesh) return; if (!(m as unknown as T.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose()); });
+  o.traverse((x) => { const m = x as T.Mesh; if (!m.isMesh) return; const k = m as unknown as T.SkinnedMesh; if (k.isSkinnedMesh) k.skeleton.dispose(); else m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose()); });
 }

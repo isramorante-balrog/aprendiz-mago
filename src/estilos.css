@@ -204,7 +204,6 @@
   .lec-barra { right: 12px; }
   .lec-compa { right: 8px; top: 22.5%; height: 11.2%; }
 }
-@media (orientation: portrait) { .fase-final .lec-compa { top: 84%; } }
 .lec-juego, .lec-compa { transition: width .5s cubic-bezier(.4, 0, .2, 1), top .5s cubic-bezier(.4, 0, .2, 1); }
 /* Teatro: el escenario ocupa casi todo mientras se ordena la oración */
 @media (orientation: landscape) {
@@ -233,7 +232,16 @@
 .accion .lec-compa { top: max(8px, var(--s-arriba)); right: calc(10px + var(--s-der)); bottom: auto; height: 74px; z-index: 11; }
 @media (orientation: landscape) { .accion .lec-escena { left: 101%; } }
 @media (orientation: portrait) { .accion .lec-escena { top: -36%; } }
-.fase-final .lec-escena, .fase-premio .lec-escena { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; z-index: 5; }
+/* Pieza ganada: la animación ocupa toda la pantalla, sin barra encima */
+.celebrando .lec-juego { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.letrero { position: absolute; z-index: 3; left: 50%; pointer-events: none; text-align: center; font-family: var(--font-titulo, 'Fredoka'), sans-serif; font-weight: 700; line-height: 1.05; width: max-content; max-width: 94%; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .2em #2b1a5e; animation: letrero .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.letrero-heroe { top: 12%; font-size: clamp(2.2rem, 11vmin, 6.4rem); color: #ffe14a; }
+.letrero-grito { top: 14%; font-size: clamp(2.6rem, 14vmin, 8rem); color: #ff9a2e; rotate: -4deg; }
+.letrero-cuenta { top: 22%; font-size: clamp(6rem, 40vmin, 22rem); }
+.letrero-pieza { bottom: max(7%, var(--s-abajo)); font-size: clamp(1.9rem, 8.4vmin, 5rem); -webkit-text-stroke: 0; color: #2b1a5e; background: #ffe14a; border-radius: 999px; padding: .28em .9em .34em; box-shadow: 0 .14em 0 #d98a12, 0 0 0 .1em #fff, 0 .4em .7em rgba(20, 10, 50, .4); }
+@keyframes letrero { from { transform: translateX(-50%) scale(.2); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+.lec-saltar { position: absolute; z-index: 4; right: max(14px, var(--s-der)); bottom: max(14px, var(--s-abajo)); width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(27, 20, 66, .5); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .75); }
+.celebrando .lec-escena, .fase-final .lec-escena, .fase-premio .lec-escena { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; z-index: 5; }
 /* En teléfonos angostos la palabra del minijuego cabe entre los dos botones */
 @media (max-width: 430px) {
   .arcade-marca .carta { gap: 4px; padding: 3px 7px; }

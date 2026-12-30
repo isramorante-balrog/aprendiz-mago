@@ -21,7 +21,7 @@ export class Enjambre extends T.Group {
   constructor(readonly tipo: Tipo, private max = 90) {
     super();
     const luz = tipo === 'humo' || tipo === 'roca' || tipo === 'gota' ? 1 : tipo === 'estrella' ? 0.5 : 0;
-    const v = (gordo: number) => `varying vec3 vN; varying vec3 vC; varying vec3 vP; void main(){ vC=instanceColor; mat4 m=modelMatrix*instanceMatrix; vN=normalize(mat3(m)*normal); vec4 w=m*vec4(position,1.0); w.xyz+=vN*${gordo.toFixed(4)}*clamp(length(cameraPosition-w.xyz),2.0,26.0); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+    const v = (gordo: number) => `varying vec3 vN; varying vec3 vC; varying vec3 vP; void main(){ vC=instanceColor; mat4 m=modelMatrix*instanceMatrix; vN=normalize(mat3(m)*normal); vec4 w=m*vec4(position,1.0); w.xyz+=vN*min(${gordo.toFixed(4)}*clamp(length(cameraPosition-w.xyz),2.0,26.0), 0.14*length(m[0].xyz)); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
     const g = geometria(tipo);
     const mat = new T.ShaderMaterial({ side: luz === 1 ? T.FrontSide : T.DoubleSide, vertexShader: v(0), fragmentShader: `uniform vec3 uDir,uSombra; uniform float uImpacto; uniform vec3 uImpA,uImpB; varying vec3 vN; varying vec3 vC; varying vec3 vP; void main(){ float l=dot(normalize(vN),uDir)*0.5+0.5; float d=smoothstep(0.42,0.48,l); vec3 c=mix(vC, mix(vC*mix(uSombra,vec3(1.0),0.35),vC,d)+0.10*smoothstep(0.8,0.86,l), ${luz.toFixed(1)}); if(uImpacto>0.5) c=dot(c,vec3(0.33))>0.5?uImpA:uImpB; gl_FragColor=vec4(c,1.0);} ` });
     Object.assign(mat.uniforms, LUZ);

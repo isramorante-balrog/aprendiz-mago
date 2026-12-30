@@ -14,12 +14,15 @@ import { Parejas } from '../games/Parejas';
 import { Teatro } from '../games/Teatro';
 import { Trazo } from '../games/Trazo';
 import { useDespues } from '../games/comun';
-import { EscenaCanvas } from '../scenes/EscenaCanvas';
-import { crearEscena, temaPorId, type InfoTema } from '../scenes/temas';
+import { temaPorId, type InfoTema } from '../scenes/temas';
+import { modeloDe } from '../tres/avatares';
+import { Lienzo3D } from '../tres/Lienzo3D';
+import { hay3D } from '../tres/nucleo';
+import { crearAventura } from '../tres/temas3';
 import { Arte } from '../ui/Arte';
 import { Boton, BotonSostener, chispear } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
-import { IcBocina, IcPlay, Moneda } from '../ui/iconos';
+import { IcAdelante, IcBocina, IcPlay, Moneda } from '../ui/iconos';
 import { atras, ir, reemplazar, useNav } from '../ui/nav';
 import { Palabra, useCaso } from '../ui/Texto';
 
@@ -50,26 +53,46 @@ export function Leccion({ id }: { id: string }) {
   const p0 = inicio.current;
   const tema = temaPorId(p0.tema);
   const retos = useMemo(() => crearRetos(l, p0.dominio, p0.reloj), [l, p0]);
-  const escena = useMemo(() => crearEscena(tema.id, retos.length, p0.reloj), [tema, retos, p0]);
+  const escena = useMemo(() => (hay3D() ? crearAventura(tema.id, retos.length, p0.reloj, modeloDe(p0.avatar)) : null), [tema, retos, p0]);
   const autoLee = leeSola(p0, l.unidad);
   const [fase, setFase] = useState<'presenta' | 'juego' | 'final' | 'premio'>('presenta');
   const [n, setN] = useState(0);
   const [resultado, setResultado] = useState<ResultadoLeccion | null>(null);
-  const [grito, setGrito] = useState<{ t: string; k: number } | null>(null);
+  const [letrero, setLetrero] = useState<{ t: string; clase?: string; k: number } | null>(null);
+  const [saltable, setSaltable] = useState(false);
   const [celebra, setCelebra] = useState(false);
   const habla = useHabla((s) => s.si);
   const despues = useDespues();
   const saltando = useRef(false);
+  const fin = useRef(false);
 
+  useEffect(() => {
+    if (!escena) return;
+    let k = 0;
+    escena.alLetrero = (t) => setLetrero(t && { ...t, k: ++k });
+    escena.alDecir = (t) => void decir(t, true);
+    return () => { escena.alLetrero = escena.alDecir = () => undefined; escena.fuera(); };
+  }, [escena]);
+  const premiar = useCallback(() => { if (fin.current) return; fin.current = true; setLetrero(null); fx.fanfarria(); setFase('premio'); }, []);
+  const terminar = useCallback(() => {
+    setFase('final');
+    setCelebra(true);
+    if (!escena) return despues(1800, premiar);
+    escena.alAcabar = premiar;
+    escena.terminar();
+    despues(3500, () => setSaltable(true));
+    // Nadie se queda atorado si algo falla en el camino
+    despues(75000, premiar);
+  }, [escena, despues, premiar]);
   useEffect(() => { musica(fase === 'final' ? null : 'leccion'); }, [fase]);
   useEffect(() => { useNav.setState({ guardia: () => fase !== 'premio' }); }, [fase]);
   useEffect(() => {
-    if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); }, __final: () => { setFase('final'); setCelebra(true); escena.terminar(); } });
+    if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); }, __final: terminar, __escena: escena });
     if (fase !== 'juego') return;
     saltando.current = false;
     const t = setTimeout(() => void decir(consignaDe(retos[n], autoLee), true), 380);
     return () => clearTimeout(t);
-  }, [fase, n, retos, autoLee]);
+  }, [fase, n, retos, autoLee, terminar, escena]);
 
   const acierto = useCallback((alPrimero: boolean) => {
     if (saltando.current) return;
@@ -78,32 +101,34 @@ export function Leccion({ id }: { id: string }) {
     useEstado.getState().anotar(r.claves, alPrimero);
     fx.acierto(n);
     tacto.exito();
-    escena.acierto();
     setCelebra(true);
-    setGrito({ t: tema.grito[n % tema.grito.length], k: n });
-    void decir([...refuerzo(r), { pausa: 60 }]);
-    despues(1000, () => setCelebra(false));
-    despues(1650, () => {
-      setGrito(null);
-      if (n + 1 < retos.length) return setN(n + 1);
+    let listo = false;
+    const sigue = () => {
+      if (listo) return;
+      listo = true;
+      setLetrero(null);
+      if (n + 1 < retos.length) { setCelebra(false); return setN(n + 1); }
       // Se guarda antes de la fiesta: nada se pierde si se cierra la app
       setResultado(useEstado.getState().completarLeccion(l.id));
       void guardarYa();
-      setFase('final');
-      setCelebra(true);
-      escena.terminar();
-      despues(5200, () => { fx.fanfarria(); setFase('premio'); });
-    });
-  }, [n, retos, escena, tema, l, despues]);
+      terminar();
+    };
+    // Primero se oye lo que leyó; luego llega la pieza ganada
+    const dicho = decir([...refuerzo(r), { pausa: 60 }]);
+    const tope = new Promise((ok) => setTimeout(ok, 2200));
+    void Promise.all([Promise.race([dicho, tope]), new Promise((ok) => setTimeout(ok, 650))]).then(() => { if (escena) escena.gana(n, sigue); else despues(700, sigue); });
+  }, [n, retos, escena, l, despues, terminar]);
 
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __gana: () => acierto(true) }); }, [acierto]);
   const repetir = () => { fx.toque(); void decir(fase === 'juego' ? retos[n].consigna : [{ voz: '¡Vamos a jugar!' }]); };
   const r = retos[n];
   const props = { tema, autoLee, onAcierto: acierto };
   return (
-    <main className={`leccion fase-${fase} ${fase === 'juego' && !celebra ? (r.modo === 'teatro' ? 'cine' : r.modo === 'arcade' ? 'accion' : '') : ''}`} style={{ ['--a' as string]: UNIDADES[l.unidad - 1].colores.cielo, ['--b' as string]: UNIDADES[l.unidad - 1].colores.cielo2 }}>
-      <section className="lec-escena" onPointerDown={(e) => { if (fase !== 'presenta') chispear(e.clientX, e.clientY, 8); }}>
-        <EscenaCanvas escena={escena} />
-        {grito && <div key={grito.k} className="a-brotar titulo-mago pointer-events-none absolute inset-x-0 top-[26%] text-center text-[clamp(1.6rem,5vmin,3.2rem)]">{grito.t}</div>}
+    <main className={`leccion fase-${fase} ${fase === 'juego' && celebra ? 'celebrando' : ''} ${fase === 'juego' && !celebra ? (r.modo === 'teatro' ? 'cine' : r.modo === 'arcade' ? 'accion' : '') : ''}`} style={{ ['--a' as string]: UNIDADES[l.unidad - 1].colores.cielo, ['--b' as string]: UNIDADES[l.unidad - 1].colores.cielo2 }}>
+      <section className="lec-escena" onPointerDown={(e) => { if (fase === 'presenta') return; chispear(e.clientX, e.clientY, 8); if (fase === 'juego' && celebra) escena?.salta(); }}>
+        {escena && <Lienzo3D escena={escena} activa={fase !== 'premio' && !(fase === 'juego' && !celebra && (retos[n].modo === 'arcade' || retos[n].modo === 'teatro'))} />}
+        {letrero && <div key={letrero.k} className={`letrero letrero-${letrero.clase ?? 'heroe'}`} aria-hidden>{letrero.t}</div>}
+        {fase === 'final' && saltable && <button type="button" className="lec-saltar" aria-label="Saltar la animación" onClick={() => { fx.toque(); premiar(); }}><IcAdelante className="h-8 w-8" /></button>}
       </section>
       <section className="lec-juego">
         {fase === 'presenta' && <Presenta l={l} tema={tema} onListo={() => setFase('juego')} />}
@@ -119,17 +144,17 @@ export function Leccion({ id }: { id: string }) {
           </div>
         )}
       </section>
-      {fase !== 'premio' && (
+      {(fase === 'presenta' || (fase === 'juego' && !celebra)) && (
         <button type="button" className="lec-compa" aria-label="Escuchar otra vez" onClick={repetir}>
-          <Compa animo={celebra ? 'celebra' : habla ? 'habla' : 'calma'} className="h-full w-full" />
+          <Compa animo={habla ? 'habla' : 'calma'} className="h-full w-full" />
           {fase === 'juego' && <span className="absolute -right-2 top-0 flex h-9 w-9 items-center justify-center rounded-full bg-white text-uva shadow-md"><IcBocina className="h-6 w-6" /></span>}
         </button>
       )}
-      {(fase === 'presenta' || fase === 'juego') && (
+      {(fase === 'presenta' || fase === 'juego') && !(fase === 'juego' && celebra) && (
         <header className="lec-barra">
           <BotonSostener onListo={() => { if (!atras()) ir({ p: 'mapa' }, true); }} onCorto={() => void decir('Si quieres salir, deja tu dedo en el botón')} />
           <div className="flex h-9 flex-1 items-center gap-1.5 rounded-full bg-tinta/45 px-2.5" role="progressbar" aria-valuemin={0} aria-valuemax={retos.length} aria-valuenow={n}>
-            {retos.map((_, i) => <span key={i} className={`h-4 flex-1 rounded-full transition-colors duration-500 ${i < n || (i === n && celebra) ? 'bg-miel shadow-[inset_0_2px_0_rgba(255,255,255,.6)]' : i === n && fase === 'juego' ? 'bg-white/70' : 'bg-white/25'}`} />)}
+            {retos.map((_, i) => <span key={i} className={`h-4 flex-1 rounded-full transition-colors duration-500 ${i < n ? 'bg-miel shadow-[inset_0_2px_0_rgba(255,255,255,.6)]' : i === n && fase === 'juego' ? 'bg-white/70' : 'bg-white/25'}`} />)}
           </div>
         </header>
       )}
