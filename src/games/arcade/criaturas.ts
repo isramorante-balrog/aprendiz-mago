@@ -2,7 +2,8 @@ import { fx } from '../../audio/efectos';
 import { tacto } from '../../core/haptica';
 import type { Carga } from '../../core/retos';
 import { limita, suave } from '../../scenes/base';
-import { POSES_KAIJU, hojaDe, imagen, pintaCuadro } from '../../ui/figuras';
+import { BICHOS, POSES_BICHO, hojaDe, imagen, pintaCuadro } from '../../ui/figuras';
+import { pintaVivo } from '../../ui/vivos';
 import { Juego, dist, type Fondo, type Gesto } from './base';
 
 type Cx = CanvasRenderingContext2D;
@@ -12,7 +13,7 @@ const LUGARES: Fondo[] = ['bosque', 'playa', 'nieve', 'desierto', 'luna', 'volca
 const POLVO: Partial<Record<Fondo, string[]>> = { bosque: ['#6fbf52', '#a8e07a'], playa: ['#f2d58a', '#fff0c0'], nieve: ['#fff', '#cfe6fb'], desierto: ['#e8b36a', '#ffdca0'], luna: ['#a79ad0', '#d8d0f5'], volcan: ['#7a4452', '#ff9a4a'], reino: ['#4a7f8a', '#8fd0c0'] };
 
 /**
- * Atrapa mini kaijus: brincan de un lado a otro, se entierran y salen por otra
+ * Atrapa criaturas: brincan de un lado a otro, se entierran y salen por otra
  * parte. El orbe vuela a donde estaba la criatura, así que hay que elegir el momento.
  */
 export class Criaturas extends Juego {
@@ -51,8 +52,8 @@ export class Criaturas extends Juego {
       for (let z = 0; z < 8 && !falta && this.bs.some((b) => b.q.t === q.t && b.q.arte === q.arte); z++) q = this.saca(false);
       const celda = this.libre();
       const [x, y] = this.celdas()[celda];
-      let i = this.n++ * 5 % 16;
-      while (this.bs.some((b) => b.i === i)) i = (i + 1) % 16;
+      let i = this.n++ * 5 % BICHOS;
+      while (this.bs.some((b) => b.i === i)) i = (i + 1) % BICHOS;
       this.bs.push({ i, q, celda, x, y, de: [x, y], m: 'llega', k: 0, espera: 1 + Math.random() * 1.4, mira: Math.random() < 0.5 ? -1 : 1, susto: 0 });
     }
     // Al cambiar la sílaba que toca, alguna criatura la trae siempre
@@ -114,6 +115,10 @@ export class Criaturas extends Juego {
     if (b.m === 'cava' && b.k > 0.75) { [b.x, b.y] = L[b.celda]; b.m = 'sale'; b.k = 0; this.polvo(b.x, b.y, 14); }
     if (b.m === 'sale' && b.k > 0.35) llega();
   }
+  private bicho(c: Cx, i: number, hace: keyof typeof POSES_BICHO, x: number, y: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number }) {
+    if (pintaVivo(c, `bicho${i}`, hace, x, y, alto, o)) return;
+    const [fila, dura] = POSES_BICHO[hace]; pintaCuadro(c, hojaDe(`bicho${i}`), fila, (this.t / dura) * 10 + i * 3, x, y, alto, { ...o, aire: 1.5 });
+  }
   private criatura(c: Cx, b: Suelta, h: number) {
     let alto = h; let y = b.y; let sy = 1; let sx = 1; let corte = 0;
     if (b.m === 'llega') { const k = limita(b.k / 0.5); corte = 1 - suave(k); }
@@ -125,8 +130,7 @@ export class Criaturas extends Juego {
     this.sombra(c, b.x, b.y + 2, h * 0.4 * (1 - corte) * (b.m === 'brinca' ? 0.7 : 1), 0.32);
     c.save();
     if (corte > 0) { c.beginPath(); c.rect(b.x - h, b.y - h * 2, h * 2, h * 2 + 3); c.clip(); y += corte * h * 1.15; }
-    const pose = b.susto > 0 ? POSES_KAIJU.ruge : POSES_KAIJU.guardia;
-    pintaCuadro(c, hojaDe(`kaiju${b.i}`), pose[0], ((b.susto > 0 ? 1.4 - b.susto : this.t) / pose[1]) * 10 + b.i * 3, b.x + pasos, y, alto, { aire: 1.12, voltear: b.mira < 0, sx, sy });
+    this.bicho(c, b.i, b.susto > 0 ? 'asusta' : b.m === 'brinca' || b.m === 'llega' ? 'brinca' : 'quieto', b.x + pasos, y, alto, { voltear: b.mira < 0, sx, sy });
     c.restore();
     if (corte > 0.02 && b.m !== 'llega') { c.fillStyle = 'rgba(25,15,45,.65)'; c.beginPath(); c.ellipse(b.x, b.y + 3, h * 0.42 * Math.min(1, corte * 2), h * 0.09, 0, 0, 6.3); c.fill(); }
     if (corte > 0.85) return;
@@ -173,7 +177,7 @@ export class Criaturas extends Juego {
       if (o.k < 0.36) {
         const k = o.k / 0.36;
         c.fillStyle = 'rgba(160,245,255,.45)'; c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(m.x - h * 0.5 * (1 - k), m.y); c.lineTo(m.x + h * 0.5 * (1 - k), m.y - h * (1 - k)); c.closePath(); c.fill();
-        c.globalAlpha = 1 - k; pintaCuadro(c, hojaDe(`kaiju${m.i}`), POSES_KAIJU.golpeado[0], k * 9, m.x + (o.x - m.x) * k, m.y + (o.y - m.y) * k, h * Math.max(0.05, 1 - k), { aire: 1.12, giro: k * 2 }); c.globalAlpha = 1;
+        c.globalAlpha = 1 - k; this.bicho(c, m.i, 'asusta', m.x + (o.x - m.x) * k, m.y + (o.y - m.y) * k, h * Math.max(0.05, 1 - k), { giro: k * 2 }); c.globalAlpha = 1;
       }
       if (o.k >= 1.4) { fx.campanitas(); tacto.exito(); this.ps.emitir(22, o.x, o.y, { f: 'estrella', vel: 200, tam: 8 }); this.bs = this.bs.filter((b) => b !== m); this.presa = null; this.regresa(); }
     }
@@ -187,5 +191,5 @@ export class Criaturas extends Juego {
     c.restore();
   }
   /** Las hojas se cargan antes de que hagan falta. */
-  protected readonly lista = Array.from({ length: 16 }, (_, i) => imagen(hojaDe(`kaiju${i}`)));
+  protected readonly lista = Array.from({ length: BICHOS }, (_, i) => imagen(hojaDe(`bicho${i}`)));
 }

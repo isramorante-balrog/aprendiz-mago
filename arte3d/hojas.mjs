@@ -12,8 +12,10 @@ for (const id of todos) {
   const k = /^kaiju/.test(id); const robot = /^robot/.test(id);
   if (GENTE.includes(id)) pide[id] = [[{ clip: 'mira', parpadea: true }, { clip: 'paseo', giro: 58 }, { clip: 'corre()', giro: 64 }, { clip: 'brinca' }], 10, 224, { aire: 1.3 }];
   if (k) pide[id] = [[{ clip: 'guardiaK' }, { clip: 'ruge' }, { clip: 'golpeado' }], 10, 200, { aire: 1.12 }];
+  const b = /^bicho/.test(id);
+  if (b) pide[id] = [[{ clip: 'mira', parpadea: true }, { clip: 'asombro' }, { clip: 'brinca' }], 10, 192, { aire: 1.5 }];
   if (id === 'chispa') pide[id] = [[{ clip: 'mira', parpadea: true }, { clip: 'mira', habla: true }, { clip: 'brinca' }, { clip: 'trompoBrazo' }], 10, 256, { aire: 1.3 }];
-  const persona = GENTE.includes(id) || k || robot || ['chispa', 'principe', 'pastelera', 'alien'].includes(id);
+  const persona = GENTE.includes(id) || k || b || robot || ['chispa', 'principe', 'pastelera', 'alien'].includes(id);
   pide[`${id}-foto`] = [[persona ? { clip: k ? 'ruge' : robot ? 'guardia' : 'saluda', giro: k || robot ? -20 : -12, desde: k ? 0.75 : 0.2 } : { clip: '', giro: -38 }], 1, 288, { aire: 1.06, w: persona ? undefined : 0, grueso: undefined }];
 }
 const faltan = args.includes('--faltan') && !!args.splice(args.indexOf('--faltan'), 1);
