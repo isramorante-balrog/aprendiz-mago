@@ -54,7 +54,7 @@ for (const c of CUENTOS) { di(c.titulo); for (const g of c.paginas) { di(g.narra
 for (const u of UNIDADES) { di(u.nombre); di(`Vamos a ${u.nombre}`); di(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro!`); }
 for (const z of PIEZAS) { di(z.nombre); di(`${z.nombre}. ${z.dato}`); di(`¡${z.nombre} ya es para tu colección!`); }
 CATEGORIAS.forEach((c) => { di(c.nombre); if (c.completo) di(c.completo); }); TEMAS.forEach((t) => di(t.nombre)); AVATARES.forEach((a) => di(a, 'palabra')); DIBUJOS_VOZ.forEach((a) => di(a, 'palabra'));
-di('Cuesta una moneda de plata'); for (let n = 2; n <= 6; n++) di(`Cuesta ${n} monedas de plata`);
+di('Cuesta una moneda de plata'); di('Hoy vas a leer oraciones. ¡Arriba el telón!'); for (let n = 2; n <= 6; n++) di(`Cuesta ${n} monedas de plata`);
 for (let n = 2; n <= 40; n++) di(`Te faltan ${n} monedas. ¡Sigue jugando!`);
 for (let n = 2; n <= 20; n++) { di(`Te faltan ${n} monedas de oro`); di(`Tienes ${n} monedas de oro`); } di('Tienes 1 moneda de oro');
 void ORACIONES;

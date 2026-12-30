@@ -52,6 +52,8 @@ async function arrastrar(pg, de, a) {
   // Se espera a que el tablero termine de entrar
   let p = await centro(pg, de);
   for (let i = 0, igual = 0; i < 40 && igual < 3; i++) { await pg.waitForTimeout(50); const z = await centro(pg, de); igual = z && p && Math.hypot(z[0] - p[0], z[1] - p[1]) < 1 ? igual + 1 : 0; p = z; }
+  // La escena tarda en hacerse chica después de una fiesta y tapa el tablero un momento
+  await pg.waitForFunction((s) => { const e = document.querySelector(s); const r = e?.getBoundingClientRect(); const z = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return z && e.contains(z); }, de, { timeout: 5000 });
   const q = await centro(pg, a);
   if (!p || !q) throw new Error(`arrastre sin origen o destino: ${de} → ${a}`);
   await pg.mouse.move(...p);
