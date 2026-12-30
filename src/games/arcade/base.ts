@@ -5,6 +5,7 @@ import { sonido, type Carga, type RetoArcade } from '../../core/retos';
 import { EscenaTema } from '../../scenes/base';
 import { sprite } from '../../scenes/sprite';
 import { estrella } from '../../scenes/particulas';
+import { pintaVivo } from '../../ui/vivos';
 import { CUADROS, POSES, esFigura, fotoDe, hojaDe, imagen, modeloDe, pintaCuadro, pintaFoto, type Pose } from '../../ui/figuras';
 
 /** Lo que el juego le cuenta a la lección. */
@@ -129,6 +130,7 @@ export abstract class Juego extends EscenaTema {
   }
   /** Avatar animado con los pies en `base`. `cuadro` fija un momento de la acción, de 0 a 1. */
   protected avatar(c: CanvasRenderingContext2D, x: number, base: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number; pose?: Pose; cuadro?: number } = {}) {
+    if (pintaVivo(c, modeloDe(this.aj.avatar), o.pose ?? 'quieto', x, base, alto, { ...o, fija: o.cuadro === undefined ? undefined : Math.min(0.999, Math.max(0, o.cuadro)) })) return;
     const [fila, dura] = POSES[o.pose ?? 'quieto'];
     const n = o.cuadro !== undefined ? Math.min(CUADROS - 1, Math.max(0, o.cuadro) * CUADROS) : (this.t / dura) * CUADROS;
     pintaCuadro(c, hojaDe(modeloDe(this.aj.avatar)), fila, n, x, base, alto, o);

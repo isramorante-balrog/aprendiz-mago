@@ -3,6 +3,8 @@
  * `arte3d/hojas.mjs`. Cada fila es una acción de 10 cuadros.
  */
 export const CUADROS = 10;
+/** Lado de cada celda entre la estatura, y altura del piso dentro de ella. */
+export const AIRE = 1.3; export const PISO = 0.05;
 export type Pose = 'quieto' | 'anda' | 'corre' | 'brinca';
 /** [fila, segundos que dura la vuelta] */
 export const POSES: Record<Pose, [number, number]> = { quieto: [0, 2.2], anda: [1, 0.62], corre: [2, 0.42], brinca: [3, 0.68] };
@@ -31,9 +33,9 @@ export function imagen(url: string): HTMLImageElement | null {
 export function pintaCuadro(c: CanvasRenderingContext2D, url: string, fila: number, cuadro: number, x: number, y: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number; /** Celda entre estatura. */ aire?: number } = {}) {
   const im = imagen(url);
   if (!im) return false;
-  const l = im.naturalWidth / CUADROS; const L = alto * (o.aire ?? 1.3); const i = ((Math.floor(cuadro) % CUADROS) + CUADROS) % CUADROS;
+  const l = im.naturalWidth / CUADROS; const L = alto * (o.aire ?? AIRE); const i = ((Math.floor(cuadro) % CUADROS) + CUADROS) % CUADROS;
   c.save(); c.translate(x, y - alto / 2); if (o.giro) c.rotate(o.giro); c.translate(0, alto / 2); c.scale((o.voltear ? -1 : 1) * (o.sx ?? 1), o.sy ?? 1);
-  c.drawImage(im, i * l, fila * l, l, l, -L / 2, -L * 0.95, L, L);
+  c.drawImage(im, i * l, fila * l, l, l, -L / 2, -L * (1 - PISO), L, L);
   c.restore();
   return true;
 }

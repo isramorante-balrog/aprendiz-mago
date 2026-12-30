@@ -68,6 +68,8 @@ export class Actor extends Figura {
   /** Desvío de la mirada, en grados: giro y altura. */
   mira = [0, 0];
   temblor = 0;
+  /** Detiene la acción en un segundo exacto; null la deja correr. */
+  fija: number | null = null;
   private pierna: { l: 'D' | 'I'; mu: T.Bone; pi: T.Bone; pie: T.Bone; L1: number; L2: number; r1: T.Vector3; r2: T.Vector3; pr: T.Vector3 }[] = [];
 
   constructor(m: Molde, o: ConstructorParameters<typeof Figura>[1] = {}) {
@@ -101,7 +103,7 @@ export class Actor extends Figura {
     for (let j = 0; j < TOTAL; j++) sal[j] = a[j] + (b[j] - a[j]) * k;
   }
   paso(dt: number) {
-    this.t += dt; this.tc += dt * this.vel;
+    this.t += dt; this.tc = this.fija ?? this.tc + dt * this.vel;
     const p = this.ahora; this.muestra(p);
     if (this.mezcla < 1) { this.mezcla = Math.min(1, this.mezcla + dt / Math.max(0.001, this.cruce)); const k = CURVA.s(this.mezcla); for (let j = 0; j < TOTAL; j++) p[j] = this.desde[j] + (p[j] - this.desde[j]) * k; }
     const { h, reposo } = this; const L = LUGAR; const res = Math.sin(this.t * 2.6) * this.vida;

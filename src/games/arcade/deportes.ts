@@ -3,6 +3,7 @@ import { tacto } from '../../core/haptica';
 import type { Carga } from '../../core/retos';
 import { limita, suave } from '../../scenes/base';
 import { hojaDe, pintaCuadro } from '../../ui/figuras';
+import { pintaVivo } from '../../ui/vivos';
 import { Juego, dist, type Gesto } from './base';
 
 type Cx = CanvasRenderingContext2D;
@@ -124,7 +125,8 @@ export class Goles extends Tiro {
     p.x += (p.meta - p.x) * Math.min(1, dt * (this.bola.k >= 0 ? 7 : 3));
     this.sombra(c, p.x, pasto + 9, a.h * 0.24, 0.35);
     const vuela = p.salta > 0.02;
-    pintaCuadro(c, hojaDe('dinosaurio'), vuela ? 3 : 1, vuela ? 2 + (1 - p.salta) * 6 : (this.t / 0.62) * 10, p.x, pasto + 9 - Math.sin(p.salta * Math.PI) * a.h * 0.22, a.h * 0.62, { giro: (p.meta - p.x) * 0.006, voltear: p.meta < p.x });
+    const yd = pasto + 9 - Math.sin(p.salta * Math.PI) * a.h * 0.22; const od = { giro: (p.meta - p.x) * 0.006, voltear: p.meta < p.x };
+    if (!pintaVivo(c, 'dinosaurio', vuela ? 'brinca' : 'anda', p.x, yd, a.h * 0.62, { ...od, fija: vuela ? 0.2 + (1 - p.salta) * 0.6 : undefined })) pintaCuadro(c, hojaDe('dinosaurio'), vuela ? 3 : 1, vuela ? 2 + (1 - p.salta) * 6 : (this.t / 0.62) * 10, p.x, yd, a.h * 0.62, od);
     // Balón y puntería
     const o = this.bola;
     let x = bx; let y = by; let R = 23;

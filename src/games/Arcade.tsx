@@ -1,3 +1,4 @@
+import { sueltaJuego } from '../ui/vivos';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fx } from '../audio/efectos';
 import { decir } from '../audio/voz';
@@ -77,6 +78,7 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
     return j;
   }, [reto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { juego.ayuda = ayuda; }, [juego, ayuda]);
+  useEffect(() => sueltaJuego, []);
   // Tras un rato sin tocar vuelve la manita que enseña
   const ocio = useRef<ReturnType<typeof setTimeout>>(undefined);
   const reposo = useCallback(() => { clearTimeout(ocio.current); ocio.current = setTimeout(() => { juego.tocado = false; void decir(repite); }, 11000); }, [juego, repite]);

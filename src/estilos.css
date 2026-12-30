@@ -182,6 +182,7 @@
 /* ── Compañero ── */
 /* Hojas de cuadros de los personajes animados */
 .cuadros { position: relative; pointer-events: none; }
+.cuadros > canvas { position: absolute; left: 50%; aspect-ratio: 1; max-width: none; }
 .cuadros > div { position: absolute; left: 50%; aspect-ratio: 1; background-repeat: no-repeat; animation: cuadros 1s steps(10) infinite; will-change: background-position; }
 @keyframes cuadros { from { background-position-x: 0; } to { background-position-x: 111.1112%; } }
 
