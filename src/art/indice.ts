@@ -1,9 +1,10 @@
 import { ANIMALES } from './animales';
 import { PERSONAJES } from './personajes';
+import { HEROES } from './heroes';
 import { OBJETOS } from './objetos';
 
 /** Todas las ilustraciones por identificador (la propia palabra, en minúsculas). */
-export const ARTE: Record<string, string> = { ...OBJETOS, ...PERSONAJES, ...ANIMALES };
+export const ARTE: Record<string, string> = { ...OBJETOS, ...PERSONAJES, ...HEROES, ...ANIMALES };
 export const EXISTE_ARTE = (id: string) => !!ARTE[id];
 
 /** Dibujos que un niño podría nombrar igual: nunca aparecen juntos como opciones. */
@@ -17,3 +18,5 @@ const PARECIDOS = [
   ['bebé', 'niño'], ['ratón', 'conejo', 'koala'], ['luna', 'sol', 'estrella'], ['ola', 'isla'], ['mano', 'dedo'], ['tomate', 'manzana'], ['lima', 'limón'],
 ];
 export const seConfunden = (a: string, b: string) => a === b || PARECIDOS.some((g) => g.includes(a) && g.includes(b));
+/** Dibujos que un niño nombraría de otra forma: no sirven para adivinar cómo empiezan. */
+export const SIN_NOMBRE = new Set([...Object.keys(HEROES), 'uno', 'universo', 'meta', 'papa', 'mimo', 'pesa', 'lodo', 'soda', 'buque', 'gema', 'lata', 'tina', 'ola', 'cine', 'dino', 'bloques', 'amigos', 'premio', 'gol', 'nave', 'paquete', 'cráter', 'videojuego', 'juguete', 'parque', 'bosque', 'relámpago', 'dulce', 'balón', 'buque', 'coche', 'taxi', 'moño', 'nieve', 'reina', 'nido', 'pino', 'mamá', 'papá', 'bebé', 'niño', 'niña', 'meteorito', 'monstruo', 'pavo', 'puma', 'tigre', 'pila', 'remo', 'crayón', 'cebra']);
