@@ -40,6 +40,8 @@ try {
       if (n === 'cuento') { await pg.evaluate(() => document.querySelector('[data-cuento-sig]').click()); await pg.waitForTimeout(3500); }
       await pg.screenshot({ path: `${dir}/${n}-${v}.png` });
     }
+    const mudas = await pg.evaluate(() => [...new Set(window.__sinVoz ?? [])]);
+    if (mudas.length) console.log(v, 'falta grabar', mudas.join(' | '));
     await pg.close();
   }));
 } finally { await b.close(); process.kill(-srv.pid); }

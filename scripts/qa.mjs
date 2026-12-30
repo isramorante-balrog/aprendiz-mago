@@ -63,7 +63,9 @@ async function arcade(pg, paso) {
   while (await sigue()) {
     if (Date.now() - t0 > 90000) throw new Error(`minijuego ${await pg.evaluate(() => window.__juego.reto.juego)} sin terminar (${await pg.evaluate(() => window.__juego.hechos)})`);
     const g = await pg.evaluate(() => { const j = window.__juego; const g = j.t > 0.8 ? j.gesto() : null; const b = document.querySelector('.arcade').getBoundingClientRect(); const k = 1 / j.aUnidades(1); return g && { ...g, pts: g.pts.map(([x, y]) => [b.left + x * k, b.top + y * k]) }; });
-    if (g?.pts.length) {
+    // Lo que todavía no entra a la pantalla no se puede tocar
+    const vp = pg.viewportSize();
+    if (g?.pts.length && g.pts[0][0] > 0 && g.pts[0][1] > 0 && g.pts[0][0] < vp.width && g.pts[0][1] < vp.height) {
       for (const [x, y] of g.pts) { const t = await pg.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest('.arcade') ? null : (e?.outerHTML.slice(0, 90) ?? 'fuera de la pantalla'); }, [x, y]); if (t && g.pts[0][0] === x && g.pts[0][1] === y) throw new Error(`minijuego tapado por ${t}`); }
       await pg.mouse.move(...g.pts[0]);
       await pg.mouse.down();
@@ -165,7 +167,11 @@ try {
     await Promise.all([0, 1, 2].map(async (w) => {
       const pg = await pagina(`niño ${w}`, dims[(w + parte) % 5], temas[(w * 4 + parte) % 11]);
       for (let id; (id = cola.shift()); ) {
-        try { await jugar(pg, id); bien++; } catch (e) {
+        try {
+          await jugar(pg, id); bien++;
+          const mudas = await pg.evaluate(() => { const x = window.__sinVoz ?? []; window.__sinVoz = []; return [...new Set(x)]; });
+          if (mudas.length) fallas.push(`${id}: falta grabar ${mudas.join(' | ')}`);
+        } catch (e) {
           console.log(`falla ${id}: ${e.message.split('\n')[0]}`);
           fallas.push(`${id} (${dims[(w + parte) % 5]}, paso ${await pg.evaluate(() => `${window.__paso} ${window.__reto?.modo}`)}): ${e.message.split('\n')[0]}`);
           await pg.screenshot({ path: `/tmp/falla-${id}.png` });
