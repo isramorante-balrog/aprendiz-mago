@@ -1,4 +1,4 @@
-"""Dinosaurios (vivos y en huesos), dragón, corcel, ballena, pez, amigo espacial y Chispa."""
+"""Fósil, dragón, corcel, ballena, pez, amigo espacial y Chispa."""
 import math
 import sys
 import numpy as np
@@ -17,36 +17,6 @@ def ojo_vivo(c, x, y, z, r, iris, mira=(.7, .1, 1)):
     for s in (1, -1):
         m = (s * mira[0], mira[1], mira[2]); q = s * x
         c.calca('ojos', (q, y, z), m, ovalo(r * 1.22, r * 1.28), '#2a1638', 1); c.calca('ojos', (q, y, z), m, ovalo(r, r * 1.08), '#fffdf0', 2); c.calca('ojos', (q - s * r * .1, y, z), m, ovalo(r * .72, r * .84), (iris, .3), 3); c.calca('ojos', (q - s * r * .1, y, z), m, ovalo(r * .3, r * .62), '#1e1030', 4); c.calca('ojos', (q - .3 * r, y + .36 * r, z), m, ovalo(r * .26, r * .26), ('#ffffff', 1), 5)
-
-
-def dino(tipo):
-    c = bipedo(**DINO); A, P, R, I = dict(rex=('#58b04a', '#eaf5b0', '#2f7a45', '#ffb02e'), espino=('#e8703a', '#ffe8b8', '#a83a5a', '#7af0c0'), raptor=('#3fa0c8', '#dcf6ff', '#ff7ab0', '#ffe04a'), estego=('#8a6ad8', '#f0e4ff', '#5a3aa8', '#ffd04a'))[tipo]
-    c.material(grieta=0, lustre=.25, pincel=1)
-    c.bola('cadera', (0, 1.0, -.12), (.52, .46, .56), A, .15).bola('lomo', (0, 1.16, .06), (.5, .44, .46), A, .15).bola('pecho', (0, 1.4, .18), (.46, .42, .42), A, .15).capsula('pecho', (0, 1.5, .16), (0, 1.86, .2), .36, .38, A, .14)
-    c.bola('lomo', (0, 1.12, .3), (.36, .5, .34), P, .06)
-    c.bola('cabeza', (0, 2.42, .12), (.62, .52, .58), A, .1).bola('cabeza', (0, 2.24, .68), (.48, .3, .56), A, .16); c.bola('cabeza', (0, 1.98, .82), (.5, .1, .56), '#7a1f3a', .02, modo='quita'); c.bola('mandibula', (0, 1.88, .6), (.42, .14, .56), P, .06); c.bola('mandibula', (0, 1.99, .62), (.3, .06, .4), '#ff7a86', .02)
-    if tipo != 'estego': dientes(c, 9, 2.04, 1.08, .4, .13, hueso='cabeza', curva=.5, r=.05); dientes(c, 7, 1.98, 1.02, .34, .1, hueso='mandibula', arriba=True, curva=.42, r=.045)
-    ojo_vivo(c, .42, 2.52, .5, .17, I); c.par('capsula', 'cabeza', (.24, 2.74, .56), (.6, 2.76, .32), .07, .09, R, .05); [c.calca('cabeza', (s * .15, 2.42, 1.2), (s * .3, .5, 1), ovalo(.045, .035), '#2a1638', 1) for s in (1, -1)]
-    c.par('capsula', 'brazo_i', (.42, 1.42, .28), (.56, 1.18, .48), .13, .11, A, .08).par('capsula', 'antebrazo_i', (.56, 1.16, .5), (.54, 1.02, .7), .1, .1, A, .05).par('bola', 'mano_i', (.54, .99, .76), (.12, .11, .13), A, .04)
-    for q in (-.06, .06): c.pieza('mano_i', B.cristal(.04, .13, 4, 1), '#fff4dc', t=(.54 + q, .96, .84), hacia=(0, -.6, 1), par=True)
-    c.par('bola', 'muslo_i', (.44, .8, -.02), (.3, .42, .38), A, .12).par('capsula', 'pierna_i', (.47, .5, .06), (.48, .2, -.04), .2, .15, A, .08).par('bola', 'pie_i', (.49, .12, .14), (.24, .13, .38), A, .06)
-    for x in (.34, .49, .64): c.pieza('pie_i', B.cristal(.075, .2, 4, 3), '#fff4dc', t=(x, .09, .46), hacia=(0, -.1, 1), par=True)
-    c.curva(['cola1', 'cola2', 'cola3', 'cola3'], [(0, 1.0, -.5), (0, .96, -1.0), (0, 1.02, -1.5), (0, 1.16, -2.1)], [.42, .3, .19, .05], A, .15)
-    if tipo == 'espino':
-        v = tuple([(-.55, 0)] + [(-.55 + i * .11, .42 + .62 * math.sin(math.pi * (i + .5) / 10.5) - (.09 if i % 2 else 0)) for i in range(11)] + [(.55, 0)])
-        c.pieza('lomo', B.prisma(v, .12, .04), R, t=(0, 1.36, -.42), giro=(0, -90, 0), pincel=1); [c.pieza('lomo', B.torno(((.05, 0), (.03, .4 + .6 * math.sin(math.pi * (i + .5) / 5)), (0, .5 + .6 * math.sin(math.pi * (i + .5) / 5))), 6), '#ffb84a', t=(0, 1.36, -.02 - i * .2), giro=(0, 0, 0)) for i in range(5)]
-    elif tipo == 'raptor':
-        for i, k in enumerate((R, '#ffe04a', '#8a5ad6')): c.pieza('cabeza', B.pluma(((-.08, 0), (.08, 0), (.12, .4), (0, .7), (-.12, .4)), .07), k, t=(0, 2.84 - i * .1, .1 - i * .22), giro=(-24 - i * 26, 0, 0), pincel=1)
-        for s in (-1, 0, 1): c.pieza('cola3', B.pluma(((-.07, 0), (.07, 0), (.12, .5), (0, .8), (-.12, .5)), .05), (R, '#ffe04a', '#8a5ad6')[s + 1], t=(0, 1.12, -1.95), hacia=(s * .5, .25, -1), pincel=1)
-    elif tipo == 'estego':
-        for i, (h, y, z, r) in enumerate((('cabeza', 2.78, -.3, .26), ('pecho', 2.0, -.16, .34), ('lomo', 1.62, -.34, .46), ('cadera', 1.4, -.6, .5), ('cola1', 1.26, -.94, .38), ('cola2', 1.14, -1.28, .26))):
-            for s in (1, -1): c.pieza(h, B.prisma(((-r * .3, 0), (-r * .62, r * .7), (0, r * 1.5), (r * .62, r * .7), (r * .3, 0)), .1, .04), '#ff9a4a' if i % 2 else '#ffc04a', t=(s * .12, y - .06, z), giro=(-16 - i * 9, 90, 0), hacia=None, pincel=1)
-        for s in (1, -1): [c.pieza('cola3', B.cristal(.07, .5, 6, 1), '#fff4dc', t=(0, 1.1, -1.7 - q * .28), hacia=(s, .5, -.3)) for q in (0, 1)]
-    else:
-        for i, (h, y, z) in enumerate((('cabeza', 2.9, -.04), ('cabeza', 2.72, -.36), ('pecho', 1.98, -.2), ('lomo', 1.62, -.36), ('cadera', 1.42, -.56), ('cola1', 1.32, -.86), ('cola2', 1.2, -1.2), ('cola3', 1.16, -1.6))): c.pieza(h, B.prisma(((-.16, 0), (.16, 0), (.05, .24), (-.05, .26)), .08, .03), '#ffab2e', t=(0, y - .06, z), giro=(-20 - i * 9, 90, 0), pincel=1)
-    for x, y, z, r in ((.4, 1.4, -.3, .1), (.42, 1.1, -.44, .12), (.3, 1.6, -.1, .08), (.5, 2.66, -.1, .1), (.44, 2.4, -.34, .11)):
-        for s in (1, -1): c.calca('cabeza' if y > 2.2 else 'lomo', (s * x, y, z), (s * 1, .4, z), ovalo(r, r * .85), R, 1)
-    return c, dict(nombre=tipo, grieta='#ffe27a')
 
 
 def fosil():
@@ -155,7 +125,7 @@ def chispa():
     return c, dict(nombre='Chispa')
 
 
-FAUNA = dict(rex=lambda: dino('rex'), espino=lambda: dino('espino'), raptor=lambda: dino('raptor'), estego=lambda: dino('estego'), fosil=fosil, dragonazo=dragon, corcel=corcel, ballena=ballena, pez=pez, alien=alien, chispa=chispa)
+FAUNA = dict(fosil=fosil, dragonazo=dragon, corcel=corcel, ballena=ballena, pez=pez, alien=alien, chispa=chispa)
 if __name__ == '__main__':
     for n in sys.argv[1:] or FAUNA:
         c, x = FAUNA[n](); print(n, c.guarda(f'../public/modelos/{n}.mag', 4000 if n == 'pez' else 10000, 60 if n == 'pez' else 115, **x), flush=True)

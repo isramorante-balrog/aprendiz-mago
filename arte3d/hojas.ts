@@ -9,7 +9,7 @@ import { PIEZAS } from '../src/data/coleccion';
 type THREE_O = T.Object3D;
 
 /** Retrata a un modelo en una hoja de cuadros con fondo transparente. La usa `hojas.mjs`. */
-export interface Fila { clip: string; giro?: number; alza?: number; mira?: [number, number]; desde?: number; hasta?: number; habla?: boolean; parpadea?: boolean; vel?: number }
+export interface Fila { clip: string; giro?: number; alza?: number; pica?: number; mira?: [number, number]; desde?: number; hasta?: number; habla?: boolean; parpadea?: boolean; vel?: number }
 T.ColorManagement.enabled = false;
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(0, 0);
@@ -28,7 +28,7 @@ async function hoja(id: string, filas: Fila[], cols: number, celda: number, o: {
   const sal = document.createElement('canvas'); sal.width = cols * celda; sal.height = filas.length * celda; const c = sal.getContext('2d')!; c.imageSmoothingQuality = 'high';
   for (const [j, f] of filas.entries()) {
     const a = new Actor(m, { grueso: o.grueso }); (a as unknown as { parpadeo: number }).parpadeo = 999; (a as unknown as { t: number }).t = 0;
-    a.rotation.y = ((f.giro ?? -14) * Math.PI) / 180; a.position.y = f.alza ?? 0; if (f.mira) a.mira = f.mira; s.add(a);
+    a.rotation.y = ((f.giro ?? -14) * Math.PI) / 180; a.rotation.x = ((f.pica ?? 0) * Math.PI) / 180; a.position.y = f.alza ?? 0; if (f.mira) a.mira = f.mira; s.add(a);
     const cl = !f.clip ? null : f.clip.endsWith('()') ? (todos[f.clip.slice(0, -2)] as unknown as () => Clip)() : todos[f.clip]; const fin = cl ? cl.c[cl.c.length - 1][0] / (f.vel ?? 1) : 1; const de = f.desde ?? 0; const hasta = f.hasta ?? fin;
     if (cl) a.haz(cl, { cruce: 0, vel: f.vel });
     const ciclo = cl?.ciclo; const pre = ciclo ? hasta * 2 : de; for (let t = 0; t < pre - 1e-6; t += 1 / 120) a.paso(1 / 120);
@@ -45,7 +45,7 @@ async function hoja(id: string, filas: Fila[], cols: number, celda: number, o: {
 }
 /** Retrata una sola parte de un modelo, para las piezas que se arman. */
 async function parte(id: string, huesos: string[], celda: number, giro: number, todas: string[][]) {
-  const m = await molde(id); const a = new Actor(m); a.rotation.y = (giro * Math.PI) / 180; s.add(a); a.updateMatrixWorld(true);
+  const m = await molde(id); const a = new Actor(m); a.rotation.y = (giro * Math.PI) / 180; if (huesos.length === 1 && huesos[0] === 'falda' && id === 'radiante') a.rotation.x = 0.5; s.add(a); a.updateMatrixWorld(true);
   let solo: THREE_O; if (huesos[0] === 'pelaje') { pintaPelaje(a, 7); huesos = m.cab.huesos.map((h) => h[0]).filter((h) => !['ala_i', 'ala_d', 'silla', 'tiara'].includes(h)); }
   if (huesos[0] === 'lanza') { s.remove(a); solo = lanza(); solo.rotation.z = -0.5; s.add(solo); } else { const o = new Obra(a, todas.map((h) => ({ t: '', h }))); let j = todas.indexOf(huesos); const entero = j < 0; if (entero) { j = 0; o.e.forEach((_, i) => o.pon(i)); } else o.pon(j); o.fantasma.visible = false; for (const k of [a.piel.skeleton, a.tinta.skeleton]) { const ya = k.update; const son = new Set(entero ? m.cab.huesos.flatMap((h, i) => (huesos.includes(h[0]) ? [i] : [])) : o.e[j].i); k.update = () => { ya.call(k); k.bones.forEach((_, i) => { if (!son.has(i)) k.boneMatrices!.fill(0, i * 16, i * 16 + 16); }); }; } solo = a; }
   const caja = new T.Box3(); const v = new T.Vector3();
