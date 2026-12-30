@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { azarDe, crearRetos, sonido } from '../src/core/retos';
+import { estadoDe, pendientes, registrar, type Dominios } from '../src/core/repaso';
+import { LECCIONES, leccionPorId, indiceDe, rasgosHasta } from '../src/data/curriculo';
+import { analizar } from '../src/core/silabas';
+import { abierta, normalizar, perfilActivo, useEstado, inicial } from '../src/core/estado';
+import { PIEZAS } from '../src/data/coleccion';
+import { seConfunden } from '../src/art/indice';
+
+describe('repaso espaciado', () => {
+  it('sube con aciertos, baja con ayudas y nunca se pierde', () => {
+    let d = registrar(undefined, true, 0);
+    for (let i = 1; i < 4; i++) d = registrar(d, true, i);
+    expect(estadoDe(d)).toBe('dominado');
+    d = registrar(registrar(d, false, 5), false, 5);
+    expect(estadoDe(d)).toBe('reforzando');
+    expect(d.vence).toBe(6);
+  });
+  it('prioriza lo más débil y espera a que venza', () => {
+    const ds: Dominios = { 's:ma': registrar(undefined, false, 0), 's:pe': registrar(undefined, true, 0), 's:so': { ...registrar(undefined, true, 0), vence: 9 } };
+    expect(pendientes(ds, 1)).toEqual(['s:ma', 's:pe']);
+  });
+  it('reintroduce lo difícil en lecciones posteriores', () => {
+    const l = leccionPorId('2-6')!;
+    const dominio: Dominios = { 's:mo': registrar(undefined, false, 0), 'p:puma': registrar(undefined, false, 0) };
+    let veces = 0;
+    for (let s = 0; s < 40; s++) if (crearRetos(l, dominio, 5, azarDe(s)).some((r) => r.claves.includes('s:mo') || r.claves.includes('p:puma'))) veces++;
+    expect(veces).toBeGreaterThan(30);
+  });
+  it('no adelanta contenido aunque se haya visto en Modo Exploración', () => {
+    const dominio: Dominios = { 'p:dragón': registrar(undefined, false, 0), 's:tra': registrar(undefined, false, 0) };
+    for (let s = 0; s < 30; s++) crearRetos(leccionPorId('2-9')!, dominio, 9, azarDe(s)).forEach((r) => expect(r.claves.join()).not.toMatch(/dragón|tra/));
+  });
+});
+
+describe('generador de retos', () => {
+  it('todas las lecciones producen retos resolubles y decodificables', () => {
+    LECCIONES.forEach((l) => {
+      const sabe = rasgosHasta(indiceDe(l.id));
+      const legible = (t: string) => analizar(t).every((s) => sabe.has(`sil:${s.texto}`) || s.rasgos.every((r) => sabe.has(r) || r === 'R' || r === 'r'));
+      for (let semilla = 0; semilla < 25; semilla++) {
+        const rs = crearRetos(l, {}, 0, azarDe(semilla));
+        expect(rs).toHaveLength(l.modos.length);
+        rs.forEach((r) => {
+          const pista = `${l.id} ${JSON.stringify(r)}`;
+          if (r.modo === 'detective') {
+            expect(r.correcta, pista).toBeGreaterThanOrEqual(0);
+            expect(r.opciones.length, pista).toBeGreaterThanOrEqual(3);
+            expect(new Set(r.opciones.map((o) => o.texto ?? o.arte)).size, pista).toBe(r.opciones.length);
+            if (l.unidad > 1) r.opciones.forEach((o) => o.texto && expect(legible(o.texto) || o.texto.length <= 2, pista).toBe(true));
+          }
+          if (r.modo === 'constructor') { expect(legible(r.palabra), pista).toBe(true); r.silabas.forEach((s) => expect(r.fichas, pista).toContain(s)); expect(r.silabas.length).toBeGreaterThan(1); }
+          if (r.modo === 'perdida') { expect(r.opciones, pista).toContain(r.silabas[r.hueco]); expect(new Set(r.opciones.map(sonido)).size, pista).toBe(r.opciones.length); expect(r.opciones.length, pista).toBe(3); }
+          if (r.modo === 'lluvia') { expect(r.otras.length, pista).toBeGreaterThan(0); expect(r.otras.map(sonido), pista).not.toContain(sonido(r.objetivo)); }
+          if (r.modo === 'parejas') { const bs = r.pares.map((p) => p.b.arte ?? p.b.texto!); expect(bs.length, pista).toBeGreaterThanOrEqual(3); bs.forEach((a, i) => bs.forEach((b, j) => { if (i < j && l.unidad > 1) expect(seConfunden(a, b), pista).toBe(false); })); }
+          if (r.modo === 'teatro') expect([...r.bloques].sort()).toEqual(r.oracion.texto.split(' ').sort());
+        });
+      }
+    });
+  });
+  it('reconoce homófonos del español de México', () => {
+    expect(sonido('ce')).toBe(sonido('se'));
+    expect(sonido('va')).toBe(sonido('ba'));
+    expect(sonido('lla')).toBe(sonido('ya'));
+    expect(sonido('ge')).toBe(sonido('je'));
+    expect(sonido('ha')).toBe('a');
+    expect(sonido('cha')).toBe('cha');
+    expect(sonido('gue')).not.toBe(sonido('ge'));
+  });
+});
+
+describe('economía', () => {
+  beforeEach(() => {
+    useEstado.setState({ ...inicial(), listo: false });
+    useEstado.getState().crearPerfil({ nombre: 'Leo', avatar: 'dragón', tema: 'carros' });
+  });
+  const p = () => perfilActivo(useEstado.getState())!;
+  it('da 1 plata por lección y 1 oro por unidad, una sola vez', () => {
+    const u1 = LECCIONES.filter((l) => l.unidad === 1);
+    u1.slice(0, -1).forEach((l) => expect(useEstado.getState().completarLeccion(l.id).oro).toBe(0));
+    expect(useEstado.getState().completarLeccion(u1.at(-1)!.id)).toMatchObject({ plata: 1, oro: 1, unidadCompleta: 1 });
+    expect(useEstado.getState().completarLeccion(u1[0].id).oro).toBe(0);
+    expect(p()).toMatchObject({ plata: u1.length + 1, oro: 1 });
+  });
+  it('desbloquea en orden y el Modo Exploración abre todo', () => {
+    expect(abierta(p(), '1-1', false)).toBe(true);
+    expect(abierta(p(), '1-2', false)).toBe(false);
+    expect(abierta(p(), '8-9', true)).toBe(true);
+    useEstado.getState().completarLeccion('1-1');
+    expect(abierta(p(), '1-2', false)).toBe(true);
+  });
+  it('no permite gastar lo que no hay', () => {
+    const s = useEstado.getState();
+    expect(s.comprarPieza('oruga')).toBe(false);
+    s.cambiarPerfil({ plata: 2, oro: 1 });
+    expect(s.comprarPieza('oruga')).toBe(true);
+    expect(s.comprarPieza('oruga')).toBe(false);
+    expect(p().plata).toBe(0);
+    expect(s.canjear('sugerido-5')).toBe(false);
+    expect(s.canjear('sugerido-0')).toBe(true);
+    expect(p().oro).toBe(0);
+    expect(useEstado.getState().canjes[0]).toMatchObject({ costo: 1, perfil: 'Leo' });
+  });
+  it('toda la colección se puede comprar con una vuelta al juego', () => {
+    expect(PIEZAS.reduce((a, x) => a + x.costo, 0)).toBeLessThanOrEqual(LECCIONES.length);
+  });
+  it('repara guardados dañados', () => {
+    expect(normalizar(null).perfiles).toEqual([]);
+    const n = normalizar({ perfiles: [{ id: 'x', nombre: 'Ana' }], activo: 'z', ajustes: { voz: 0.2 } });
+    expect(n.activo).toBe('x');
+    expect(n.perfiles[0].dominio).toEqual({});
+    expect(n.ajustes.efectos).toBe(0.8);
+  });
+});
