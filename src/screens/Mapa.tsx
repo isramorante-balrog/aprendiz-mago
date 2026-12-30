@@ -100,10 +100,10 @@ export function Mapa() {
   };
   useEffect(() => {
     musica('mapa');
-    const de = ISLA.get(p.id) ?? actual - 1; const a = actual - 1; ISLA.set(p.id, a); pararse(de);
-    if (de >= a) return void pararse(a);
+    const de = ISLA.get(p.id) ?? actual - 1; const a = actual - 1; pararse(de);
+    if (de >= a) { ISLA.set(p.id, a); return void pararse(a); }
     let raf = 0; const reloj = setTimeout(() => {
-      setPose('brinca'); fx.fiu(); const t0 = performance.now();
+      ISLA.set(p.id, a); setPose('brinca'); fx.fiu(); const t0 = performance.now();
       const f = (ya: number) => {
         const k = Math.min(1, (ya - t0) / 1500); const e = k * k * (3 - 2 * k); const x = pararse(de + (a - de) * e);
         caja.current?.scrollTo({ left: x + lado / 2 - w / 2 });
