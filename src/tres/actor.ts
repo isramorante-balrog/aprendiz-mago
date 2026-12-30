@@ -130,6 +130,7 @@ export class Actor extends Figura {
       this.parpadeo -= dt; if (this.parpadeo < 0) this.parpadeo = 1.6 + Math.random() * 3.4;
       const cierra = Math.max(p[L.ojo], this.parpadeo < 0.12 ? 1 : 0);
       h.ojos.scale.y = Math.max(0.06, 1 - cierra);
+      if (h.boca) { h.boca.scale.y = 0.55 + p[L.man] * 1.1; h.boca.scale.x = 1 - p[L.man] * 0.15; }
     }
     // Piernas: dos huesos que buscan el piso
     h.cadera.updateMatrix(); q2.copy(h.cadera.quaternion).invert();

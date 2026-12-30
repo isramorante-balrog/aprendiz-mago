@@ -42,7 +42,7 @@ export abstract class Pelea extends Escena3 {
     // Los edificios empujados se ladean, caen y levantan polvo
     for (const e of this.set?.frágil ?? []) {
       const v = e.userData.v as number | undefined; if (!v) continue;
-      e.rotation.x -= v * dt; e.position.y -= v * dt * 0.35; e.userData.v = v + dt * 3.2 * v;
+      e.rotation.x -= v * dt; e.rotation.z += v * dt * 0.7 * Math.sin(e.position.x * 9); e.position.y -= v * dt * 0.35; e.userData.v = v + dt * 3.2 * v;
       if (e.rotation.x < -0.5 || (v < 0.4 && e.rotation.x < -0.09)) { e.userData.v = 0; this.echa('humo', [e.position.x, 0.3, e.position.z + 0.8], { n: 9, vel: 4, arriba: 0.5, abre: [1, 0.3, 0.3], tam: 0.7, vida: 0.9, c: this.set.polvo }); fx.pisada(); }
     }
   }
