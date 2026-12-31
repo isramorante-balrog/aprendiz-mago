@@ -7,7 +7,7 @@
 
 Sin anuncios, sin cuentas, sin rastreo y sin internet.
 
-[Descargar el APK](https://github.com/isramorante-balrog/aprendiz-mago/releases/latest) · [Guía de operación](docs/RUNBOOK.md) · [Notas de versiones](docs/releases)
+[Descargar el APK](https://github.com/isramorante-balrog/aprendiz-mago/releases/latest) · [Plan de aprendizaje](docs/PLAN-DE-APRENDIZAJE.md) · [Guía de operación](docs/RUNBOOK.md) · [Notas de versiones](docs/releases)
 </div>
 
 ![Menú principal: el mago conjura letras](docs/imagenes/portada.png)
@@ -36,20 +36,29 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 
 | Mundo | Contenido | Lecciones |
 |---|---|---|
-| 1. Las Vocales Mágicas | a, e, i, o, u | 9 |
-| 2. Primeras Consonantes | m, p, s, l, t, d, n | 10 |
-| 3. La Gran Expansión | f, r, rr, b, v, c, q, g, j, ñ, ch, ll, y, h, z, k, w, x | 20 |
-| 4. Palabras en Marcha | tres y cuatro sílabas | 8 |
-| 5. Sílabas Cerradas | sol, pan, tambor | 9 |
-| 6. Sílabas Trabadas | tren, dragón, blusa | 10 |
-| 7. Palabras Poderosas | diptongos y palabras largas | 8 |
-| 8. El Teatro de las Oraciones | oraciones completas y comprensión | 9 |
+| 1. Las Vocales Mágicas | a, e, i, o, u | 10 |
+| 2. Primeras Consonantes | m, p, s, l, t, d, n y las primeras frases | 15 |
+| 3. La Gran Expansión | f, r, rr, b, v, c, q, g, j, ñ, ch, ll, y, h, z, k, w, x | 28 |
+| 4. Palabras en Marcha | tres y cuatro sílabas | 12 |
+| 5. Sílabas Cerradas | sol, pan, tambor | 13 |
+| 6. Sílabas Trabadas | tren, dragón, blusa | 14 |
+| 7. Palabras Poderosas | diptongos y palabras largas | 12 |
+| 8. El Teatro de las Oraciones | oraciones completas y comprensión | 13 |
 
-Son 83 lecciones de 2 a 4 minutos y ocho cuentos en los que cada palabra suena al tocarla.
+Son 117 lecciones de unos minutos y ocho cuentos en los que cada palabra suena al tocarla. Las frases empiezan en el mundo 2, siempre con letras ya vistas.
+
+### Dominar antes de seguir
+
+- **Tres estrellas por lección.** Una al terminarla y las otras dos en días distintos, con ocho de cada diez respuestas a la primera.
+- **Repetir no es lo mismo otra vez.** Cambian el orden, las preguntas y los minijuegos.
+- **Entrenamientos a la medida.** Dan prioridad a lo que a ese niño le cuesta, y la app los sugiere cuando hacen falta.
+- **Cada quien empieza en su nivel.** Una prueba de diez preguntas abre un mundo cerrado; los papás también pueden abrirlo. Los mundos anteriores quedan libres para repasar.
+
+Por qué son esas lecciones y no menos, con sus fuentes: [plan de aprendizaje](docs/PLAN-DE-APRENDIZAJE.md).
 
 ## A qué se juega
 
-Las lecciones mezclan siete mecánicas de lectura y escritura (trazar, construir palabras, encontrar la sílaba perdida, parejas, detective, repaso y teatro) con **quince minijuegos de acción**. En todos se gana leyendo u oyendo, y en ninguno se pierde:
+Las lecciones mezclan ocho mecánicas de lectura y escritura (trazar, juntar sonidos, construir palabras, encontrar la sílaba perdida, parejas, detective, repaso y teatro) con **quince minijuegos de acción**. En todos se gana leyendo u oyendo, y en ninguno se pierde:
 
 | Minijuego | Qué hace el niño |
 |---|---|
@@ -59,7 +68,7 @@ Las lecciones mezclan siete mecánicas de lectura y escritura (trazar, construir
 | Corta frutas | Corta en el aire las que suenan bien |
 | Serpiente | La guía para que coma y crezca |
 | Corredor | Salta cactus y alcanza letras |
-| Que no caiga el globo | Lo golpea hacia arriba para tocar estrellas |
+| Que no caiga el globo | Elige una estrella y el globo vuela directo a ella |
 | Goles y canastas | Jala el balón, mide la fuerza y apunta |
 | Linterna | Busca en la oscuridad |
 | El piso es lava | Salta de piedra en piedra |
@@ -99,13 +108,15 @@ Al terminar un mundo o un grupo de misiones se abre su examen: diez preguntas de
 
 ## Para mamá y papá
 
-En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN. Adentro encuentras el avance por letra y sílaba, las misiones, los resultados de los exámenes, los premios, el historial, las monedas, los ajustes de lectura y sonido, los perfiles y las actualizaciones.
+En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN. Adentro encuentras el avance por letra y sílaba, las misiones, los resultados de los exámenes, los premios, el historial, las monedas, los ajustes de lectura y sonido, los perfiles, los reportes y las actualizaciones.
+
+**Reportes e ideas.** En *Papás → Reportes e ideas* se escribe qué falló o qué les gustaría. La app prepara el texto y ustedes deciden si lo comparten por WhatsApp o correo, o si lo publican en GitHub. Los datos técnicos se ven antes de enviar y no llevan nombres ni fotos.
 
 **Voz en español.** Todas las frases vienen grabadas dentro de la app y suenan igual en cualquier teléfono, sin internet. Es una voz generada por computadora; así se creó: [scripts/voces](scripts/voces). La voz del teléfono solo se usa para leer los premios que ustedes escriben.
 
 **Música a su gusto.** En *Papás → Música* pueden escuchar cada melodía, leer su historia y apagar las que no quieran.
 
-**Privacidad.** El progreso, los nombres y las fotos se quedan en el dispositivo y no se copian a la nube. La única conexión es una consulta a GitHub para saber si hay una versión nueva, que se hace al abrir la app y, de vez en cuando, al volver a ella.
+**Privacidad.** El progreso, los nombres y las fotos se quedan en el dispositivo y no se copian a la nube. La única conexión es una consulta a GitHub para saber si hay una versión nueva, que se hace al abrir la app y, de vez en cuando, al volver a ella. Los reportes solo salen si ustedes los envían.
 
 ## Instalar
 
@@ -125,7 +136,7 @@ npm run dev          # abre la app en el navegador
 npm test             # currículo, repaso, economía, actualizaciones y audio
 npm run build        # revisa tipos y genera dist/
 npm run apk:debug    # APK de prueba en android/app/build/outputs/apk/debug/
-npm run qa           # un robot juega las 83 lecciones (requiere Playwright global)
+npm run qa           # un robot juega las 117 lecciones (requiere Playwright global)
 npm run qa -- --misiones   # juega las misiones de números y los exámenes
 ```
 

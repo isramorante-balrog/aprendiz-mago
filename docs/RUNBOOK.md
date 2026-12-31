@@ -72,8 +72,8 @@ node scripts/qa.mjs --lecciones 1-1,2-3,8-1
 node scripts/qa.mjs --misiones
 ```
 
-- `--lecciones`: lista separada por comas; sin ella juega las 83.
-- `--misiones`: en lugar de lecciones, juega las 16 misiones de números y los 12 exámenes (un minuto). Acepta una lista, por ejemplo `--misiones cien,num3,mundo2`.
+- `--lecciones`: lista separada por comas; sin ella juega las 117.
+- `--misiones`: en lugar de lecciones, juega las 16 misiones de números, los 12 exámenes y las 7 pruebas para abrir un mundo (dos minutos). Acepta una lista, por ejemplo `--misiones cien,num3,mundo2,salto4`.
 - `--url`: usa un servidor de Vite ya encendido en lugar de abrir uno.
 - `--parte 1/4`: juega solo la primera de cuatro partes.
 - `--capturas <carpeta>`: en lugar de jugar, guarda una imagen de cada mecánica.
@@ -143,7 +143,7 @@ gh secret list --repo isramorante-balrog/aprendiz-mago
 ```powershell
 $Version = '1.2.1'
 npm version $Version --no-git-tag-version
-Copy-Item -Path .\docs\releases\v1.4.0.md -Destination ".\docs\releases\v$Version.md"
+Copy-Item -Path .\docs\releases\v1.5.0.md -Destination ".\docs\releases\v$Version.md"
 ```
 
 - `$Version`: tres números. Sube el último para correcciones, el de en medio para novedades.
