@@ -20,7 +20,7 @@ Sin anuncios, sin cuentas, sin rastreo y sin internet.
 | ![El piso es lava](docs/imagenes/lava.png) | ![Taller con el Mega Robot](docs/imagenes/taller.png) |
 | ![Torre de cartas](docs/imagenes/torre.png) | ![Melodía de colores](docs/imagenes/melodia.png) |
 | ![La rana que suma saltando](docs/imagenes/rana.png) | ![Centenas, decenas y unidades con bloques](docs/imagenes/bloques.png) |
-| ![Exámenes y medallas](docs/imagenes/examenes.png) | ![Aventura de superhéroes](docs/imagenes/heroes.png) |
+| ![Exámenes y medallas](docs/imagenes/examenes.png) | ![Final de la aventura de caballeros y dragones](docs/imagenes/duelo.png) |
 | ![Repaso sílaba por sílaba](docs/imagenes/repaso.png) | ![Trazo Mágico](docs/imagenes/trazo.png) |
 | ![Teatro de Oraciones](docs/imagenes/teatro.png) | ![Cuento](docs/imagenes/cuento.png) |
 
