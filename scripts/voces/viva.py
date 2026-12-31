@@ -20,3 +20,16 @@ def seseo(t):
 def lote(ts, tope):
     ws, sr = modelo.generate_voice_clone(text=[seseo(t) for t in ts], language=['Spanish'] * len(ts), voice_clone_prompt=molde * len(ts), max_new_tokens=tope)
     return [np.asarray(w, 'f4') for w in ws], sr
+
+
+# El modelo vuelve a sintetizar la referencia completa en cada clip. Bastan dos segundos de contexto, los mismos que usa él al cortar audios largos.
+_decodifica = modelo.model.speech_tokenizer.decode; CONTEXTO = 25
+
+
+def _corto(codigos, *a, **k):
+    sobra = max(0, molde[0].ref_code.shape[0] - CONTEXTO)
+    ws, sr = _decodifica([{'audio_codes': c['audio_codes'][sobra:]} for c in codigos], *a, **k)
+    return [np.concatenate([np.zeros(round(len(w) / (len(c['audio_codes']) - sobra) * sobra), w.dtype), w]) for w, c in zip(ws, codigos)], sr
+
+
+modelo.model.speech_tokenizer.decode = _corto

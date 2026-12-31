@@ -14,8 +14,8 @@ for x in ('frases', 'modelos', 'salida', 'base', 'ref', 'dice'): a.add_argument(
 a.add_argument('--lote', type=int, default=12); a.add_argument('--fonos', help='carpeta del oído fonético; revisa mejor las sílabas'); a.add_argument('--tipo'); a.add_argument('--lista'); a.add_argument('--tope', type=float, default=1e9, help='segundos antes de parar')
 A = a.parse_args()
 sys.argv = ['x', '--frases', A.frases, '--modelos', A.modelos, '--salida', A.salida]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from grabar import alarga, califica, clave, escrito, guarda, nombre, recorta  # noqa: E402
 os.environ.update(VOZ_BASE=A.base, VOZ_REF=A.ref, VOZ_DICE=A.dice)
+from grabar import alarga, califica, clave, escrito, guarda, nombre, recorta  # noqa: E402
 import viva  # noqa: E402
 if A.fonos: os.environ['VOZ_FONOS'] = A.fonos; from fonetica import claridad  # noqa: E402
 
@@ -30,7 +30,7 @@ def tono(y, sr):
 
 
 CENTRO = tono(*librosa.load(A.ref, sr=16000))  # altura normal de la voz
-VECES = {'silaba': 6, 'palabra': 4, 'frase': 4}; PASA = {'silaba': .8, 'palabra': .95, 'frase': .95}; RITMO = {'silaba': 99, 'palabra': 11, 'frase': 12.5}
+VECES = {'silaba': 6, 'palabra': 4, 'frase': 4}; PASA = {'silaba': .8, 'palabra': .95, 'frase': .95}; RITMO = {'silaba': 99, 'palabra': 11, 'frase': 13.5}
 
 
 def forma(x, tipo, i):
@@ -65,7 +65,7 @@ if __name__ == '__main__':
                 if tipo == 'silaba': y = alarga(y, sr, .62 if len(b) < 4 else .7)
                 else:
                     v = len(b) / (len(y) / sr)
-                    if v > RITMO[tipo]: y = despacio(y, sr, max(.8, RITMO[tipo] / v))
+                    if v > RITMO[tipo]: y = despacio(y, sr, max(.87, RITMO[tipo] / v))
                 guarda(y, sr, r + '.ogg'); json.dump({'texto': x, 'tipo': tipo, 'nota': round(q, 3), 'oyo': oyo, 'tono': round(f), 'dura': round(len(y) / sr, 2)}, open(r + '.json', 'w'), ensure_ascii=False); hechos += 1
                 if q < (.5 if tipo == 'silaba' else .9): print(f'{q:.2f} {tipo[0]} {x[:60]} → {oyo}', flush=True)
             print(f'{hechos}/{total} {time.time() - ini:.0f} s', flush=True)

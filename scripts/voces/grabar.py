@@ -30,7 +30,7 @@ tts = None
 def abre(): return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=1, supertonic=so.OfflineTtsSupertonicModelConfig(
     duration_predictor=f'{m}/duration_predictor.onnx', text_encoder=f'{m}/text_encoder.onnx', vector_estimator=f'{m}/vector_estimator.onnx',
     vocoder=f'{m}/vocoder.onnx', tts_json=f'{m}/tts.json', unicode_indexer=f'{m}/unicode_indexer.bin', voice_style=f'{m}/voice.bin'))))
-oido = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=1)
+oido = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=4 if os.environ.get('VOZ_REF') else 1)
 tok = Tokenizer(oido.hf_tokenizer, True, task='transcribe', language='es')
 
 
