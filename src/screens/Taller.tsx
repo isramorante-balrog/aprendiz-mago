@@ -10,10 +10,10 @@ import { Lienzo3D } from '../tres/Lienzo3D';
 import { hay3D } from '../tres/nucleo';
 import { Vitrina } from '../tres/vitrina';
 import { Arte } from '../ui/Arte';
-import { Boton, BotonAtras, chispear, chispearEn } from '../ui/basicos';
+import { Boton, BotonAtras, BotonSaltar, chispear, chispearEn } from '../ui/basicos';
 import { fotoDe, modeloDe } from '../ui/figuras';
 import { Hud, Titulo } from '../ui/Hud';
-import { IcAdelante, IcCheck, IcPlay, Moneda } from '../ui/iconos';
+import { IcCheck, IcPlay, Moneda } from '../ui/iconos';
 import { atras, ir } from '../ui/nav';
 import { VistaPieza } from '../ui/Pieza';
 import { useVentana } from '../ui/util';
@@ -70,7 +70,7 @@ function Cine({ proyecto, gran, onListo }: { proyecto: Proyecto; gran?: boolean;
     <div className="fixed inset-0 z-40" style={{ background: REMACHES }} role="dialog" aria-modal="true" aria-label="Armado" onPointerDown={(e) => chispear(e.clientX, e.clientY, 8)}>
       <Lienzo3D key={vuelta} escena={escena} />
       {letrero && <div key={letrero.k} className={`letrero letrero-${letrero.clase ?? 'heroe'}`} aria-hidden>{letrero.t}</div>}
-      {!fin && <button type="button" className="lec-saltar" aria-label="Saltar la animación" onClick={() => { fx.toque(); onListo(); }}><IcAdelante className="h-8 w-8" /></button>}
+      {!fin && <BotonSaltar onListo={onListo} />}
       {fin && (
         <div className="a-entrar absolute inset-x-0 bottom-0 flex justify-center gap-4 p-5" style={{ paddingBottom: 'max(20px, var(--s-abajo))' }}>
           <Boton color="azul" onClick={() => setVuelta(vuelta + 1)}><IcPlay className="h-8 w-8" />¡Otra vez!</Boton>

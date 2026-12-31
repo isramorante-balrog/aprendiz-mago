@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { fx } from '../audio/efectos';
+import { decir } from '../audio/voz';
 import { tacto } from '../core/haptica';
 import { Particulas } from '../scenes/particulas';
-import { IcAtras, IcCerrar, Moneda } from './iconos';
+import { IcAdelante, IcAtras, IcCerrar, Moneda } from './iconos';
 
 export function Boton({ color = '', redondo, className = '', onClick, children, ...r }: ButtonHTMLAttributes<HTMLButtonElement> & { color?: '' | 'verde' | 'azul' | 'coral' | 'uva' | 'crema' | 'suave'; redondo?: boolean }) {
   return (
@@ -12,12 +13,16 @@ export function Boton({ color = '', redondo, className = '', onClick, children, 
     </button>
   );
 }
+/** Salta una animación. Avisa cómo se usa si solo se toca. */
+export const BotonSaltar = ({ onListo }: { onListo: () => void }) => (
+  <BotonSostener etiqueta="Saltar la animación" className="lec-saltar" onListo={onListo} onCorto={() => void decir('Para saltar, deja tu dedo en el botón', true)}><IcAdelante className="h-8 w-8" /></BotonSostener>
+);
 export const BotonAtras = ({ onClick, etiqueta = 'Regresar' }: { onClick: () => void; etiqueta?: string }) => (
   <Boton redondo color="crema" onClick={onClick} aria-label={etiqueta}><IcAtras className="w-9 h-9 -ml-1" /></Boton>
 );
 
-/** Botón que solo responde al mantenerlo presionado 1.5 segundos. */
-export function BotonSostener({ onListo, onCorto }: { onListo: () => void; onCorto?: () => void }) {
+/** Botón que solo responde al mantenerlo presionado 1.5 segundos: un toque sin querer no saca al niño de donde está. */
+export function BotonSostener({ onListo, onCorto, etiqueta = 'Salir', className = 'boton redondo b-crema', children = <IcCerrar className="w-8 h-8" /> }: { onListo: () => void; onCorto?: () => void; etiqueta?: string; className?: string; children?: ReactNode }) {
   const [k, setK] = useState(0);
   const inicio = useRef(0);
   const raf = useRef(0);
@@ -35,11 +40,11 @@ export function BotonSostener({ onListo, onCorto }: { onListo: () => void; onCor
   const iniciar = () => { if (inicio.current) return; tacto.leve(); inicio.current = performance.now(); raf.current = requestAnimationFrame(paso); };
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   return (
-    <button type="button" aria-label="Salir: mantén presionado" className={`boton redondo b-crema ${k ? 'hundido' : ''}`} style={{ touchAction: 'none' }}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); iniciar(); }} onPointerUp={soltar} onPointerCancel={soltar} onContextMenu={(e) => e.preventDefault()}
+    <button type="button" aria-label={`${etiqueta}: mantén presionado`} className={`${className} ${k ? 'hundido' : ''}`} style={{ touchAction: 'none' }}
+      onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); iniciar(); }} onPointerUp={soltar} onPointerCancel={soltar} onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.repeat) iniciar(); }} onKeyUp={soltar}>
       <svg viewBox="0 0 68 68" className="absolute inset-0 -rotate-90"><circle cx="34" cy="34" r="29" fill="none" stroke="#ef5b4c" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${k * 182} 200`} opacity={k ? 1 : 0} /></svg>
-      <IcCerrar className="w-8 h-8" />
+      {children}
     </button>
   );
 }

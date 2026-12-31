@@ -27,7 +27,8 @@ export class Criaturas extends Juego {
   private n = Math.abs(this.aj.semilla);
   private lugar = LUGARES[Math.abs(this.aj.semilla) % LUGARES.length];
   protected remate = 1.7;
-  private get base(): [number, number] { return [this.W / 2, this.H - 40]; }
+  /** Lejos de la orilla: ahí el teléfono entiende el arrastre como gesto para salir de la app. */
+  private get base(): [number, number] { return [this.W / 2, this.H - (this.H > this.W ? 150 : 64)]; }
   private get alto() { return this.H > this.W ? Math.min(104, this.W * 0.29) : Math.min(92, this.H * 0.29, this.W * 0.16); }
 
   /** Lugares donde se puede parar una criatura; siempre sobran varios. */
@@ -36,7 +37,7 @@ export class Criaturas extends Juego {
     if (H > W) return [[0.2, 0.44], [0.52, 0.49], [0.81, 0.43], [0.19, 0.64], [0.5, 0.68], [0.81, 0.63], [0.2, 0.83], [0.8, 0.83]].map(([a, b]) => [a * W, b * H]);
     const n = Math.max(6, Math.min(8, Math.floor(W / 96)));
     // En horizontal la fila va en zigzag y deja libre el centro de abajo para el orbe
-    return Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n; const orilla = Math.abs(u - 0.5) > 0.24; return [W * u, H * (i % 2 ? 0.7 : orilla ? 0.9 : 0.75)]; });
+    return Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n; const orilla = Math.abs(u - 0.5) > 0.24; return [W * u, H * (orilla ? (i % 2 ? 0.7 : 0.9) : i % 2 ? 0.58 : 0.61)]; });
   }
   private libre(): number {
     const L = this.celdas();
@@ -71,7 +72,7 @@ export class Criaturas extends Juego {
   abajo(x: number, y: number) {
     const o = this.orbe;
     if (o.e !== 'listo' || this.acabado) return;
-    if (dist(x, y, ...this.base) < 60) { o.e = 'toma'; o.x = x; o.y = y; fx.toma(); return; }
+    if (dist(x, y, ...this.base) < 74) { o.e = 'toma'; o.x = x; o.y = y; fx.toma(); return; }
     // También se puede tocar directamente a la criatura
     const h = this.alto;
     const b = this.bs.filter((z) => this.alcanzable(z)).map((z) => ({ z, d: dist(z.x, z.y - h * 0.7, x, y) })).sort((p, q) => p.d - q.d)[0];
@@ -172,7 +173,7 @@ export class Criaturas extends Juego {
       const m = this.presa!;
       o.k += dt * 1.25;
       esc = 0.8;
-      o.y += (m.y - 16 - o.y) * Math.min(1, dt * 9);
+      o.y += (m.y - 24 - o.y) * Math.min(1, dt * 9);
       o.giro = o.k > 0.4 && o.k < 1.3 ? Math.sin(o.k * 17) * 0.45 : 0;
       if (o.k < 0.36) {
         const k = o.k / 0.36;
@@ -181,8 +182,8 @@ export class Criaturas extends Juego {
       }
       if (o.k >= 1.4) { fx.campanitas(); tacto.exito(); this.ps.emitir(22, o.x, o.y, { f: 'estrella', vel: 200, tam: 8 }); this.bs = this.bs.filter((b) => b !== m); this.presa = null; this.regresa(); }
     }
-    const R = 27 * esc;
-    if (o.e === 'listo') { this.resplandor(c, o.x, o.y, 58, '140,240,255', 0.6); this.sombra(c, bx, by + 30, 22, 0.3); }
+    const R = 38 * esc;
+    if (o.e === 'listo') { this.resplandor(c, o.x, o.y, 80, '140,240,255', 0.6); this.sombra(c, bx, by + 42, 32, 0.3); }
     c.save(); c.translate(o.x, o.y); c.rotate(o.giro);
     c.beginPath(); c.ellipse(0, 0, R * 1.32, R * 0.42, -0.5, Math.PI, 0); this.tinta(c, R * 0.24); c.strokeStyle = '#7ff0ff'; c.lineWidth = R * 0.12; c.stroke();
     this.circulo(c, 0, 0, R, '#6a45d8'); this.tinta(c, 3); this.circulo(c, -R * 0.1, -R * 0.12, R * 0.8, '#8a68f0'); this.circulo(c, -R * 0.2, -R * 0.24, R * 0.5, '#b79bff');

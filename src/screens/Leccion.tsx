@@ -23,9 +23,9 @@ import { Lienzo3D } from '../tres/Lienzo3D';
 import { hay3D } from '../tres/nucleo';
 import { crearAventura } from '../tres/temas3';
 import { Arte } from '../ui/Arte';
-import { Boton, BotonSostener, chispear } from '../ui/basicos';
+import { Boton, BotonSaltar, BotonSostener, chispear } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
-import { IcAdelante, IcBocina, IcPlay, Moneda } from '../ui/iconos';
+import { IcBocina, IcPlay, Moneda } from '../ui/iconos';
 import { atras, ir, reemplazar, useNav } from '../ui/nav';
 import { Palabra, useCaso } from '../ui/Texto';
 
@@ -145,7 +145,7 @@ export function Leccion({ id }: { id: string }) {
       <section className="lec-escena" onPointerDown={(e) => { if (fase === 'presenta') return; chispear(e.clientX, e.clientY, 8); if (fase === 'juego' && celebra) escena?.salta(); }}>
         {escena && <Lienzo3D escena={escena} activa={fase !== 'premio' && !(fase === 'juego' && !celebra && (retos[n].modo === 'arcade' || retos[n].modo === 'teatro'))} />}
         {letrero && <div key={letrero.k} className={`letrero letrero-${letrero.clase ?? 'heroe'}`} aria-hidden>{letrero.t}</div>}
-        {fase === 'final' && saltable && <button type="button" className="lec-saltar" aria-label="Saltar la animación" onClick={() => { fx.toque(); premiar(); }}><IcAdelante className="h-8 w-8" /></button>}
+        {fase === 'final' && saltable && <BotonSaltar onListo={premiar} />}
       </section>
       <section className="lec-juego">
         {fase === 'presenta' && <Presenta l={l} tema={tema} onListo={() => setFase('juego')} />}

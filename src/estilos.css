@@ -96,38 +96,9 @@
 .a-burbuja { animation: subir-burbuja 4.4s ease-in-out infinite; }
 .a-moneda { animation: moneda 1.25s cubic-bezier(.3, 1.1, .5, 1) both; }
 
-/* ── Vida dentro de las ilustraciones ── */
-.arte .ojo { transform-box: fill-box; transform-origin: center; animation: parpadeo 4.2s infinite; }
-.arte .rueda, .arte .helice { transform-box: fill-box; transform-origin: center; }
-.vivo .rueda { animation: girar 3.2s linear infinite; }
-.vivo .helice { animation: helice .3s linear infinite; }
-@keyframes helice { 50% { transform: scaleX(.25); } }
-.arte .cola { transform-box: fill-box; transform-origin: 0% 100%; }
-.vivo .cola { animation: menear .9s ease-in-out infinite; }
-@keyframes menear { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
-.arte .ala, .arte .alaI, .arte .alaD { transform-box: fill-box; }
-.arte .ala { transform-origin: 50% 0%; }
-.arte .alaI { transform-origin: 100% 50%; }
-.arte .alaD { transform-origin: 0% 50%; }
-.vivo .ala { animation: aleteo 1s ease-in-out infinite; }
-.vivo .alaI, .vivo .alaD { animation: abanico .55s ease-in-out infinite; }
-@keyframes aleteo { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.84); } }
-@keyframes abanico { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.55); } }
-.arte .fuego, .arte .luz, .arte .humo { transform-box: fill-box; transform-origin: 50% 100%; }
-.vivo .fuego { animation: llama .34s ease-in-out infinite; }
-@keyframes llama { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(.94, 1.12); } }
-.vivo .luz { animation: destello 1.1s ease-in-out infinite; }
-@keyframes destello { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-.vivo .humo { animation: humito 1.8s ease-out infinite; }
-@keyframes humito { 0% { transform: translateY(4px) scale(.85); opacity: .9; } 100% { transform: translateY(-9px) scale(1.2); opacity: 0; } }
-.arte .brazoA, .arte .brazoB { transform-box: fill-box; transform-origin: 50% 8%; }
-.arte .pataA, .arte .pataB { transform-box: fill-box; transform-origin: 50% 0%; }
-.arte .pala { transform-box: fill-box; transform-origin: 0% 100%; }
-.vivo .pala { animation: menear 1.6s ease-in-out infinite; }
-.arte .rayos { transform-origin: 50px 50px; }
-.vivo .rayos { animation: girar 14s linear infinite; }
-.arte .flor { transform-box: fill-box; transform-origin: center; }
-.vivo .flor { animation: menear 1.8s ease-in-out infinite; }
+/* ── Dibujos con volumen ── */
+.dibujo { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.vivo:not(.act) { animation: respirar 2.4s ease-in-out infinite; transform-origin: 50% 92%; }
 
 /* ── Acciones del teatro ── */
 .act { transform-origin: 50% 100%; }
@@ -135,21 +106,12 @@
 .act-salta { animation: a-salta .95s cubic-bezier(.45, .05, .55, .95) infinite; }
 @keyframes a-corre { 0%, 100% { transform: translateX(-26%) rotate(4deg) translateY(0); } 25% { transform: translateX(-8%) rotate(7deg) translateY(-9%); } 50% { transform: translateX(20%) rotate(4deg) translateY(0); } 75% { transform: translateX(4%) rotate(1deg) translateY(-8%); } }
 .act-corre { animation: a-corre 1.5s ease-in-out infinite; }
-.act-corre .pataA, .act-corre .brazoB { animation: paso .28s ease-in-out infinite alternate; }
-.act-corre .pataB, .act-corre .brazoA { animation: paso .28s ease-in-out infinite alternate-reverse; }
-.act-corre .rueda { animation: girar .5s linear infinite; }
-@keyframes paso { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
 @keyframes a-vuela { 0%, 100% { transform: translate(-16%, 6%) rotate(-7deg); } 50% { transform: translate(16%, -22%) rotate(6deg); } }
 .act-vuela { animation: a-vuela 2.6s ease-in-out infinite; }
-.act-vuela .ala { animation: aleteo .4s ease-in-out infinite; }
 @keyframes a-baila { 0%, 100% { transform: rotate(-11deg) translateY(0) scale(1.03, .97); } 25% { transform: rotate(0) translateY(-9%) scale(.98, 1.04); } 50% { transform: rotate(11deg) translateY(0) scale(1.03, .97); } 75% { transform: rotate(0) translateY(-9%) scale(.98, 1.04); } }
 .act-baila { animation: a-baila 1s ease-in-out infinite; }
-.act-baila .brazoA { animation: alza .5s ease-in-out infinite alternate; }
-.act-baila .brazoB { animation: alza .5s ease-in-out infinite alternate-reverse; }
-@keyframes alza { from { transform: rotate(0); } to { transform: rotate(140deg); } }
 @keyframes a-duerme { 0%, 100% { transform: scale(1, 1) rotate(-3deg); } 50% { transform: scale(1.03, .95) rotate(-3deg); } }
 .act-duerme { animation: a-duerme 3s ease-in-out infinite; }
-.act-duerme .ojo { animation: none; transform: scaleY(.1); }
 @keyframes a-gira { to { transform: rotate(360deg); } }
 .act-gira { transform-origin: 50% 50%; animation: a-gira 2.2s linear infinite; }
 @keyframes a-come { 0%, 100% { transform: rotate(0) scale(1); } 30% { transform: rotate(7deg) scale(1.03, .96); } 60% { transform: rotate(-3deg) scale(.98, 1.03); } }
@@ -162,15 +124,11 @@
 .act-nada { animation: a-nada 3s ease-in-out infinite; }
 @keyframes a-saluda { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg) translateY(-3%); } }
 .act-saluda { animation: a-saluda 1.1s ease-in-out infinite; }
-.act-saluda .brazoB { animation: hola .45s ease-in-out infinite alternate; }
-@keyframes hola { from { transform: rotate(-150deg); } to { transform: rotate(-110deg); } }
-.act-abre .tapa { transform-box: fill-box; transform-origin: 0% 100%; animation: abre-tapa 2.4s ease-in-out infinite; }
-@keyframes abre-tapa { 0%, 12% { transform: rotate(0); } 32%, 80% { transform: rotate(-28deg) translateY(-6px); } 100% { transform: rotate(0); } }
 @keyframes a-maneja { 0%, 100% { transform: translate(-14%, 0); } 25% { transform: translate(-2%, -2.5%) rotate(1deg); } 50% { transform: translate(14%, 0); } 75% { transform: translate(2%, -2%) rotate(-1deg); } }
 .act-maneja { animation: a-maneja 3s ease-in-out infinite; }
-.act-maneja .rueda { animation: girar 1s linear infinite; }
 .act-juega { animation: a-salta 1.2s ease-in-out infinite; }
 @keyframes a-crece { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+.act-abre { animation: a-canta 1.4s ease-in-out infinite; }
 .act-crece { animation: a-crece 1.6s ease-in-out infinite; }
 
 /* Camino que se enciende y aro del candado que se abre */
