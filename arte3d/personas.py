@@ -257,8 +257,21 @@ def gente(id):
     return c
 
 
-def mascara(c, col):
-    c.bola('cabeza', (0, 1.98, .56), (.62, .27, .3), col, .02, modo='pinta')
+def antifaz(lado):
+    """Medio antifaz delgado, pegado a la cara y con la punta hacia la sien. Los ojos quedan encima."""
+    t = Cuerpo(); t.hueso('cabeza', None, (0, 0, 0)); t.material(grieta=0, lustre=0, pincel=0); cabeza(t, '#ffffff'); campo = lambda p: t._campo(p.astype(np.float32))
+    n = 72; T = np.linspace(0, 2 * math.pi, n, endpoint=False); g = lambda c, w: np.exp(-(((np.degrees(T) - c + 180) % 360 - 180) / w) ** 2)
+    ojo = 1 / np.sqrt((np.cos(T) / .185) ** 2 + (np.sin(T) / .245) ** 2); fuera = ojo + .06 + .25 * g(30, 17) + .05 * g(0, 40) + .1 * g(180, 38) + .03 * g(235, 30)
+    V, N = [], []
+    for r, h in zip([ojo * .84, ojo * .97, ojo + .03, fuera - .012, fuera], [-.02, .001, .014, .016, -.014]):
+        x = np.maximum(.29 + r * np.cos(T), 0); y = 1.95 + r * np.sin(T); a, b = np.zeros(n), np.full(n, .95)
+        for _ in range(22): z = (a + b) / 2; d = campo(np.stack([x, y, z], 1)); a = np.where(d < 0, z, a); b = np.where(d < 0, b, z)
+        q = np.stack([x, y, a], 1); e = .02; G = np.stack([campo(q + np.eye(3)[i] * e) - campo(q - np.eye(3)[i] * e) for i in range(3)], 1); G /= np.linalg.norm(G, axis=1, keepdims=True); V.append(q + G * h); N.append(G)
+    V, N = np.concatenate(V), np.concatenate(N); F = [t_ for a in range(4) for i in range(n) for q in ((i + 1) % n,) for t_ in ((a * n + i, (a + 1) * n + i, (a + 1) * n + q), (a * n + i, (a + 1) * n + q, a * n + q))]
+    m = (V, np.array(F, np.int32), N, N); return m if lado > 0 else B.espejo(m)
+
+
+def mascara(c, col): [c.pieza('cabeza', antifaz(s), col, lustre=.5) for s in (1, -1)]
 
 
 def cinta(c, col, r=.79):
