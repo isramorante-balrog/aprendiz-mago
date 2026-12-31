@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { fx } from '../audio/efectos';
 import { decir } from '../audio/voz';
+import { usePerfil } from '../core/estado';
 import { tacto } from '../core/haptica';
 import { digo, type RetoNum } from '../core/numeros';
+import { Despegue, DURA_DESPEGUE } from '../scenes/despegue';
+import { EscenaCanvas } from '../scenes/EscenaCanvas';
 import type { InfoTema } from '../scenes/temas';
 import { Arte } from '../ui/Arte';
-import { Boton, chispearEn } from '../ui/basicos';
+import { Boton, chispear, chispearEn } from '../ui/basicos';
 import { useVentana } from '../ui/util';
 import { useDespues, useIntentos } from './comun';
 import { Trazo } from './Trazo';
@@ -242,17 +246,19 @@ function Armar({ r, onAcierto }: Props<'bloques'>) {
 /** Los números en orden cargan el cohete. */
 function Cohete({ r, onAcierto }: Props<'cohete'>) {
   const [k, setK] = useState(0); const { fallo, ayuda, alPrimero } = useIntentos(r.repite); const [sale, setSale] = useState(false); const despues = useDespues(); const espera = useRef(false);
+  const avatar = usePerfil()!.avatar; const pelicula = useMemo(() => (sale ? new Despegue(avatar) : null), [sale, avatar]);
   const { vertical } = useVentana(); const orden = useMemo(() => { const x = r.nums.map((n, i) => ({ n, q: Math.sin((i + 1) * 12.9898 + r.nums[0] + r.nums.length) * 43758.5453 })); return x.map((y) => ({ ...y, q: y.q - Math.floor(y.q) })).sort((a, b) => a.q - b.q).map((y) => y.n); }, [r]);
   const toca = (n: number, el: HTMLElement) => {
     if (sale || espera.current || r.nums.indexOf(n) < k) return;
     if (n !== r.nums[k]) { espera.current = true; despues(1100, () => { espera.current = false; }); return fallo(); }
     fx.encaja(); tacto.leve(); chispearEn(el, 10); void decir(digo(n)); setK(k + 1);
-    if (k + 1 === r.nums.length) { despues(700, () => { setSale(true); fx.propulsor(); fx.turbo(); tacto.fuerte(); void decir('¡Despegue!'); }); despues(2300, () => onAcierto(alPrimero)); }
+    if (k + 1 === r.nums.length) { despues(800, () => setSale(true)); despues(800 + DURA_DESPEGUE * 1000, () => onAcierto(alPrimero)); }
   };
   return (
-    <div className="flex h-full w-full items-center justify-center gap-[3cqw]">
+    <div className="flex h-full w-full items-center justify-center gap-[3cqw]" data-despegue={sale || undefined}>
+      {pelicula && createPortal(<div className="despegue" role="img" aria-label="El cohete despega" onPointerDown={(e) => chispear(e.clientX, e.clientY, 8)}><EscenaCanvas escena={pelicula} /></div>, document.body)}
       <div className="relative flex h-full shrink-0 flex-col items-center justify-end" style={{ width: '27cqw' }}>
-        <div className={sale ? '' : k ? 'a-flotar' : ''} style={{ width: '25cqw', height: 'min(56cqh, 36cqw)', transform: sale ? 'translateY(-130cqh)' : undefined, transition: 'transform 1.5s cubic-bezier(.6,0,1,.5)' }}><Arte id="cohete" vivo={k > 0} className="h-full w-full" /></div>
+        <div className={k ? 'a-flotar' : ''} style={{ width: '25cqw', height: 'min(56cqh, 36cqw)' }}><Arte id="cohete" vivo={k > 0} className="h-full w-full" /></div>
         <div className="mb-[4cqh] mt-2 flex h-6 w-full gap-1 rounded-full bg-tinta/40 p-1">{r.nums.map((_, i) => <i key={i} className="h-full flex-1 rounded-full transition-colors" style={{ background: i < k ? '#ffd84a' : 'rgba(255,255,255,.25)' }} />)}</div>
       </div>
       <div className="grid flex-1 content-center gap-[2.4cqmin]" style={{ gridTemplateColumns: `repeat(${orden.length > 6 ? (vertical ? 2 : 4) : vertical ? 2 : 3}, minmax(0, 1fr))` }}>

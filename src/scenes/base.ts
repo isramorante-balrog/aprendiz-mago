@@ -3,6 +3,8 @@ import { Particulas } from './particulas';
 export const mezcla = (a: number, b: number, k: number) => a + (b - a) * k;
 export const suave = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
 export const limita = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+/** Copia en orden al azar, con la misma probabilidad para cada lugar. */
+export function revuelve<T>(xs: readonly T[]): T[] { const r = [...xs]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
 /** Ruido fijo por índice, para que los decorados no cambien entre cuadros. */
 export const azarFijo = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
