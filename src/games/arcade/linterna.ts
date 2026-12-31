@@ -1,6 +1,6 @@
 import { fx } from '../../audio/efectos';
 import type { Carga } from '../../core/retos';
-import { azarFijo, limita, suave } from '../../scenes/base';
+import { azarFijo, limita, revuelve, suave } from '../../scenes/base';
 import { Juego, dist, type Fondo, type Gesto } from './base';
 
 interface Oculto { q: Carga; x: number; y: number; r: number; ve: number; hallado: number; mal: number; bx: number; by: number; f: number }
@@ -19,7 +19,7 @@ export class Linterna extends Juego {
   private reparte() {
     const { reto } = this;
     const falta = Math.min(reto.cuantos - this.hechos, this.H > this.W || this.W > 520 ? 4 : 3);
-    const mezcla = <T,>(xs: T[]) => [...xs].sort(() => Math.random() - 0.5);
+    const mezcla = revuelve;
     let buenas: Carga[];
     if (reto.orden) buenas = reto.buenas.slice(this.hechos, this.hechos + falta).filter((q, i, xs) => xs.findIndex((z) => z.t === q.t) === i);
     else { const b = mezcla(reto.buenas); buenas = Array.from({ length: falta }, (_, i) => b[i % b.length]); }

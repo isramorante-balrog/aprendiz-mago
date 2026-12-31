@@ -1,7 +1,7 @@
 import { fx } from '../../audio/efectos';
 import { tacto } from '../../core/haptica';
 import type { Carga } from '../../core/retos';
-import { limita, suave } from '../../scenes/base';
+import { limita, revuelve, suave } from '../../scenes/base';
 import { hojaDe, pintaCuadro } from '../../ui/figuras';
 import { pintaVivo } from '../../ui/vivos';
 import { Juego, dist, type Gesto } from './base';
@@ -59,7 +59,7 @@ export class Goles extends Tiro {
     const n = 3;
     const qs: Carga[] = [this.saca(true)];
     for (let i = 0; qs.length < n && i < 40; i++) { const q = this.saca(false); if (!qs.some((z) => z.t === q.t && z.arte === q.arte)) qs.push(q); }
-    qs.sort(() => Math.random() - 0.5);
+    qs.splice(0, qs.length, ...revuelve(qs));
     this.bl = qs.map((q, i) => ({ q, x: a.x + a.w * ((i + 0.5) / qs.length), y: a.y + a.h * (i % 2 ? 0.34 : 0.46), r: Math.min(a.h * 0.3, a.w * 0.13) }));
   }
   /** La fuerza justa llega al arco; muy poca se queda y demasiada pasa por arriba. */
@@ -179,7 +179,7 @@ export class Canastas extends Tiro {
     const v = this.H > this.W;
     const qs: Carga[] = [this.saca(true)];
     for (let i = 0; qs.length < 3 && i < 40; i++) { const q = this.saca(false); if (!qs.some((z) => z.t === q.t && z.arte === q.arte)) qs.push(q); }
-    qs.sort(() => Math.random() - 0.5);
+    qs.splice(0, qs.length, ...revuelve(qs));
     const t = this.techo;
     const P: [number, number][] = v ? [[0.2, t + 112], [0.5, t + 70 + 130], [0.8, t + 112]] : [[0.46, t + 92], [0.68, t + 76], [0.89, t + 92]];
     this.aros = qs.map((q, i) => ({ q, x: P[i][0] * this.W, y: P[i][1], ox: P[i][0] * this.W, oy: P[i][1], red: 0 }));

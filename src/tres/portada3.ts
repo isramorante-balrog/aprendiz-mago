@@ -1,3 +1,4 @@
+import { revuelve } from '../scenes/base';
 import * as T from 'three';
 import { fx } from '../audio/efectos';
 import { tacto } from '../core/haptica';
@@ -243,7 +244,7 @@ export class Portada3 extends Teatro {
   /** Entre hechizo y hechizo el personaje piensa, saluda y vuelve a empezar. */
   private menu(dt: number) { if (this.ocupado) return; this.espera -= dt; if (this.espera <= 0) this.d.corre(this.hechizo()); }
   private proximo: Truco = 'conejo';
-  private pideTruco() { if (!this.orden.length) this.orden = [...TRUCOS].sort(() => Math.random() - 0.5).filter((x) => x !== this.avatar); this.proximo = this.truco++ === 0 ? 'letras' : this.orden.pop()!; void Promise.all(({ letras: [], cofre: ['cofre'], robot: ['robot6'], rex: ['raptor'], kaiju: ['kaiju2'], unicornio: ['unicornio'], dragon: ['dragon'], hada: ['pastelera'] } as Partial<Record<Truco, string[]>>)[this.proximo]?.map((m) => molde(m)) ?? [molde(this.proximo)]); }
+  private pideTruco() { if (!this.orden.length) this.orden = revuelve(TRUCOS).filter((x) => x !== this.avatar); this.proximo = this.truco++ === 0 ? 'letras' : this.orden.pop()!; void Promise.all(({ letras: [], cofre: ['cofre'], robot: ['robot6'], rex: ['raptor'], kaiju: ['kaiju2'], unicornio: ['unicornio'], dragon: ['dragon'], hada: ['pastelera'] } as Partial<Record<Truco, string[]>>)[this.proximo]?.map((m) => molde(m)) ?? [molde(this.proximo)]); }
   private *hechizo(): Guion {
     this.ocupado = true; const t = this.proximo; const { av } = this; const v = this.vertical(); const P = v ? V(1.05, 1.1, 2.3) : V(0.9, 1.2, 1.4); const col = PAPEL[this.truco % 5];
     // Carga: gira la mano, junta estrellas y dispara

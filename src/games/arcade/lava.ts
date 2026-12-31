@@ -1,7 +1,7 @@
 import { fx } from '../../audio/efectos';
 import { tacto } from '../../core/haptica';
 import { sonido, type Carga } from '../../core/retos';
-import { azarFijo, limita, suave } from '../../scenes/base';
+import { azarFijo, limita, revuelve, suave } from '../../scenes/base';
 import { Juego, TINTA, dist, pintaArte, type Gesto } from './base';
 import { Magma } from './magma';
 
@@ -38,10 +38,10 @@ export class Lava extends Juego {
       const k = this.filas.length;
       const { reto } = this;
       const buena = reto.orden ? reto.buenas[k] : reto.buenas[Math.floor(Math.random() * reto.buenas.length)];
-      const otras = [...reto.malas, ...(reto.orden ? reto.buenas.filter((b) => sonido(b.t!) !== sonido(buena.t!)) : [])].sort(() => Math.random() - 0.5);
+      const otras = revuelve([...reto.malas, ...(reto.orden ? reto.buenas.filter((b) => sonido(b.t!) !== sonido(buena.t!)) : [])]);
       const qs: Carga[] = [buena];
       otras.forEach((q) => { if (qs.length < 3 && !qs.some((z) => z.t === q.t && z.arte === q.arte)) qs.push(q); });
-      qs.sort(() => Math.random() - 0.5);
+      qs.splice(0, qs.length, ...revuelve(qs));
       const n = qs.length;
       this.filas.push(qs.map((q, j) => {
         const u = (j + 0.5) / n;

@@ -2,7 +2,7 @@ import { fx } from '../../audio/efectos';
 import { ARTE } from '../../art/indice';
 import { tacto } from '../../core/haptica';
 import { sonido, type Carga, type RetoArcade } from '../../core/retos';
-import { EscenaTema } from '../../scenes/base';
+import { EscenaTema, revuelve } from '../../scenes/base';
 import { sprite } from '../../scenes/sprite';
 import { estrella } from '../../scenes/particulas';
 import { pintaVivo } from '../../ui/vivos';
@@ -89,7 +89,7 @@ export abstract class Juego extends EscenaTema {
   private otraBuena(): Carga {
     const { buenas } = this.reto; if (buenas.length === 1) return buenas[0];
     this.bolsa = this.bolsa.filter((q) => !q.arte || !this.ya.has(q.arte));
-    if (!this.bolsa.length) { const f = buenas.filter((q) => !q.arte || !this.ya.has(q.arte)); this.bolsa = [...(f.length ? f : buenas)].sort(() => Math.random() - 0.5); }
+    if (!this.bolsa.length) { const f = buenas.filter((q) => !q.arte || !this.ya.has(q.arte)); this.bolsa = revuelve(f.length ? f : buenas); }
     return this.bolsa.pop()!;
   }
   protected acerto(q: Carga, x: number, y: number) {

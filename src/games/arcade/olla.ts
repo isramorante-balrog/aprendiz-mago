@@ -1,7 +1,7 @@
 import { fx } from '../../audio/efectos';
 import { tacto } from '../../core/haptica';
 import type { Carga } from '../../core/retos';
-import { azarFijo, suave } from '../../scenes/base';
+import { azarFijo, revuelve, suave } from '../../scenes/base';
 import { Juego, COL, dist, type Gesto } from './base';
 
 interface Ing { q: Carga; hx: number; hy: number; x: number; y: number; r: number; /** -1 en su lugar, 0..1 cayendo a la olla */ cae: number; vuelve: number; nace: number }
@@ -26,10 +26,10 @@ export class Olla extends Juego {
     this.forma = `${v}`;
     const falta = this.reto.cuantos - this.hechos;
     if (!this.ings.length) {
-      const buenas = [...this.reto.buenas].sort(() => Math.random() - 0.5).slice(0, falta);
+      const buenas = revuelve(this.reto.buenas).slice(0, falta);
       while (buenas.length < falta) buenas.push(this.reto.buenas[buenas.length % this.reto.buenas.length]);
-      const malas = [...this.reto.malas].sort(() => Math.random() - 0.5).slice(0, Math.max(3, (v ? 9 : 8) - falta));
-      this.ings = [...buenas, ...malas].sort(() => Math.random() - 0.5).map((q) => ({ q, hx: 0, hy: 0, x: 0, y: 0, r: 34, cae: -1, vuelve: 0, nace: 0 }));
+      const malas = revuelve(this.reto.malas).slice(0, Math.max(3, (v ? 9 : 8) - falta));
+      this.ings = revuelve([...buenas, ...malas]).map((q) => ({ q, hx: 0, hy: 0, x: 0, y: 0, r: 34, cae: -1, vuelve: 0, nace: 0 }));
     }
     const cols = v ? 3 : Math.ceil(this.ings.length / 2);
     const w = v ? this.W : this.W * 0.48;

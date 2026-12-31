@@ -36,21 +36,22 @@ export class Torre extends Juego {
   private reparte() {
     const forma = `${this.v}`; if (forma !== this.forma) { this.forma = forma; this.mano.forEach((m) => { [m.x, m.y] = this.ranura(m.ranura); }); this.camara = 0; }
     if (this.acabado || this.pone >= 0) return;
-    for (let r = 0; r < 3; r++) if (!this.mano.some((m) => m.ranura === r)) {
-      const falta = !this.mano.some((m) => this.esBuena(m.q)); let q = this.saca(falta);
-      for (let z = 0; z < 10 && this.mano.some((m) => m.q.t === q.t && m.q.arte === q.arte); z++) q = this.saca(falta);
-      const [x, y] = this.ranura(r); this.mano.push({ q, ranura: r, x, y, nace: 0, mal: 0, col: this.n++ });
-    }
-    if (!this.mano.some((m) => this.esBuena(m.q))) { const m = this.mano[Math.floor(Math.random() * 3)]; if (m !== this.toma) { m.q = this.saca(true); m.nace = 0; } }
+    if (this.mano.length) return;
+    // Mano nueva en cada piso: la correcta cae en cualquiera de los tres lugares
+    const van = this.salio; let r = Math.floor(Math.random() * 3); if (van.length > 1 && van.at(-1) === r && van.at(-2) === r) r = (r + 1 + Math.floor(Math.random() * 2)) % 3; van.push(r);
+    const mano = [this.saca(true)];
+    for (let z = 0; mano.length < 3; z++) { const q = this.reto.malas[Math.floor(Math.random() * this.reto.malas.length)]; const otra = z % 2 ? q : this.saca(false); if (z > 40 || (!this.esBuena(otra) && !mano.some((m) => m.t === otra.t && m.arte === otra.arte))) mano.push(z > 40 ? q : otra); }
+    mano.forEach((q, i) => { const ranura = (r + i) % 3; const [x, y] = this.ranura(ranura); this.mano.push({ q, ranura, x, y, nace: -0.18 * ranura, mal: 0, col: this.n++ }); });
   }
-  private revuelve() { const rs = [1, 2, 0]; this.mano.forEach((m) => { m.ranura = rs[m.ranura]; }); }
+  private salio: number[] = [];
+  private revuelve() { const rs = Math.random() < 0.5 ? [1, 2, 0] : [2, 0, 1]; this.mano.forEach((m) => { m.ranura = rs[m.ranura]; }); }
   gesto(): Gesto | null {
     const m = this.mano.find((z) => this.esBuena(z.q) && z.nace >= 1 && z.mal <= 0); if (!m || this.toma || this.pone >= 0 || this.trepa < 1) return null;
     const [x, y] = this.punto(this.pisos.length + 0.5); const a = this.ranura(m.ranura); return { tipo: 'arrastre', pts: [a, [(a[0] + x) / 2, (a[1] + y) / 2 - 10], [x, y]] };
   }
   abajo(x: number, y: number) {
     if (this.acabado || this.pone >= 0) return; const s = this.carta;
-    const m = this.mano.filter((z) => z.mal <= 0 && dist(z.x, z.y, x, y) < s * 0.72).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y))[0];
+    const m = this.mano.filter((z) => z.mal <= 0 && z.nace > 0.4 && dist(z.x, z.y, x, y) < s * 0.72).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y))[0];
     if (!m) return; this.toma = m; fx.toma(); tacto.leve();
   }
   mueve(x: number, y: number) { if (this.toma) { this.toma.x = x; this.toma.y = y - 16; } }
@@ -59,7 +60,7 @@ export class Torre extends Juego {
     const [x, y] = this.punto(this.pisos.length + 0.5); const [rx, ry] = this.ranura(m.ranura); const cerca = Math.abs(m.x - x) < this.w * 0.85 && Math.abs(m.y - y) < this.h * 1.7;
     if (!cerca) { if (dist(m.x, m.y, rx, ry) < 20) this.avisos.elige?.(m.q); fx.suave(); return; }
     if (!this.esBuena(m.q)) { m.mal = 1; fx.boing(); tacto.leve(); this.tiembla = 1; this.erro(m.q); this.revuelve(); return; }
-    this.pone = 0; this.de = [m.x, m.y]; this.mano = this.mano.filter((z) => z !== m);
+    this.pone = 0; this.de = [m.x, m.y]; this.mano = [];
     this.pisos.push({ q: m.q, dx: limita((m.x - x) * 0.45, -this.w * 0.2, this.w * 0.2), col: m.col, apl: 1 }); fx.fiu();
   }
   protected alGanar() { this.trepa = 0; }
