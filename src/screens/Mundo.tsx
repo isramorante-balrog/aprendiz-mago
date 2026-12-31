@@ -3,7 +3,7 @@ import { fx } from '../audio/efectos';
 import { tacto } from '../core/haptica';
 import { musica } from '../audio/musica';
 import { decir } from '../audio/voz';
-import { abierta, cuentoAbierto, useEstado, usePerfil } from '../core/estado';
+import { abierta, cuentoAbierto, ESTRELLAS, estrellasDe, puedeEntrenar, siguienteLeccion, tocaEntrenar, useEstado, usePerfil } from '../core/estado';
 import { cuentoDeUnidad } from '../data/cuentos';
 import { leccionesDeUnidad, UNIDADES } from '../data/curriculo';
 import { Aire } from '../scenes/Aire';
@@ -19,6 +19,7 @@ import { IcCandado, Moneda } from '../ui/iconos';
 import { atras, ir, reemplazar, useNav } from '../ui/nav';
 import type { Pose } from '../ui/figuras';
 import { useVentana } from '../ui/util';
+import { EstrellaLec } from './Leccion';
 
 /** Dónde se quedó parado cada personaje, por perfil y mundo. */
 const DONDE = new Map<string, number>();
@@ -32,7 +33,9 @@ export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
   const cuento = cuentoDeUnidad(n);
   const { w, h, vertical } = useVentana();
   const caja = useRef<HTMLDivElement>(null);
-  const actual = ls.findIndex((l) => !p.lecciones[l.id]);
+  // La que toca; en un mundo ya pasado, la primera que falte
+  const toca = sigue ?? siguienteLeccion(p)?.id; const suya = ls.findIndex((l) => l.id === toca);
+  const actual = suya >= 0 ? suya : ls.findIndex((l) => !p.lecciones[l.id]);
   const nodo = Math.max(92, Math.min(132, Math.min(w, h) * 0.24));
   const sep = nodo * 2.3;
   /** La barra de arriba flota sobre el mapa. */
@@ -142,13 +145,14 @@ export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
             const es = i === actual && abre;
             return (
               <div key={l.id} className="absolute" style={{ left: x - nodo / 2, top: y - nodo / 2, width: nodo, height: nodo }}>
-                <button type="button" data-leccion={l.id} aria-label={`Lección ${i + 1}: ${l.titulo}${hecha ? '. Completada' : abre ? '' : '. Cerrada'}`} className={`a-brotar relative h-full w-full rounded-full ${es ? '!animate-none' : ''}`} style={{ animationDelay: `${i * 45}ms` }}
+                <button type="button" data-leccion={l.id} aria-label={`Lección ${i + 1}: ${l.titulo}${hecha ? `. Completada, ${estrellasDe(p, l.id)} de ${ESTRELLAS} estrellas` : abre ? '' : '. Cerrada'}`} className={`a-brotar relative h-full w-full rounded-full ${es ? '!animate-none' : ''}`} style={{ animationDelay: `${i * 45}ms` }}
                   onClick={(e) => { if (!abre) return cerrado(); fx.pop(); chispearEn(e.currentTarget, 16); entrar(i, { p: 'leccion', id: l.id, vuelta: Date.now() }); }}>
                   <span className={`flex h-full w-full items-center justify-center rounded-full p-[14%] transition-transform active:translate-y-1.5 ${es ? 'a-latir' : ''}`} style={{ background: abre ? '#fffbf0' : '#b9b4cf', boxShadow: `0 8px 0 ${abre ? (hecha ? '#d9a21f' : '#cdb588') : '#8d87a8'}, 0 14px 18px rgba(20,10,50,.3), inset 0 0 0 7px ${hecha ? '#ffd84a' : es ? u.colores.acento : '#fff8'}` }}>
                     <Arte id={l.icono} vivo={abre} className={`h-full w-full ${abre ? '' : 'opacity-40 grayscale'}`} />
                   </span>
                   {!abre && <IcCandado className="absolute bottom-0 right-0 h-10 w-10 rounded-full bg-tinta p-2 text-white" />}
-                  {hecha && <Moneda tipo="plata" className={`absolute -bottom-1 -right-1 h-11 w-11 ${sigue && i === meta - 1 ? 'a-moneda' : ''}`} />}
+                  {hecha && <Moneda tipo="plata" className={`absolute -right-1 -top-1 h-9 w-9 ${sigue && i === meta - 1 ? 'a-moneda' : ''}`} />}
+                  {hecha && <span className="absolute -bottom-[16%] left-1/2 flex -translate-x-1/2 items-end" data-estrellas={estrellasDe(p, l.id)}>{Array.from({ length: ESTRELLAS }, (_, k) => <EstrellaLec key={k} llena={k < estrellasDe(p, l.id)} style={{ width: nodo * (k === 1 ? 0.34 : 0.28) }} />)}</span>}
                   {sigue && i === meta && viaje === 'abre' && <span className="anillo" aria-hidden />}
                 </button>
               </div>
@@ -178,6 +182,12 @@ export function Mundo({ n, sigue }: { n: number; sigue?: string }) {
       <div data-barra className="pointer-events-none relative [&_button]:pointer-events-auto">
         <Hud izquierda={<BotonAtras onClick={() => { if (!atras()) ir({ p: 'mapa' }, true); }} />} titulo={<Titulo className="hidden sm:block">{u.nombre}</Titulo>} />
       </div>
+      {!sigue && puedeEntrenar(p) && (
+        <button type="button" data-barra data-entrenar aria-label="Entrenar" onClick={() => { fx.boton(); void decir('¡A entrenar!'); ir({ p: 'leccion', id: 'entreno', vuelta: Date.now() }); }} className="absolute z-20 flex flex-col items-center transition-transform active:translate-y-1 active:scale-95" style={{ right: 'max(12px, var(--s-der))', bottom: 'max(12px, var(--s-abajo))' }}>
+          <span className={`flex h-[clamp(68px,12vmin,96px)] w-[clamp(68px,12vmin,96px)] items-center justify-center rounded-[24px] p-2 ${tocaEntrenar(p) ? 'a-brillar' : ''}`} style={{ background: '#ff9d5c', boxShadow: '0 6px 0 #b85a1e, inset 0 3px 0 rgba(255,255,255,.4)' }}><Arte id="pesa" vivo className="h-full w-full" /></span>
+          <span className="titulo-sombra mt-1 text-base leading-none" style={{ WebkitTextStrokeWidth: 4 }}>Entrenar</span>
+        </button>
+      )}
     </main>
   );
 }

@@ -2,6 +2,7 @@ import { LECCIONES, UNIDADES } from '../data/curriculo';
 import { AREAS, misionPorId, type RetoNum } from './numeros';
 import { ARTE, seConfunden, SIN_NOMBRE } from '../art/indice';
 import { azarDe, barajar, crearRetos, deLetra, sonido, type Azar, type Opcion, type Reto } from './retos';
+import { mundoAbierto } from './estado';
 import type { Perfil } from './tipos-estado';
 
 export type RetoExamen = Extract<Reto, { modo: 'detective' | 'constructor' | 'perdida' | 'trazo' | 'teatro' }>;
@@ -16,7 +17,7 @@ export const PREGUNTAS = 10; export const TROPIEZOS = 1;
 export const examenPorId = (id: string) => EXAMENES.find((e) => e.id === id);
 /** Se abre al terminar el mundo o las misiones que revisa. */
 export function examenAbierto(p: Perfil, e: Examen, exploracion: boolean): boolean {
-  return exploracion || (e.lectura ? p.unidadesOro.includes(e.unidad!) : AREAS.find((a) => a.id === e.id)!.misiones.every((m) => p.misiones?.[m]));
+  return exploracion || (e.lectura ? p.unidadesOro.includes(e.unidad!) || e.unidad! < mundoAbierto(p) : AREAS.find((a) => a.id === e.id)!.misiones.every((m) => p.misiones?.[m]));
 }
 
 const VOCALES = ['a', 'e', 'i', 'o', 'u'];
@@ -58,6 +59,15 @@ function deNumeros(id: string, az: Azar): Pregunta[] {
   const ms = AREAS.find((a) => a.id === id)!.misiones; const pozos = ms.map((m) => barajar(misionPorId(m)!.retos(az), az)); const r: RetoNum[] = []; const ya = new Set<string>();
   for (let k = 0; r.length < PREGUNTAS && k < 200; k++) { const i = k % pozos.length; if (!pozos[i].length) pozos[i] = barajar(misionPorId(ms[i])!.retos(az), az); const q = pozos[i].pop()!; const c = JSON.stringify([q.m, q.n, 'a' in q ? q.a : 0]); if (ya.has(c)) continue; ya.add(c); r.push(q); }
   return r.map((x) => ({ t: 'num', r: x }));
+}
+/** Aciertos a la primera que abren el mundo: ocho de diez. */
+export const PARA_SALTAR = 8;
+/** Prueba para saltar al mundo `n`: seis preguntas del mundo anterior y cuatro repartidas entre los de antes. */
+export function crearSalto(n: number, semilla = Math.floor(Math.random() * 2 ** 31)): Pregunta[] {
+  const az = azarDe(semilla); const cerca = deLectura(n - 1, az); if (n <= 2) return cerca;
+  const antes = Array.from({ length: n - 2 }, (_, i) => i + 1); const r = cerca.slice(0, 6);
+  for (let k = 0; k < 4; k++) { const u = antes[antes.length - 1 - (k % antes.length)]; const ya = new Set(r.map((q) => JSON.stringify(q.r.consigna))); r.splice(Math.min(r.length, k * 2 + 1), 0, deLectura(u, az).find((q) => !ya.has(JSON.stringify(q.r.consigna))) ?? deLectura(u, az)[k]); }
+  return r;
 }
 export function crearExamen(id: string, semilla = Math.floor(Math.random() * 2 ** 31)): Pregunta[] {
   const e = examenPorId(id)!; const az = azarDe(semilla); return e.lectura ? deLectura(e.unidad!, az) : deNumeros(id, az);

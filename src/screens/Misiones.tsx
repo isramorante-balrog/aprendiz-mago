@@ -1,11 +1,13 @@
+import { anota } from '../core/reporte';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fx } from '../audio/efectos';
 import { musica } from '../audio/musica';
 import { decir, useHabla } from '../audio/voz';
-import { crearExamen, EXAMENES, examenAbierto, examenPorId, PREGUNTAS, TROPIEZOS, type Examen as TExamen, type Pregunta } from '../core/examenes';
-import { EXTRA_DIARIO, guardarYa, REGALO, useEstado, usePerfil } from '../core/estado';
+import { crearExamen, crearSalto, EXAMENES, examenAbierto, examenPorId, PARA_SALTAR, PREGUNTAS, TROPIEZOS, type Examen as TExamen, type Pregunta } from '../core/examenes';
+import { EXTRA_DIARIO, guardarYa, puedeEntrenar, REGALO, useEstado, usePerfil } from '../core/estado';
 import { tacto } from '../core/haptica';
 import { MISIONES, misionPorId, type Mision as TMision } from '../core/numeros';
+import { UNIDADES } from '../data/curriculo';
 import { Constructor, Perdida } from '../games/Constructor';
 import { Detective } from '../games/Detective';
 import { Numeros } from '../games/Numeros';
@@ -81,7 +83,7 @@ function Ronda({ preguntas, cielo, examen, onFin }: { preguntas: Pregunta[]; cie
   const p = usePerfil()!; const tema = temaPorId(p.tema); const [n, setN] = useState(0); const [celebra, setCelebra] = useState(false); const habla = useHabla((s) => s.si); const despues = useDespues(); const res = useRef<boolean[]>([]); const saltando = useRef(false);
   const q = preguntas[n];
   useEffect(() => { musica('leccion'); useNav.setState({ guardia: () => true }); return () => useNav.setState({ guardia: null }); }, []);
-  useEffect(() => { saltando.current = false; if (import.meta.env.DEV) Object.assign(window, { __pregunta: q, __reto: q.r, __paso: n, __fase: 'juego' }); const t = setTimeout(() => void decir(q.r.consigna, true), n ? 250 : 700); return () => clearTimeout(t); }, [q, n]);
+  useEffect(() => { saltando.current = false; anota(`${examen ? 'examen' : 'misión'}: ${q.r.consigna}`); if (import.meta.env.DEV) Object.assign(window, { __pregunta: q, __reto: q.r, __paso: n, __fase: 'juego' }); const t = setTimeout(() => void decir(q.r.consigna, true), n ? 250 : 700); return () => clearTimeout(t); }, [q, n]);
   const acierto = useCallback((bien: boolean) => {
     if (saltando.current) return; saltando.current = true; res.current[n] = bien; fx.acierto(n); tacto.exito(); setCelebra(true); if (import.meta.env.DEV) Object.assign(window, { __fase: 'fiesta' });
     if (q.t === 'lee') useEstado.getState().anotar(q.r.claves, bien);
@@ -160,6 +162,30 @@ function Resultado({ e, total, aciertos, medalla, oro }: { e: TExamen; total: nu
       <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
         <Boton color="crema" onClick={() => { if (!atras()) ir({ p: 'misiones', lado: 'examenes' }, true); }}>{medalla ? '¡Gracias!' : 'Salir'}</Boton>
         {!medalla && <Boton color="verde" className="a-latir" onClick={() => reemplazar({ p: 'examen', id: e.id, vuelta: Date.now() })}>Otra vez</Boton>}
+      </div>
+    </Rayos>
+  );
+}
+
+/** Prueba para saltar a un mundo que todavía está cerrado. Si no sale, no pasa nada: se practica y se intenta otra vez. */
+export function Salto({ n }: { n: number }) {
+  const u = UNIDADES[n - 1]; const preguntas = useMemo(() => crearSalto(n), [n]); const [bien, setBien] = useState<number | null>(null);
+  const acaba = useCallback((r: boolean[]) => { const x = r.filter(Boolean).length; if (x >= PARA_SALTAR) useEstado.getState().abrirMundo(n); void guardarYa(); setBien(x); }, [n]);
+  if (bien !== null) return <FinSalto n={n} bien={bien} total={preguntas.length} />;
+  return <Ronda preguntas={preguntas} examen cielo={`linear-gradient(color-mix(in srgb, ${u.colores.acento}, #fff 22%), color-mix(in srgb, ${u.colores.acento}, #1d1650 52%))`} onFin={acaba} />;
+}
+function FinSalto({ n, bien, total }: { n: number; bien: number; total: number }) {
+  const p = usePerfil()!; const u = UNIDADES[n - 1]; const abre = bien >= PARA_SALTAR;
+  useEffect(() => { fx.fanfarria(); tacto.exito(); const t = setTimeout(() => { if (abre) { fx.desbloqueo(); lluvia(['#ffd84a', '#fff3a8', '#8ff0ff']); } void decir(abre ? '¡Lo lograste! Se abrió un mundo nuevo' : '¡Muy buen esfuerzo! Practica un poquito más y vuelve a intentarlo'); }, 500); return () => clearTimeout(t); }, [abre]);
+  return (
+    <Rayos c={abre ? '#ffd84a' : '#a8c8ff'}>
+      <h1 className="titulo-mago a-brotar text-[clamp(1.8rem,7.6vmin,4rem)] leading-tight">{abre ? '¡Mundo abierto!' : '¡Muy buen esfuerzo!'}</h1>
+      <div className="flex items-end justify-center gap-[4vmin]"><Avatar id={p.avatar} vivo pose={abre ? 'brinca' : 'quieto'} cabe className="h-[30vmin] w-[26vmin]" />{abre ? <Arte id={u.icono} vivo className="a-moneda h-[36vmin] w-[36vmin]" /> : <Compa animo="celebra" className="h-[30vmin]" />}</div>
+      <div className="carta px-6 py-2 text-[clamp(1.05rem,3.8vmin,1.6rem)] font-semibold" data-aciertos={bien}>{abre ? `${n}. ${u.nombre}` : `${bien} de ${total}. Con ${PARA_SALTAR} a la primera se abre.`}</div>
+      <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+        <Boton color="crema" onClick={() => ir({ p: 'mapa' }, true)}>Mapa</Boton>
+        {abre ? <Boton color="verde" className="a-latir" onClick={() => { useNav.setState({ pila: [{ p: 'mapa' }] }); reemplazar({ p: 'mundo', n }); }}><IcPlay className="h-8 w-8" />¡Vamos!</Boton>
+          : puedeEntrenar(p) && <Boton color="verde" className="a-latir" onClick={() => reemplazar({ p: 'leccion', id: 'entreno', vuelta: Date.now() })}><Arte id="pesa" className="h-10 w-10" />Entrenar</Boton>}
       </div>
     </Rayos>
   );

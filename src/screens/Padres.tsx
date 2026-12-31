@@ -1,16 +1,19 @@
+import { Clipboard } from '@capacitor/clipboard';
+import { Share } from '@capacitor/share';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { volumenes } from '../audio/motor';
 import { fx } from '../audio/efectos';
 import { escuchar, musica } from '../audio/musica';
 import { decir } from '../audio/voz';
 import { abrirDescarga, REPO, versionInstalada } from '../core/actualizacion';
-import { guardarFoto, guardarYa, limpiarFoto, progresoUnidad, siguienteLeccion, useEstado, usePerfil } from '../core/estado';
+import { ESTRELLAS, estrellasDe, guardarFoto, guardarYa, limpiarFoto, progresoUnidad, siguienteLeccion, unidadAbierta, useEstado, usePerfil } from '../core/estado';
 import { EXAMENES, PREGUNTAS, TROPIEZOS } from '../core/examenes';
 import { reducirFoto } from '../core/foto';
+import { datosTecnicos, enlaceGitHub, LARGO, redacta, TIPOS, type TipoReporte } from '../core/reporte';
 import { MISIONES } from '../core/numeros';
 import { estadoDe, type Estado } from '../core/repaso';
 import type { Ajustes, Lectura, Premio } from '../core/tipos-estado';
-import { LECCIONES, UNIDADES } from '../data/curriculo';
+import { LECCIONES, leccionesDeUnidad, UNIDADES } from '../data/curriculo';
 import { MELODIAS } from '../data/musica';
 import { Acceso, Confirmar } from '../ui/Acceso';
 import { Arte } from '../ui/Arte';
@@ -23,8 +26,8 @@ import { atras, ir } from '../ui/nav';
 import { revisar, useNovedad } from '../ui/novedad';
 import { fecha } from '../ui/util';
 
-type Seccion = 'progreso' | 'premios' | 'historial' | 'ajustes' | 'musica' | 'perfiles' | 'acerca';
-const SECCIONES: [Seccion, string][] = [['progreso', 'Progreso'], ['premios', 'Premios'], ['historial', 'Monedas'], ['ajustes', 'Ajustes'], ['musica', 'Música'], ['perfiles', 'Perfiles'], ['acerca', 'Actualizaciones']];
+type Seccion = 'progreso' | 'premios' | 'historial' | 'ajustes' | 'musica' | 'perfiles' | 'ayuda' | 'acerca';
+const SECCIONES: [Seccion, string][] = [['progreso', 'Progreso'], ['premios', 'Premios'], ['historial', 'Monedas'], ['ajustes', 'Ajustes'], ['musica', 'Música'], ['perfiles', 'Perfiles'], ['ayuda', 'Reportes e ideas'], ['acerca', 'Actualizaciones']];
 
 const Tarjeta = ({ titulo, children, extra }: { titulo?: string; children: ReactNode; extra?: ReactNode }) => (
   <section className="rounded-3xl bg-white p-4 shadow-[0_3px_0_#dcd5ee] sm:p-5">
@@ -68,7 +71,8 @@ function Progreso() {
     LECCIONES.filter((l) => l.unidad > 1).forEach((l) => { const xs = m.get(l.unidad) ?? []; l.silabas.forEach((s) => { if (![...m.values(), xs].some((y) => y.includes(s))) xs.push(s); }); m.set(l.unidad, xs); });
     return [...m].filter(([, xs]) => xs.length);
   }, []);
-  const hechas = Object.keys(p.lecciones).length;
+  const exploracion = useEstado((s) => s.ajustes.exploracion); const [abre, setAbre] = useState<number | null>(null);
+  const hechas = Object.keys(p.lecciones).length; const todas = LECCIONES.reduce((a, l) => a + estrellasDe(p, l.id), 0); const dominadas = LECCIONES.filter((l) => estrellasDe(p, l.id) === ESTRELLAS).length;
   const sig = siguienteLeccion(p);
   const palabras = Object.entries(p.dominio).filter(([k]) => k.startsWith('p:'));
   const ayuda = Object.entries(p.dominio).filter(([, d]) => estadoDe(d) === 'reforzando').map(([k]) => k.slice(2));
@@ -79,14 +83,29 @@ function Progreso() {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {([[`${hechas} de ${LECCIONES.length}`, 'lecciones completadas'], [`${p.unidadesOro.length} de 8`, 'mundos terminados'], [String(palabras.filter(([, d]) => estadoDe(d) === 'dominado').length), 'palabras dominadas'], [String(p.reloj), 'lecciones jugadas en total']] as const).map(([v, t]) => (
+        {([[`${hechas} de ${LECCIONES.length}`, 'lecciones completadas'], [`${p.unidadesOro.length} de 8`, 'mundos terminados'], [String(palabras.filter(([, d]) => estadoDe(d) === 'dominado').length), 'palabras dominadas'], [`${dominadas} de ${LECCIONES.length}`, 'lecciones dominadas, con tres estrellas']] as const).map(([v, t]) => (
           <div key={t} className="rounded-3xl bg-white p-4 shadow-[0_3px_0_#dcd5ee]"><div className="text-3xl font-bold text-uva">{v}</div><div className="text-base leading-tight text-tinta/70">{t}</div></div>
         ))}
       </div>
       <Tarjeta titulo={`¿Cómo va ${p.nombre}?`}>
-        <p className="text-lg">{sig ? <>Sigue la lección <b>{sig.titulo}</b>, del mundo <b>{UNIDADES[sig.unidad - 1].nombre}</b>.</> : '¡Completó todas las lecciones! Puede repetir cualquiera para ganar más plata.'}</p>
+        <p className="text-lg">{sig ? <>Sigue la lección <b>{sig.titulo}</b>, del mundo <b>{UNIDADES[sig.unidad - 1].nombre}</b>.</> : '¡Completó todas las lecciones! Puede repetir cualquiera para ganar sus tres estrellas.'}</p>
         <p className="mt-2 text-lg">{ayuda.length ? <>La app está repasando con más frecuencia: <b className="lee">{ayuda.slice(0, 14).join(', ')}</b>.</> : 'Por ahora no hay sonidos que necesiten refuerzo.'}</p>
       </Tarjeta>
+      <Tarjeta titulo="Ritmo y estrellas">
+        <p className="text-lg">Funciona mejor un ratito diario que un día largo: una o dos lecciones, de 10 a 15 minutos, cuatro o cinco días por semana. A ese paso, el camino completo toma alrededor de un ciclo escolar.</p>
+        <p className="mt-2 text-lg">Cada lección tiene tres estrellas. La primera se gana al terminarla y las otras dos en días distintos, con ocho de cada diez respuestas a la primera. Al repetir cambian el orden, las preguntas y los minijuegos. Lleva <b>{todas}</b> de {LECCIONES.length * ESTRELLAS} estrellas y ha jugado <b>{p.reloj}</b> {p.reloj === 1 ? 'vez' : 'veces'}{p.entreno?.veces ? <>, <b>{p.entreno.veces}</b> de ellas entrenando lo que más le cuesta</> : null}.</p>
+      </Tarjeta>
+      <Tarjeta titulo="Mundos">
+        <p className="mb-1 text-lg">Si ya sabe leer lo de un mundo, abre el siguiente. También puede abrirlo {p.nombre} con una prueba: solo hay que tocar el mundo cerrado en el mapa. Los mundos anteriores quedan abiertos para repasar.</p>
+        {UNIDADES.map((u) => { const ls = leccionesDeUnidad(u.n); const e = ls.reduce((a, l) => a + estrellasDe(p, l.id), 0); const max = ls.length * ESTRELLAS; const si = unidadAbierta(p, u.n, exploracion); return (
+          <div key={u.n} data-mundo={u.n} className="flex min-h-16 items-center gap-3 border-t border-tinta/10 py-2">
+            <Arte id={u.icono} className={`h-12 w-12 shrink-0 ${si ? '' : 'opacity-50 grayscale'}`} />
+            <div className="min-w-0 flex-1"><div className="text-lg font-semibold leading-tight">{u.n}. {u.nombre}</div><div className="mt-1 h-3 overflow-hidden rounded-full bg-tinta/10"><div className="h-full rounded-full bg-miel" style={{ width: `${(e / max) * 100}%` }} /></div><div className="text-base text-tinta/70">{progresoUnidad(p, u.n).hechas} de {ls.length} lecciones, {e} de {max} estrellas</div></div>
+            {!si && <button type="button" onClick={() => { fx.toque(); setAbre(u.n); }} className="min-h-14 shrink-0 rounded-2xl bg-[#ece6fa] px-4 text-base font-semibold">Abrir</button>}
+          </div>
+        ); })}
+      </Tarjeta>
+      {abre && <Confirmar titulo={`¿Abrir hasta el mundo ${abre}?`} texto={`${p.nombre} podrá jugar «${UNIDADES[abre - 1].nombre}» y todos los mundos anteriores. Su siguiente lección será la primera de ese mundo.`} si="Abrir" onNo={() => setAbre(null)} onSi={() => { useEstado.getState().abrirMundo(abre); setAbre(null); }} />}
       <Tarjeta titulo="Números">
         <p className="mb-3 text-lg">{Object.keys(p.misiones ?? {}).length} de {MISIONES.length} misiones cumplidas.</p>
         <div className="flex flex-wrap gap-2">{MISIONES.map((m) => { const n = p.misiones?.[m.id] ?? 0; return <span key={m.id} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-medium" style={{ background: n ? '#c9f0c0' : '#ece8f6' }}><Arte id={m.icono} className="h-7 w-7" />{m.nombre}{n > 1 && <b>×{n}</b>}</span>; })}</div>
@@ -334,6 +353,37 @@ function Notas({ texto }: { texto: string }) {
   const lineas = texto.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_`]/g, '').split(/\r?\n/).filter((x) => x.trim()).slice(0, 40);
   return <div className="mt-3 max-h-72 overflow-y-auto rounded-2xl bg-[#f6f3fc] p-4 text-base">{lineas.map((x, i) => /^#+\s/.test(x) ? <h4 key={i} className="mt-2 text-lg font-bold first:mt-0">{x.replace(/^#+\s*/, '')}</h4> : /^\s*[-•]\s/.test(x) ? <p key={i} className="ml-4 list-item">{x.replace(/^\s*[-•]\s*/, '')}</p> : <p key={i} className="mt-1">{x}</p>)}</div>;
 }
+/** Reporte de errores y sugerencias. La app no manda nada: abre GitHub o el menú de compartir con el texto listo. */
+function Ayuda() {
+  const [tipo, setTipo] = useState<TipoReporte>('falla'); const [texto, setTexto] = useState(''); const [con, setCon] = useState(true); const [version, setVersion] = useState(''); const [aviso, setAviso] = useState('');
+  useEffect(() => { void versionInstalada().then(setVersion); }, []);
+  const datos = useMemo(() => datosTecnicos(version), [version]);
+  const manda = async (por: 'github' | 'compartir' | 'copiar') => {
+    fx.toque(); if (!texto.trim()) return setAviso('Escribe primero qué quieres contarnos.');
+    const r = redacta(tipo, texto, con ? datos : null); const todo = `Aprendiz de Mago. ${r.titulo}\n\n${r.cuerpo}`; setAviso('');
+    if (por === 'github') return void window.open(enlaceGitHub(r), '_blank', 'noopener');
+    if (por === 'compartir') try { return void (await Share.share({ title: r.titulo, text: todo, dialogTitle: 'Enviar reporte' })); } catch (e) { if (/cancel/i.test(String(e))) return; }
+    try { await Clipboard.write({ string: todo }); setAviso('Texto copiado. Pégalo en el mensaje que quieras.'); } catch { setAviso('No se pudo copiar en este dispositivo.'); }
+  };
+  return (
+    <Tarjeta titulo="Reportar un error o sugerir algo">
+      <Opciones etiqueta="Tipo de reporte" valor={tipo} ops={TIPOS.map(([v, t]) => [v, t])} onCambio={setTipo} />
+      <label className="mt-4 block text-lg font-semibold">{TIPOS.find(([t]) => t === tipo)![2]}
+        <textarea value={texto} maxLength={LARGO} rows={5} data-reporte onChange={(e) => { setTexto(e.target.value); setAviso(''); }} className="mt-1 block w-full rounded-2xl border-2 border-tinta/20 bg-white p-4 text-lg font-medium outline-none focus:border-uva" />
+      </label>
+      <div className="mt-3"><Fila titulo="Incluir datos técnicos" nota="Ayudan a encontrar la falla. No llevan nombres, fotos ni progreso."><Interruptor v={con} onCambio={setCon} etiqueta="Incluir datos técnicos" /></Fila></div>
+      {con && <pre className="mt-1 whitespace-pre-wrap break-words rounded-2xl bg-[#f1edf9] p-3 font-[inherit] text-base text-tinta/80">{datos}</pre>}
+      <p className="mt-3 min-h-6 text-base font-semibold text-uva" role="status">{aviso}</p>
+      <div className="mt-2 flex flex-wrap gap-3">
+        <Boton color="verde" className="!text-lg" onClick={() => void manda('compartir')}>Compartir</Boton>
+        <Boton color="uva" className="!text-lg" onClick={() => void manda('github')}>Publicar en GitHub</Boton>
+        <Boton color="crema" className="!text-lg" onClick={() => void manda('copiar')}>Copiar</Boton>
+      </div>
+      <p className="mt-3 text-base text-tinta/70">«Compartir» abre WhatsApp, tu correo o la app que elijas. «Publicar en GitHub» abre tu navegador con el texto listo; necesitas una cuenta y cualquiera podrá leerlo, así que no escribas nombres ni datos personales.</p>
+    </Tarjeta>
+  );
+}
+
 function Acerca() {
   const { r, buscando } = useNovedad();
   const [v, setV] = useState('');
@@ -355,7 +405,7 @@ function Acerca() {
         )}
       </Tarjeta>
       <Tarjeta titulo="Acerca de Aprendiz de Mago">
-        <p className="text-lg">App libre y gratuita para aprender a leer en español de México. Sin anuncios, sin cuentas y sin rastreo. Todo se guarda en este dispositivo; la única conexión es la búsqueda de actualizaciones.</p>
+        <p className="text-lg">App libre y gratuita para aprender a leer en español de México. Sin anuncios, sin cuentas y sin rastreo. Todo se guarda en este dispositivo; la única conexión es la búsqueda de actualizaciones. Los reportes solo salen si tú los envías.</p>
         <p className="mt-2 text-lg">Licencia MIT. Código en <span className="break-all font-semibold">github.com/{REPO}</span></p>
         <p className="mt-2 text-base text-tinta/70">Letras Andika y Fredoka, con licencia SIL Open Font.</p>
       </Tarjeta>
@@ -387,6 +437,7 @@ export function Padres() {
           {sec === 'ajustes' && <PanelAjustes />}
           {sec === 'musica' && <PanelMusica />}
           {sec === 'perfiles' && <PanelPerfiles />}
+          {sec === 'ayuda' && <Ayuda />}
           {sec === 'acerca' && <Acerca />}
         </div>
       </div>

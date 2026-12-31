@@ -54,7 +54,7 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
   const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
   const ensena = useCallback((w: string) => { clearTimeout(reloj.current); setVista((v) => ({ w, k: (v?.k ?? 0) + 1 })); reloj.current = setTimeout(() => setVista(null), 2300); }, []);
   useEffect(() => () => clearTimeout(reloj.current), []);
-  const repite = useMemo<Dicho[]>(() => (arma ? [{ voz: autoLee ? arma : 'Mira el dibujo. Junta las sílabas en orden' }] : reto.pide ? [{ voz: autoLee || reto.dicta ? reto.pide[paso] : 'Lee la palabra del dibujo' }] : reto.repite), [reto, paso, autoLee, arma]);
+  const repite = useMemo<Dicho[]>(() => (arma ? [{ voz: autoLee || reto.frase ? arma : 'Mira el dibujo. Junta las sílabas en orden' }] : reto.pide ? [{ voz: autoLee || reto.dicta ? reto.pide[paso] : 'Lee la palabra del dibujo' }] : reto.repite), [reto, paso, autoLee, arma]);
   const { fallos, fallo, ayuda: ayudaYa, alPrimero } = useIntentos(repite);
   // Con diez aciertos por juego, la pista se apaga cuando vuelve a salir bien
   const [desde, setDesde] = useState(0); const ayuda = ayudaYa && fallos - desde >= 2;
@@ -75,7 +75,7 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
           // Palabra completa: se oye entera y luego se pide la siguiente
           const otra = palabraEn(reto, n);
           const mas = otra && n < reto.cuantos;
-          void decir([...dice, { pausa: 200 }, { voz: antes.texto }, ...(mas ? [{ pausa: 350 }, { voz: avisos.current.autoLee ? 'Ahora forma la palabra:' : 'Mira el dibujo. Junta las sílabas en orden' }, ...(avisos.current.autoLee ? [{ voz: otra.texto }] : [])] : [])]);
+          void decir([...dice, { pausa: 200 }, { voz: antes.texto }, ...(mas ? [{ pausa: 350 }, { voz: reto.frase ? 'Ahora forma la frase:' : avisos.current.autoLee ? 'Ahora forma la palabra:' : 'Mira el dibujo. Junta las sílabas en orden' }, ...(avisos.current.autoLee || reto.frase ? [{ voz: otra.texto }] : [])] : [])]);
         } else void decir(sig ? [...dice, { pausa: reto.dicta ? 160 : 350 }, { voz: 'Ahora busca:' }, ...(avisos.current.autoLee || reto.dicta ? [{ voz: sig }] : [{ voz: 'la palabra del dibujo' }])] : dice);
       },
       mal: (q: Carga) => { seguidos.current++; if (!DE_CONTROL.has(reto.juego)) pausa.current = performance.now() + Math.min(2200, 500 + seguidos.current * 500); if (q.arte) ensena(q.arte); avisos.current.fallo(q.arte && reto.juego !== 'olla' ? [{ voz: q.arte }, { pausa: 200 }] : undefined); },
@@ -105,7 +105,12 @@ export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
       <EscenaCanvas escena={juego} className="absolute inset-0" />
       {vista && <Escrita key={vista.k} palabra={vista.w} inicial={reto.lema} />}
       <div className={`arcade-marca ${vista ? 'cede' : ''}`}>
-        {enTurno ? (
+        {enTurno && reto.frase ? (
+          <button type="button" className="carta flex max-w-full items-center gap-2 px-3 py-1" data-frase aria-label={`Escuchar ${enTurno.texto}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => { fx.toque(); void decir(enTurno.texto); }}>
+            <Arte key={enTurno.n} id={enTurno.arte!} className="a-brotar h-12 w-12 shrink-0" />
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">{enTurno.silabas.map((b, k) => { const i = enTurno.desde + k; return <span key={i} className={`lee flex h-7 items-center justify-center rounded-lg px-1.5 text-[17px] leading-none ${i < hechos ? 'a-brotar' : ''}`} style={{ minWidth: 26, background: i < hechos ? '#fff3c4' : '#e9e4f7', boxShadow: i === hechos ? 'inset 0 0 0 3px #ffb02e' : undefined }}>{i < hechos || (ayuda && i === hechos) ? <Palabra texto={b} /> : ' '}</span>; })}</span>
+          </button>
+        ) : enTurno ? (
           <button type="button" className="carta flex items-center gap-2 px-3 py-1" aria-label={`Escuchar ${enTurno.texto}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => { fx.toque(); void decir(enTurno.texto); }}>
             <Arte key={enTurno.n} id={enTurno.texto} className="a-brotar h-12 w-12" />
             {enTurno.silabas.map((b, k) => { const i = enTurno.desde + k; return <span key={i} className={`lee flex h-11 min-w-10 items-center justify-center rounded-xl px-2 text-2xl ${i < hechos ? 'a-brotar' : ''}`} style={{ background: i < hechos ? '#fff3c4' : '#e9e4f7', color: k % 2 ? 'var(--color-silaba-b)' : 'var(--color-silaba-a)', boxShadow: i === hechos ? 'inset 0 0 0 3px #ffb02e' : undefined }}>{i < hechos || ayuda ? caso(b) : ' '}</span>; })}

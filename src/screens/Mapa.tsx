@@ -3,16 +3,17 @@ import { fx } from '../audio/efectos';
 import { musica } from '../audio/musica';
 import { decir, useHabla } from '../audio/voz';
 import { progresoUnidad, siguienteLeccion, unidadAbierta, useEstado, usePerfil } from '../core/estado';
+import { PARA_SALTAR } from '../core/examenes';
 import { UNIDADES } from '../data/curriculo';
 import type { Unidad } from '../data/tipos';
 import { temaPorId } from '../scenes/temas';
 import { Acceso } from '../ui/Acceso';
 import { Arte } from '../ui/Arte';
 import { Avatar } from '../ui/Figura';
-import { chispearEn } from '../ui/basicos';
+import { Boton, chispearEn, Modal } from '../ui/basicos';
 import { Compa } from '../ui/Compa';
 import { Hud } from '../ui/Hud';
-import { IcCandado, IcPadres, Moneda } from '../ui/iconos';
+import { IcCandado, IcPadres, IcPlay, Moneda } from '../ui/iconos';
 import { ir } from '../ui/nav';
 import { hayNovedad, useNovedad } from '../ui/novedad';
 import { Aire } from '../scenes/Aire';
@@ -80,6 +81,7 @@ export function Mapa() {
   const { w, h } = useVentana();
   const [tema, setTema] = useState(false);
   const [cambia, setCambia] = useState<TemaId | null>(null);
+  const [salta, setSalta] = useState<Unidad | null>(null);
   const [quienSoy, setQuienSoy] = useState(false);
   const T = temaPorId(p.tema);
   const suyos = useMemo(() => T.cosas.filter((x) => !x.startsWith('@')), [T]);
@@ -137,7 +139,7 @@ export function Mapa() {
   const loma = (base: number, alto: number, largo: number, fase: number) => { let d = `M0 ${h}`; for (let x = 0; x <= total + 40; x += 40) d += `L${x} ${(h * base + Math.sin(x / largo + fase) * alto + Math.sin(x / (largo * 0.37) + fase * 2) * alto * 0.35).toFixed(1)}`; return `${d}L${total} ${h}Z`; };
 
   const tocar = (u: Unidad, el: HTMLElement) => {
-    if (unidadAbierta(p, u.n, exploracion)) { fx.pop(); chispearEn(el, 16); void decir(u.nombre); setTimeout(() => ir({ p: 'mundo', n: u.n }), 260); } else { fx.suave(); void decir('Este mundo se abre cuando termines el anterior. ¡Ya casi!'); }
+    if (unidadAbierta(p, u.n, exploracion)) { fx.pop(); chispearEn(el, 16); void decir(u.nombre); setTimeout(() => ir({ p: 'mundo', n: u.n }), 260); } else { fx.suave(); void decir('Este mundo todavía está cerrado. Si ya sabes leer lo anterior, haz la prueba y ábrelo'); setSalta(u); }
   };
   return (
     <main className="absolute inset-0 overflow-hidden bg-noche">
@@ -192,6 +194,14 @@ export function Mapa() {
           {nueva && <span className="absolute right-0 top-0 h-4 w-4 rounded-full border-2 border-white bg-coral" role="status" aria-label="Hay una actualización" />}
         </button>
       </nav>
+      {salta && (
+        <Modal titulo="Prueba para abrir el mundo" onCerrar={() => setSalta(null)} className="w-[min(94vw,520px)] text-center">
+          <div className="relative mx-auto h-[clamp(96px,24vmin,170px)] w-[clamp(96px,24vmin,170px)]"><Arte id={salta.icono} vivo className="h-full w-full" /><span className="absolute -bottom-1 -right-2 flex h-14 w-14 items-center justify-center rounded-full bg-tinta text-white"><IcCandado className="h-8 w-8" /></span></div>
+          <h2 className="mt-3 text-[clamp(1.4rem,5vmin,2rem)] font-bold leading-tight">{salta.n}. {salta.nombre}</h2>
+          <p className="mt-2 text-lg leading-snug">¿Ya sabes lo de los mundos anteriores? Haz una prueba de 10 preguntas. Con {PARA_SALTAR} a la primera se abre este mundo, y los de antes también.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3"><Boton color="crema" onClick={() => setSalta(null)}>Ahora no</Boton><Boton color="verde" data-prueba onClick={() => { const n = salta.n; setSalta(null); fx.desbloqueo(); ir({ p: 'salto', n, vuelta: Date.now() }); }}><IcPlay className="h-8 w-8" />Hacer la prueba</Boton></div>
+        </Modal>
+      )}
       {tema && <PanelAventura valor={p.tema} onListo={(t) => { setTema(false); if (t !== p.tema) setCambia(t); }} />}
       {cambia && <TelonAventura tema={cambia} alCubrir={() => cambiar({ tema: cambia })} alAcabar={() => setCambia(null)} />}
       {quienSoy && <PanelAvatar valor={p.avatar} onJugador={() => { setQuienSoy(false); ir({ p: 'perfiles' }); }} onListo={(a) => { setQuienSoy(false); if (a === p.avatar) return; cambiar({ avatar: a }); fx.desbloqueo(); setPose('brinca'); setTimeout(() => { chispearEn(quien.current, 34); void decir('¡Qué buen disfraz!'); }, 120); setTimeout(() => setPose('quieto'), 1500); }} />}

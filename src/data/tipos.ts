@@ -39,7 +39,7 @@ export interface Foco {
   ancla: string;
 }
 
-export type Modo = 'detective' | 'constructor' | 'perdida' | 'trazo' | 'parejas' | 'lluvia' | 'teatro' | 'silabas' | 'inicial';
+export type Modo = 'detective' | 'constructor' | 'perdida' | 'trazo' | 'parejas' | 'lluvia' | 'teatro' | 'silabas' | 'inicial' | 'fusion' | 'frase';
 
 export interface Leccion {
   id: string;
@@ -58,6 +58,10 @@ export interface Leccion {
   /** Solo Unidad 1: ilustraciones que empiezan con cada vocal (no se leen). */
   iniciales?: Record<string, string[]>;
   oraciones?: Oracion[];
+  /** Entrenamiento: junta lo ya visto y le da prioridad a lo que a ese niño le cuesta. */
+  repaso?: boolean;
+  /** Índice de la lección hasta la que se da todo por visto; por omisión, la propia. */
+  hasta?: number;
   modos: Modo[];
 }
 

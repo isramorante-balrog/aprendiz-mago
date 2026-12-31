@@ -52,7 +52,7 @@ export function Repaso({ reto, onAcierto }: PropsJuego<'repaso'>) {
     const resto = cola.slice(1); if (!limpio && v < VUELTAS) resto.splice(Math.min(2, resto.length), 0, { i, v: v + 1 });
     const dicho = decir(r.arte ? [nombra(r.meta), { pausa: 60 }, { voz: r.arte }] : [nombra(r.meta)]);
     void Promise.all([Promise.race([dicho, new Promise((ok) => setTimeout(ok, 2400))]), new Promise((ok) => setTimeout(ok, 650))]).then(() => {
-      if (!resto.length) { if (!hecho.current) { hecho.current = true; onAcierto(total.current === 0); } return; }
+      if (!resto.length) { if (!hecho.current) { hecho.current = true; onAcierto(total.current === 0, 0, total.current); } return; }
       setBien(false); setFallos(0); setOps(revuelve(reto.rondas[resto[0].i].opciones)); setCola(resto);
     });
   };

@@ -1,8 +1,9 @@
+import { anota } from '../core/reporte';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fx } from '../audio/efectos';
 import { musica } from '../audio/musica';
 import { decir, useHabla } from '../audio/voz';
-import { guardarYa, leeSola, perfilActivo, siguienteLeccion, useEstado, type ResultadoLeccion } from '../core/estado';
+import { ESTRELLAS, estrellasDe, guardarYa, leccionEntreno, leeSola, perfilActivo, siguienteLeccion, tocaEntrenar, useEstado, type ResultadoLeccion } from '../core/estado';
 import { tacto } from '../core/haptica';
 import { crearRetos, type Dicho, type Reto } from '../core/retos';
 import { leccionPorId, UNIDADES } from '../data/curriculo';
@@ -10,6 +11,7 @@ import type { Leccion as TLeccion } from '../data/tipos';
 import { Constructor, Perdida } from '../games/Constructor';
 import { Detective } from '../games/Detective';
 import { Arcade, DE_CONTROL } from '../games/Arcade';
+import { Fusion } from '../games/Fusion';
 import { Parejas } from '../games/Parejas';
 import { Repaso } from '../games/Repaso';
 import { Teatro } from '../games/Teatro';
@@ -31,7 +33,7 @@ import { Palabra, useCaso } from '../ui/Texto';
 function consignaDe(r: Reto, autoLee: boolean): Dicho[] {
   if (autoLee) return r.consigna;
   switch (r.modo) {
-    case 'arcade': return r.palabras ? [{ voz: 'Mira el dibujo. Junta las sílabas en orden' }] : r.pide ? [r.consigna[0]] : r.consigna;
+    case 'arcade': return r.frase ? r.consigna : r.palabras ? [{ voz: 'Mira el dibujo. Junta las sílabas en orden' }] : r.pide ? [r.consigna[0]] : r.consigna;
     case 'constructor': return [{ voz: 'Construye el nombre de este dibujo' }];
     case 'perdida': return [{ voz: 'Se perdió una sílaba. Lee y encuéntrala' }];
     case 'detective': return r.muestra?.arte ? [{ voz: '¿Dónde está escrito el nombre de este dibujo?' }] : r.consigna;
@@ -48,11 +50,12 @@ function refuerzo(r: Reto): Dicho[] {
 }
 
 export function Leccion({ id }: { id: string }) {
-  const l = leccionPorId(id)!;
   const inicio = useRef(perfilActivo(useEstado.getState())!);
   const p0 = inicio.current;
+  const libre = id === 'entreno';
+  const l = useMemo(() => (libre ? leccionEntreno(p0) : leccionPorId(id)!), [libre, id, p0]);
   const tema = temaPorId(p0.tema);
-  const retos = useMemo(() => crearRetos(l, p0.dominio, p0.reloj), [l, p0]);
+  const retos = useMemo(() => crearRetos(l, p0.dominio, p0.reloj, Math.random, { veces: libre ? p0.entreno?.veces : p0.lecciones[l.id]?.veces, recientes: p0.juegos }), [l, p0, libre]);
   const escena = useMemo(() => (hay3D() ? crearAventura(tema.id, retos.length, p0.reloj, modeloDe(p0.avatar)) : null), [tema, retos, p0]);
   const autoLee = leeSola(p0, l.unidad);
   const [fase, setFase] = useState<'presenta' | 'juego' | 'final' | 'premio'>('presenta');
@@ -66,6 +69,8 @@ export function Leccion({ id }: { id: string }) {
   const despues = useDespues();
   const saltando = useRef(false);
   const fin = useRef(false);
+  /** Aciertos y errores de toda la lección: de aquí salen las estrellas. */
+  const cuenta = useRef({ bien: 0, mal: 0 });
 
   useEffect(() => {
     if (!escena) return;
@@ -93,19 +98,23 @@ export function Leccion({ id }: { id: string }) {
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(window, { __reto: fase === 'juego' ? retos[n] : null, __fase: fase, __paso: n, __retos: retos, __irA: (i: number) => { setFase('juego'); setN(i); }, __final: terminar, __escena: escena });
     if (fase !== 'juego') return;
+    anota(`lección ${l.id}, ${retos[n].modo}${'juego' in retos[n] ? ` (${(retos[n] as { juego?: string }).juego})` : ''}`);
     saltando.current = false;
     const t = setTimeout(() => void decir(consignaDe(retos[n], autoLee), true), 380);
     return () => clearTimeout(t);
   }, [fase, n, retos, autoLee, terminar, escena]);
 
-  const acierto = useCallback((alPrimero: boolean, fallos = 0) => {
+  const acierto = useCallback((alPrimero: boolean, fallos = 0, tropiezos = 0) => {
     if (saltando.current) return;
     const r = retos[n];
+    cuenta.current.mal += alPrimero ? 0 : Math.max(1, fallos, tropiezos);
     // Pasado a puro toque: se juega una vez más, ya con el oído atento.
     // Donde es fácil rozar algo de más se perdona un poco
     if (fallos >= (r.modo === 'arcade' && DE_CONTROL.has(r.juego) ? 8 : 5) && otra !== n) { useEstado.getState().anotar(r.claves, false); setOtra(n); fx.desbloqueo(); void decir([{ voz: '¡Casi lo dominas! Una vez más, escuchando con calma' }, { pausa: 250 }, ...consignaDe(r, autoLee)]); return; }
     saltando.current = true;
     useEstado.getState().anotar(r.claves, alPrimero);
+    cuenta.current.bien += r.modo === 'arcade' ? r.cuantos : r.modo === 'repaso' || r.modo === 'fusion' ? r.rondas.length : 4;
+    if (r.modo === 'arcade') useEstado.getState().jugado(r.juego);
     fx.acierto(n);
     tacto.exito();
     setCelebra(true);
@@ -116,7 +125,8 @@ export function Leccion({ id }: { id: string }) {
       setLetrero(null);
       if (n + 1 < retos.length) { setCelebra(false); return setN(n + 1); }
       // Se guarda antes de la fiesta: nada se pierde si se cierra la app
-      setResultado(useEstado.getState().completarLeccion(l.id));
+      const { bien, mal } = cuenta.current;
+      setResultado(libre ? { plata: useEstado.getState().completarEntreno(), oro: 0, unidadCompleta: null, estrellas: 0, gano: false, manana: false } : useEstado.getState().completarLeccion(l.id, bien / Math.max(1, bien + mal)));
       void guardarYa();
       terminar();
     };
@@ -124,7 +134,7 @@ export function Leccion({ id }: { id: string }) {
     const dicho = decir([...refuerzo(r), { pausa: 60 }]);
     const tope = new Promise((ok) => setTimeout(ok, 2200));
     void Promise.all([Promise.race([dicho, tope]), new Promise((ok) => setTimeout(ok, 650))]).then(() => { if (escena) escena.gana(n, sigue); else despues(700, sigue); });
-  }, [n, otra, autoLee, retos, escena, l, despues, terminar]);
+  }, [n, otra, autoLee, retos, escena, l, libre, despues, terminar]);
 
   useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __gana: () => acierto(true) }); }, [acierto]);
   const repetir = () => { fx.toque(); void decir(fase === 'juego' ? retos[n].consigna : [{ voz: '¡Vamos a jugar!' }]); };
@@ -144,6 +154,7 @@ export function Leccion({ id }: { id: string }) {
             {r.modo === 'detective' && <Detective reto={r} {...props} />}
             {r.modo === 'arcade' && <Arcade reto={r} {...props} />}
             {r.modo === 'repaso' && <Repaso reto={r} {...props} />}
+            {r.modo === 'fusion' && <Fusion reto={r} {...props} />}
             {r.modo === 'trazo' && <Trazo reto={r} {...props} />}
             {r.modo === 'constructor' && <Constructor reto={r} {...props} />}
             {r.modo === 'perdida' && <Perdida reto={r} {...props} />}
@@ -216,12 +227,19 @@ function Presenta({ l, tema, onListo }: { l: TLeccion; tema: InfoTema; onListo: 
   );
 }
 
+/** Estrella de dominio de una lección. */
+export function EstrellaLec({ llena, nueva, style, className = '' }: { llena: boolean; nueva?: boolean; style?: React.CSSProperties; className?: string }) {
+  return <svg viewBox="0 0 48 48" className={`${nueva ? 'a-moneda' : ''} ${className}`} style={style} aria-hidden><path d="M24 3l6.500 13.400 14.700 2.100-10.700 10.300 2.600 14.600L24 36.400 10.900 43.400l2.600-14.600L2.800 18.500l14.700-2.100z" fill={llena ? '#ffd23f' : '#e4dcf2'} stroke={llena ? '#c77a08' : '#9d93bd'} strokeWidth="3" strokeLinejoin="round" />{llena && <path d="M24 9l4.500 9.500 6 .9" fill="none" stroke="#fff6c0" strokeWidth="3" strokeLinecap="round" />}</svg>;
+}
+
 function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
   const [paso, setPaso] = useState<'plata' | 'oro'>('plata');
   const [botones, setBotones] = useState(false);
   const despues = useDespues();
   const perfil = useEstado(perfilActivo)!;
-  const sig = siguienteLeccion(perfil);
+  const libre = l.id === 'entreno'; const sig = siguienteLeccion(perfil, libre ? undefined : l.id); const entrena = !libre && tocaEntrenar(perfil);
+  const primera = !libre && perfil.lecciones[l.id]?.veces === 1; const tiene = libre ? 0 : estrellasDe(perfil, l.id);
+  const frase = libre ? (r.plata ? '¡Entrenamiento terminado! Ganaste una moneda de plata' : '¡Entrenamiento terminado! Cada día eres más fuerte') : primera ? '¡Lo lograste! Ganaste una moneda de plata' : r.gano ? (tiene === ESTRELLAS ? '¡Tres estrellas! ¡Ya dominas esta lección!' : '¡Ganaste otra estrella! Cada día lees mejor') : r.manana ? '¡Muy bien! Mañana puedes ganar otra estrella' : tiene === ESTRELLAS ? '¡Muy bien! Esta lección ya la dominas' : '¡Buen trabajo! Repítela otro día y gana otra estrella';
   const u = UNIDADES[l.unidad - 1];
   const palabra = l.palabras[0];
 
@@ -229,7 +247,7 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
     const lluvia = (c: string[]) => { for (let i = 0; i < 6; i++) chispear((innerWidth * (i + 0.5)) / 6, innerHeight * 0.3, 14, { f: 'estrella', vel: 320, tam: 9, g: 380, c }); };
     if (paso === 'plata') {
       despues(500, () => { fx.plata(); tacto.exito(); lluvia(['#e8eefc', '#fff', '#b9c6e4']); });
-      despues(700, () => void decir('¡Lo lograste! Ganaste una moneda de plata').then(() => (r.oro ? despues(500, () => setPaso('oro')) : undefined)));
+      despues(700, () => void decir(entrena ? [{ voz: frase }, { pausa: 200 }, { voz: 'Un entrenamiento corto te hará más fuerte' }] : frase).then(() => (r.oro ? despues(500, () => setPaso('oro')) : undefined)));
       if (!r.oro) despues(1500, () => setBotones(true));
     } else {
       fx.oro();
@@ -239,7 +257,7 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
       despues(600, () => void decir(`¡Increíble! Terminaste ${u.nombre}. ¡Ganaste una moneda de oro y tres de plata!`));
       despues(2200, () => setBotones(true));
     }
-  }, [paso, r, u, despues]);
+  }, [paso, r, u, despues]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center p-3" style={{ background: paso === 'oro' ? 'radial-gradient(circle, rgba(120,70,10,.55), rgba(30,14,60,.86))' : 'rgba(24,14,60,.55)' }}>
@@ -247,16 +265,19 @@ function Premio({ l, r }: { l: TLeccion; r: ResultadoLeccion }) {
         <div className="h-full w-full" style={{ animation: 'girar 26s linear infinite', background: `repeating-conic-gradient(${paso === 'oro' ? '#ffd84a' : '#dfe8ff'} 0 9deg, transparent 9deg 20deg)`, maskImage: 'radial-gradient(circle, #000 8%, transparent 58%)' }} />
       </div>
       <div className="relative flex max-h-full flex-col items-center gap-[2vmin] text-center">
-        <h1 className="titulo-mago a-brotar text-[clamp(1.9rem,8vmin,4.2rem)] leading-tight">{paso === 'oro' ? '¡Mundo completado!' : '¡Lo lograste!'}</h1>
+        <h1 className="titulo-mago a-brotar text-[clamp(1.9rem,8vmin,4.2rem)] leading-tight">{paso === 'oro' ? '¡Mundo completado!' : libre ? '¡Más fuerte!' : tiene === ESTRELLAS && r.gano ? '¡La dominas!' : '¡Lo lograste!'}</h1>
         <div key={paso} className="flex items-center justify-center gap-4">
-          <div className="a-moneda" style={{ width: paso === 'oro' ? 'min(40vmin,260px)' : 'min(32vmin,200px)' }}><Moneda tipo={paso} className="h-auto w-full drop-shadow-2xl" /></div>
+          <div className="a-moneda" style={{ width: paso === 'oro' ? 'min(40vmin,260px)' : 'min(27vmin,200px)' }}><Moneda tipo={paso} className="h-auto w-full drop-shadow-2xl" /></div>
           {paso === 'plata' && palabra && <Arte id={palabra} vivo className="a-brotar h-[22vmin] w-[22vmin]" />}
         </div>
-        <div className="carta px-6 py-2 text-[clamp(1.1rem,4vmin,1.7rem)] font-semibold">{paso === 'oro' ? '+1 de oro y +3 de plata' : palabra ? <>Ya puedes leer <Palabra texto={palabra} /></> : '+1 moneda de plata'}</div>
+        {paso === 'plata' && !libre && <div className="flex items-end justify-center gap-[2vmin]" data-estrellas={tiene} role="img" aria-label={`${tiene} de ${ESTRELLAS} estrellas`}>{Array.from({ length: ESTRELLAS }, (_, i) => <EstrellaLec key={i} llena={i < tiene} nueva={r.gano && i === tiene - 1} style={{ width: i === 1 ? 'clamp(46px,13vmin,92px)' : 'clamp(38px,11vmin,78px)' }} />)}</div>}
+        <div className="carta px-6 py-2 text-[clamp(1.1rem,4vmin,1.7rem)] font-semibold">{paso === 'oro' ? '+1 de oro y +3 de plata' : libre ? (r.plata ? '+1 moneda de plata' : 'Mañana habrá más monedas') : r.manana ? 'Mañana puedes ganar otra estrella' : palabra ? <>Ya puedes leer <Palabra texto={palabra} /></> : '+1 moneda de plata'}</div>
         <div className={`flex flex-wrap items-center justify-center gap-4 pt-1 transition-opacity duration-300 ${botones ? '' : 'pointer-events-none opacity-0'}`} data-premio={botones ? 'listo' : ''}>
           <Boton color="crema" onClick={() => ir({ p: 'mapa' }, true)}>Mapa</Boton>
           {r.oro > 0 && <Boton color="uva" onClick={() => reemplazar({ p: 'cuento', n: l.unidad })}>Leer el cuento</Boton>}
-          {sig && !r.oro && <Boton color="verde" className="a-latir" onClick={() => { useNav.setState({ pila: [{ p: 'mapa' }] }); reemplazar({ p: 'mundo', n: sig.unidad, sigue: sig.id }); }}><IcPlay className="h-8 w-8" />Siguiente</Boton>}
+          {!r.oro && sig && <Boton color="azul" onClick={() => reemplazar({ p: 'leccion', id: l.id, vuelta: Date.now() })}>Otra vez</Boton>}
+          {entrena && !r.oro && <Boton color="verde" className="a-latir" data-entrena onClick={() => reemplazar({ p: 'leccion', id: 'entreno', vuelta: Date.now() })}><Arte id="pesa" className="h-10 w-10" />Entrenar</Boton>}
+          {sig && !r.oro && <Boton color={entrena ? 'uva' : 'verde'} className={entrena ? '' : 'a-latir'} onClick={() => { useNav.setState({ pila: [{ p: 'mapa' }] }); reemplazar({ p: 'mundo', n: sig.unidad, sigue: sig.id }); }}><IcPlay className="h-8 w-8" />Siguiente</Boton>}
           {!sig && !r.oro && <Boton color="verde" onClick={() => reemplazar({ p: 'leccion', id: l.id, vuelta: Date.now() })}>Otra vez</Boton>}
         </div>
       </div>

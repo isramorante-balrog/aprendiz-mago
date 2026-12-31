@@ -3,6 +3,7 @@ import type { Dominios } from './repaso';
 export type TemaId = 'carros' | 'mecha' | 'dinos' | 'dragones' | 'espacio' | 'deportes' | 'magia' | 'princesas' | 'pasteles' | 'sirenas' | 'unicornios' | 'heroes';
 export type Lectura = 'unidad' | 'siempre' | 'tocar';
 
+export interface Avance { veces: number; fecha: string; estrellas?: number; dia?: string }
 export interface Perfil {
   id: string;
   nombre: string;
@@ -13,7 +14,14 @@ export interface Perfil {
   lectura: Lectura;
   plata: number;
   oro: number;
-  lecciones: Record<string, { veces: number; fecha: string }>;
+  /** `estrellas` va de 1 a 3: una por terminarla y una más cada día distinto en que sale bien. */
+  lecciones: Record<string, Avance>;
+  /** Mundo más avanzado que se abrió con la prueba para saltar o desde la Zona de Padres. */
+  mundo?: number;
+  /** Últimos minijuegos jugados, del más viejo al más nuevo. */
+  juegos?: string[];
+  /** Reloj del último entrenamiento y cuántos lleva. */
+  entreno?: { reloj: number; veces: number };
   unidadesOro: number[];
   cuentos: number[];
   dominio: Dominios;

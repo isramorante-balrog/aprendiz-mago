@@ -1,3 +1,4 @@
+import { datosTecnicos, enlaceGitHub, redacta } from '../src/core/reporte';
 import { readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toca } from '../src/ui/novedad';
@@ -48,7 +49,10 @@ describe('voz', () => {
   });
   it('trae grabado todo lo que se dice en las lecciones', () => {
     const faltan = new Set<string>();
-    for (const l of LECCIONES) for (let k = 0; k < 6; k++) for (const r of crearRetos(l, {}, 900 + k)) {
+    for (const l of LECCIONES) for (let k = 0; k < 6; k++) for (const r of crearRetos(l, {}, 900 + k, Math.random, { veces: k })) {
+      if (r.modo === 'arcade') for (const x of r.palabras ?? []) if (!tieneVoz(x.texto)) faltan.add(x.texto);
+      if (r.modo === 'fusion') for (const x of r.rondas) if (!tieneVoz(x.silaba)) faltan.add(x.silaba);
+      if (r.modo === 'teatro') for (const x of [r.oracion.texto, ...r.oracion.texto.split(' ')]) if (!tieneVoz(x)) faltan.add(x);
       for (const d of [...r.consigna, ...r.repite]) if ('voz' in d && !tieneVoz(d.voz)) faltan.add(d.voz);
     }
     expect([...faltan]).toEqual([]);
@@ -85,5 +89,15 @@ describe('música', () => {
     expect(elegidas('cuento', ['rema'])).toEqual(['primavera', 'serenata']);
     for (const a of Object.keys(LISTAS) as Ambiente[]) expect(elegidas(a, MELODIAS.slice(1).map((m) => m.id))).toEqual([MELODIAS[0].id]);
     expect(siguiente(['rema'], ['rema'])).toBe('rema');
+  });
+});
+
+describe('reportes', () => {
+  const datos = datosTecnicos('1.5.0', 'Mozilla/5.0 (Linux; Android 14; X) Chrome/131.0.0.0 Mobile', 411.4, 890);
+  it('incluye solo datos del aparato', () => expect(datos).toBe('Versión: 1.5.0\nAndroid: 14\nWebView: 131\nPantalla: 411 × 890'));
+  it('arma un título corto y un enlace que GitHub acepta', () => {
+    const r = redacta('falla', `${'ñ'.repeat(2000)}\nmás`, datos); expect(r.titulo.length).toBeLessThan(80);
+    const u = enlaceGitHub(r); expect(new URL(u).pathname).toBe('/isramorante-balrog/aprendiz-mago/issues/new');
+    expect(new URL(u).searchParams.get('body')).toContain('Datos técnicos\nVersión: 1.5.0'); expect(redacta('idea', 'Más dinosaurios', null).cuerpo).toBe('Más dinosaurios');
   });
 });

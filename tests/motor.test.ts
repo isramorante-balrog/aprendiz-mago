@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { azarDe, crearRetos, deLetra, sonido } from '../src/core/retos';
 import { estadoDe, pendientes, registrar, type Dominios } from '../src/core/repaso';
 import { LECCIONES, leccionPorId, indiceDe, rasgosHasta } from '../src/data/curriculo';
 import { analizar } from '../src/core/silabas';
-import { abierta, normalizar, perfilActivo, siguienteLeccion, useEstado, inicial, REGALO } from '../src/core/estado';
+import { abierta, estrellasDe, leccionEntreno, normalizar, perfilActivo, siguienteLeccion, tocaEntrenar, unidadAbierta, useEstado, inicial, REGALO } from '../src/core/estado';
 import { PIEZAS } from '../src/data/coleccion';
 import { MISIONES } from '../src/core/numeros';
 import { ARTE, seConfunden } from '../src/art/indice';
@@ -60,7 +60,7 @@ describe('generador de retos', () => {
             if (r.orden) expect(r.cuantos, pista).toBe(r.buenas.length);
             r.malas.forEach((m) => { expect(r.buenas.map(id), pista).not.toContain(id(m)); if (m.arte) expect(ARTE[m.arte], pista).toBeTruthy(); });
             if (l.unidad > 1) [...r.buenas, ...r.malas].forEach((q) => q.t && q.t.length > 2 && expect(legible(q.t), pista).toBe(true));
-            if (r.palabras) { expect(r.buenas.map((q) => q.t).join(''), pista).toBe(r.palabras.map((p) => p.texto).join('')); expect(r.cuantos, pista).toBeGreaterThanOrEqual(8); }
+            if (r.palabras) { expect(r.buenas.map((q) => q.t).join(''), pista).toBe(r.palabras.map((p) => (r.frase ? p.texto.toLowerCase().replace(/ /g, '') : p.texto)).join('')); expect(r.cuantos, pista).toBeGreaterThanOrEqual(r.frase ? 6 : 8); }
             // En la lección de una letra, los minijuegos de letras y de dibujos solo piden esa letra
             if (l.unidad === 1 && l.foco[0]) expect(r.lema, pista).toBe(l.foco[0].grafema);
             if (r.juego === 'melodia') { expect(r.buenas.length, pista).toBe(5); return; }
@@ -99,12 +99,27 @@ describe('vocabulario', () => {
   });
 });
 
+describe('repetir una lección', () => {
+  it('cambia el orden de los ejercicios y no trae los minijuegos recién jugados', () => {
+    for (const l of LECCIONES) for (let s = 0; s < 6; s++) {
+      const a = crearRetos(l, {}, 0, azarDe(s)); const juegos = a.flatMap((r) => (r.modo === 'arcade' ? [r.juego] : [])); const b = crearRetos(l, {}, 1, azarDe(s + 50), { veces: 1, recientes: juegos });
+      expect(b.length).toBe(a.length);
+      // Con cinco o más juegos para elegir, el primero nunca es uno de los recientes
+      const primero = b.find((r) => r.modo === 'arcade'); if (primero?.modo === 'arcade' && primero.dicta) expect(juegos, `${l.id}`).not.toContain(primero.juego);
+    }
+  });
+  it('los minijuegos salen al azar, no siempre en el mismo orden', () => {
+    const l = leccionPorId('2-3')!; const vistas = new Set(Array.from({ length: 30 }, (_, s) => crearRetos(l, {}, 0, azarDe(s)).flatMap((r) => (r.modo === 'arcade' ? [r.juego] : [])).join()));
+    expect(vistas.size).toBeGreaterThan(12);
+  });
+});
+
 describe('minijuegos', () => {
   it('aparecen los 15 y varían de una lección a otra', () => {
     const vistos = new Set<string>();
     LECCIONES.forEach((l) => {
       const js = crearRetos(l, {}, 0, azarDe(1)).flatMap((r) => (r.modo === 'arcade' ? [r.juego] : []));
-      js.forEach((j) => vistos.add(j));
+      js.forEach((j) => vistos.add(j)); for (let s = 2; s < 6; s++) crearRetos(l, {}, 0, azarDe(s)).forEach((r) => r.modo === 'arcade' && vistos.add(r.juego));
       expect(new Set(js).size, `${l.id}: ${js}`).toBe(js.length);
     });
     expect(vistos.size).toBe(15);
@@ -155,6 +170,44 @@ describe('economía', () => {
   it('las lecciones nuevas de un mundo terminado no regresan a nadie', () => {
     for (const l of LECCIONES) if (l.unidad < 3 && l.id !== '1-9') useEstado.getState().completarLeccion(l.id);
     expect(siguienteLeccion(p())!.id).toBe('3-1');
+  });
+  it('en un mundo empezado antes de agregar lecciones, sigue adelante y luego completa lo nuevo', () => {
+    for (const l of LECCIONES) if (l.unidad === 1) useEstado.getState().completarLeccion(l.id);
+    for (const l of LECCIONES) if (/^2-\d+$/.test(l.id) && Number(l.id.slice(2)) < 7) useEstado.getState().completarLeccion(l.id);
+    const sig = siguienteLeccion(p())!; expect(sig.id).toBe('2-r1'); expect(abierta(p(), '2-v1', false)).toBe(true);
+    for (const l of LECCIONES) if (l.unidad === 2 && l.id !== '2-v1') useEstado.getState().completarLeccion(l.id);
+    expect(siguienteLeccion(p())!.id).toBe('2-v1'); expect(p().unidadesOro).toEqual([1]);
+    useEstado.getState().completarLeccion('2-v1'); expect(p().unidadesOro).toEqual([1, 2]);
+  });
+  it('la prueba para saltar abre ese mundo y los anteriores, y desde ahí se sigue', () => {
+    expect(unidadAbierta(p(), 5, false)).toBe(false);
+    useEstado.getState().abrirMundo(5);
+    expect(unidadAbierta(p(), 5, false)).toBe(true); expect(unidadAbierta(p(), 6, false)).toBe(false);
+    expect(siguienteLeccion(p())!.id).toBe('5-1'); expect(abierta(p(), '3-7', false)).toBe(true); expect(abierta(p(), '5-2', false)).toBe(false);
+    // Quien regresa a repasar sigue en ese mundo
+    useEstado.getState().completarLeccion('3-7'); expect(siguienteLeccion(p(), '3-7')!.id).toBe('3-8'); expect(siguienteLeccion(p())!.id).toBe('5-1');
+  });
+  it('las estrellas se ganan en días distintos y con ocho de cada diez', () => {
+    vi.useFakeTimers(); const dia = (n: number) => vi.setSystemTime(new Date(2027, 0, n, 17)); const juega = (x: number) => useEstado.getState().completarLeccion('1-1', x);
+    dia(1); expect(juega(0.3)).toMatchObject({ estrellas: 1, gano: true }); expect(juega(1)).toMatchObject({ estrellas: 1, gano: false, manana: true });
+    dia(2); expect(juega(0.79)).toMatchObject({ estrellas: 1, gano: false, manana: false }); expect(juega(0.8)).toMatchObject({ estrellas: 2, gano: true });
+    dia(3); expect(juega(1)).toMatchObject({ estrellas: 3, gano: true }); dia(4); expect(juega(1)).toMatchObject({ estrellas: 3, gano: false, manana: false });
+    vi.useRealTimers();
+  });
+  it('lo jugado en versiones anteriores vale una estrella', () => {
+    const n = normalizar({ perfiles: [{ id: 'x', nombre: 'Ana', lecciones: { '1-1': { veces: 4, fecha: '2026-12-30' } } }] }).perfiles[0];
+    expect(estrellasDe(n, '1-1')).toBe(1); expect(estrellasDe(n, '1-2')).toBe(0);
+  });
+  it('sugiere entrenar cuando se juntan cosas flojas, y el entrenamiento las pide primero', () => {
+    for (const l of LECCIONES) if (l.unidad < 3) useEstado.getState().completarLeccion(l.id);
+    expect(tocaEntrenar(p())).toBe(false);
+    const claves = ['s:ma', 's:pe', 's:lu', 'p:sapo', 'p:moto', 'p:dado']; useEstado.getState().anotar(claves, false); expect(tocaEntrenar(p())).toBe(true);
+    const l = leccionEntreno(p()); ['ma', 'pe', 'lu'].forEach((x) => expect(l.silabas).toContain(x)); ['sapo', 'moto', 'dado'].forEach((x) => expect(l.palabras).toContain(x));
+    const rs = crearRetos(l, p().dominio, p().reloj, azarDe(3)); const r = rs.find((x) => x.modo === 'repaso' && x.rondas.some((q) => q.clave === 's:ma')); expect(r).toBeTruthy(); expect(rs.flatMap((x) => x.claves).filter((k) => claves.includes(k)).length).toBeGreaterThan(2);
+    useEstado.getState().completarEntreno(); expect(tocaEntrenar(p())).toBe(false);
+  });
+  it('se puede entrenar en cualquier punto del camino', () => {
+    LECCIONES.forEach((l, i) => { useEstado.getState().completarLeccion(l.id); if (i < 1) return; const e = leccionEntreno(p()); for (let s = 0; s < 4; s++) expect(crearRetos(e, p().dominio, p().reloj, azarDe(s)).length, l.id).toBe(e.modos.length); });
   });
   it('repara guardados dañados', () => {
     expect(normalizar(null).perfiles).toEqual([]);
