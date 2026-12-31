@@ -22,10 +22,41 @@ def sonidos(s):
 
 
 @torch.no_grad()
+def lee(y, sr):
+    """Probabilidad de cada sonido en cada instante."""
+    x = librosa.resample(y, orig_sr=sr, target_sr=16000); x = np.concatenate([np.zeros(3200, 'f4'), x, np.zeros(3200, 'f4')]); x = (x - x.mean()) / (x.std() + 1e-7)
+    return torch.log_softmax(modelo(torch.tensor(x)[None]).logits[0], -1)
+
+
+def nota(p, silaba):
+    ops = sonidos(silaba); n = torch.tensor([len(o) for o in ops]); mejor = p.max(-1).values.sum()
+    v = -torch.nn.functional.ctc_loss(p[:, None].expand(-1, len(ops), -1), torch.tensor(sum(([V[q] for q in o] for o in ops), [])), torch.full((len(ops),), len(p)), n, reduction='none') - mejor
+    return min(1.0, float(torch.exp((v / n).max())))
+
+
+def rivales(p, silaba):
+    """La vocal que más compite con la escrita y su ventaja: menor a 1 quiere decir que se oye la otra."""
+    s = silaba.lower().strip('¡!').translate(str.maketrans('áéíóú', 'aeiou')); v = [m.start() for m in re.finditer(r'[aeo]|(?<![gq])[iu](?![aeo])|(?<=[gq]u)[ei]', s)]
+    if len(s) < 2 or not v or re.search('[aeiou]{2}', re.sub('(?<=[gq])u(?=[ei])', '', s)): return None
+    i = v[-1]; fuerte = {'c': 'k', 'qu': 'k', 'g': 'gu'}; ini = s[:i]
+    def con(c):
+        if c == s[i]: return s
+        b = re.sub('^gu$', 'g', ini); b = re.sub('^qu$', 'k', b)
+        if ini == 'c' and s[i] in 'ei': b = 's'
+        elif ini in ('c', 'g') and s[i] not in 'ei': b = fuerte[ini] if ini == 'c' or c in 'ei' else ini
+        elif ini == 'g': b = 'j'
+        return b + c + s[i + 1:]
+    propia = nota(p, s); q, c = max((nota(p, con(c)), c) for c in 'aeiou' if c != s[i]); return c, propia / max(q, 1e-6)
+
+
 def claridad(y, sr, silaba):
     """0 a 1: probabilidad de los sonidos esperados frente a la mejor lectura posible. También devuelve lo que se oyó."""
-    x = librosa.resample(y, orig_sr=sr, target_sr=16000); x = np.concatenate([np.zeros(3200, 'f4'), x, np.zeros(3200, 'f4')]); x = (x - x.mean()) / (x.std() + 1e-7)
-    p = torch.log_softmax(modelo(torch.tensor(x)[None]).logits[0], -1); mejor = p.max(-1).values.sum()
-    v = max((-torch.nn.functional.ctc_loss(p[:, None], torch.tensor([[V[q] for q in o]]), torch.tensor([len(p)]), torch.tensor([len(o)]), reduction='sum') - mejor).item() / len(o) for o in sonidos(silaba))
-    k = p.argmax(-1).tolist(); inv = {i: q for q, i in V.items()}
-    return min(1.0, float(np.exp(v))), ' '.join(inv[q] for i, q in enumerate(k) if q and (i == 0 or k[i - 1] != q) and inv[q][0] != '<')
+    p = lee(y, sr); k = p.argmax(-1).tolist(); inv = {i: q for q, i in V.items()}
+    return nota(p, silaba), ' '.join(inv[q] for i, q in enumerate(k) if q and (i == 0 or k[i - 1] != q) and inv[q][0] != '<')
+
+
+def vocal(p):
+    """Reparto entre las cinco vocales a lo largo de un sonido sostenido; aquí no sirve contar sonidos, porque es uno solo."""
+    G = {'a': 'a aː ɑ ɑː ɐ ʌ', 'e': 'e eː ɛ ɛː', 'i': 'i iː ɪ', 'o': 'o oː ɔ ɔː', 'u': 'u uː ʊ'}
+    m = {c: sum(p[25:-25, V[q]].exp() for q in g.split() if q in V) for c, g in G.items()}; t = sum(m.values()) + 1e-9; w = t / t.sum()
+    return {c: float((x / t * w).sum()) for c, x in m.items()}

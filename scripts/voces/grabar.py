@@ -51,7 +51,7 @@ def recorta(y, sr, u=0.03):
 def alarga(y, sr, dur):
     """Estira solo el centro de la vocal hasta llegar a `dur` segundos; las consonantes no cambian."""
     if len(y) / sr >= dur: return y
-    x = y.astype('f8'); f0, t = pw.harvest(x, sr, f0_floor=90, f0_ceil=450); f0 = pw.stonemask(x, f0, t, sr)
+    x = y.astype('f8'); f0, t = pw.harvest(x, sr, f0_floor=90, f0_ceil=650); f0 = pw.stonemask(x, f0, t, sr)
     sp = pw.cheaptrick(x, f0, t, sr); ap = pw.d4c(x, f0, t, sr); n = len(t)
     e = np.convolve(np.sqrt(sp.sum(1)) * (f0 > 0), np.ones(9) / 9, 'same'); c = int(e.argmax()); q = max(4, int(n * .09))
     i0, i1 = max(1, c - q), min(n - 2, c + q); falta = int(dur / .005) - n; tramo = i1 - i0

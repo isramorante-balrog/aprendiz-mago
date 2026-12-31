@@ -112,7 +112,7 @@ En el mapa, toca **Papás**. La primera vez resuelves una cuenta y creas tu PIN.
 
 **Reportes e ideas.** En *Papás → Reportes e ideas* se escribe qué falló o qué les gustaría. La app prepara el texto y ustedes deciden si lo comparten por WhatsApp o correo, o si lo publican en GitHub. Los datos técnicos se ven antes de enviar y no llevan nombres ni fotos.
 
-**Voz en español.** Todas las frases vienen grabadas dentro de la app y suenan igual en cualquier teléfono, sin internet. Es una voz generada por computadora; así se creó: [scripts/voces](scripts/voces). La voz del teléfono solo se usa para leer los premios que ustedes escriben.
+**Voz en español.** Todas las frases vienen grabadas dentro de la app y suenan igual en cualquier teléfono, sin internet. Es una voz con acento mexicano generada por computadora; así se creó: [scripts/voces](scripts/voces). La voz del teléfono solo se usa para leer los premios que ustedes escriben.
 
 **Música a su gusto.** En *Papás → Música* pueden escuchar cada melodía, leer su historia y apagar las que no quieran.
 
@@ -171,6 +171,6 @@ Añade una fila con `leccion(...)` en `src/data/curriculo.ts`, en el orden en qu
 
 Código e ilustraciones bajo [licencia MIT](LICENSE). Las letras [Andika](https://software.sil.org/andika/) y [Fredoka](https://fonts.google.com/specimen/Fredoka) usan la licencia SIL Open Font 1.1.
 
-La voz se generó con [Supertonic 3](https://github.com/supertone-inc/supertonic) de Supertone Inc. (código MIT, modelo OpenRAIL-M). El modelo no se incluye; solo los clips que creó.
+La voz se generó con [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (licencia Apache 2.0) a partir de una descripción escrita, con acento mexicano; no es la voz de ninguna persona. El modelo no se incluye; solo los clips que creó.
 
 Las melodías son de dominio público: tradicionales o de autores que murieron hace más de cien años. Los arreglos son de este proyecto y suenan con el banco de instrumentos FluidR3 GM de Frank Wen (licencia MIT). La historia de cada una está en [src/data/musica.ts](src/data/musica.ts). Los nombres de los minijuegos describen lo que se hace: la app no tiene relación con ninguna marca ni personaje comercial.

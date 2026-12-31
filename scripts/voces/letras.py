@@ -13,7 +13,8 @@ import numpy as np, pyworld as pw
 
 a = argparse.ArgumentParser(description=__doc__)
 a.add_argument('--modelos', required=True); a.add_argument('--salida', required=True); a.add_argument('--voz', default='4')
-A = a.parse_args()
+a.add_argument('--solo', default='', help='solo estas letras, separadas por comas')
+A = a.parse_args(); SOLO = set(filter(None, A.solo.split(',')))
 sys.argv = ['x', '--frases', '-', '--modelos', A.modelos, '--salida', A.salida, '--voz', A.voz]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grabar import alarga, califica, di, guarda, recorta  # noqa: E402
@@ -22,7 +23,7 @@ MS = .005
 
 
 def analiza(y, sr):
-    x = y.astype('f8'); f0, t = pw.harvest(x, sr, f0_floor=90, f0_ceil=450); f0 = pw.stonemask(x, f0, t, sr)
+    x = y.astype('f8'); f0, t = pw.harvest(x, sr, f0_floor=90, f0_ceil=650); f0 = pw.stonemask(x, f0, t, sr)
     return f0, pw.cheaptrick(x, f0, t, sr), pw.d4c(x, f0, t, sr)
 
 
@@ -66,13 +67,45 @@ def dicho(x, vel=.7):
 
 
 os.makedirs(A.salida, exist_ok=True)
+OIDO = bool(os.environ.get('VOZ_FONOS'))
+if OIDO: from fonetica import claridad, lee, vocal as vocales  # noqa: E402
+
+
+def varias(textos):
+    import viva
+    ys, sr = viva.lote(textos, 40); return [recorta(y, sr) for y in ys if len(y) > sr * .1 and np.abs(y).max() > .02], sr
+
+
+def timbre(q, f0, sp, sr):
+    """Para la e y la o el reconocedor no sirve si la voz es aguda: se miran sus resonancias. La o las tiene abajo de 950 Hz; la e, una cerca de 500 y otra arriba de 1900."""
+    k = f0 > 0; L = np.log(sp[k][len(sp[k]) // 4:-max(1, len(sp[k]) // 4)].mean(0) + 1e-16); hz = np.arange(len(L)) * sr / 2 / (len(L) - 1); b = lambda a, c: L[(hz >= a) & (hz < c)].mean()
+    v = min(b(500, 900) - b(1100, 1700), b(500, 900) - b(150, 350) + 2) if q == 'o' else min(b(1950, 2700) - b(1000, 1600) + 1, b(400, 650) - b(800, 1200))
+    return v / 3 - max(0, np.median(f0[k]) / 330 - 1) * 2
+
+
+def vocal(q):
+    """La vocal alargada. Con oído fonético se prueban varias tomas y gana la que menos se confunde con otra."""
+    t = {'a': 'á', 'e': 'é', 'i': 'í', 'o': 'ó', 'u': 'ú'}[q]; mejor = None
+    for _ in range(3 if OIDO else 1):
+        ys, sr = varias([f'¡{q.upper()}!', f'¡{t.upper()}!', f'¡{t}!', f'¡{t.upper()}{q}{q}!'] * 3) if OIDO else ((lambda r: ([r[0]], r[1]))(dicho(f'¡{q.upper()}!')))
+        for y in ys:
+            f0, sp, ap = analiza(y, sr); n = len(sp)
+            if n < 24 or not (f0 > 0).any(): continue
+            o = sosten(f0, sp, ap, sr, int(n * .3), int(n * .6), 1.15); m = 0
+            if OIDO: m = timbre(q, f0, sp, sr) if q in 'eo' else vocales(lee(o, sr))[q]
+            if mejor is None or m > mejor[0]: mejor = (m, o, sr)
+        if q not in 'eo' and mejor[0] > .9: break
+    return mejor
+
+
 for q in 'aeiou':
-    y, sr = dicho(f'¡{q.upper()}!'); f0, sp, ap = analiza(y, sr); n = len(sp)
-    o = sosten(f0, sp, ap, sr, int(n * .3), int(n * .6), 1.15); guarda(o, sr, f'{A.salida}/f-{q}.ogg'); print(q, round(califica(o, sr, q, True)[0], 2), flush=True)
+    if SOLO and q not in SOLO: continue
+    m, o, sr = vocal(q); guarda(o, sr, f'{A.salida}/f-{q}.ogg'); print(q, round(m, 2), flush=True)
 SUENA = {'m': ['ma'], 'n': ['na'], 'ñ': ['ña'], 'l': ['la'], 'y': ['ya'], 's': ['sa'], 'f': ['fa'], 'j': ['ja'], 'rr': ['rra', 'ra']}
 for q, x, voz in [('m', 'Ama', 1), ('n', 'Ana', 1), ('ñ', 'Aña', 1), ('l', 'Ala', 1), ('y', 'Aya', 1), ('s', 'Asa', 0), ('f', 'Afa', 0), ('j', 'Aja', 0), ('rr', 'Arra', 1)]:
+    if SOLO and q not in SOLO: continue
     mejor = None
-    for toma in range(5):
+    for toma in range(16 if SOLO else 5):
         y, sr = dicho(f'¡{x}!'); f0, sp, ap = analiza(y, sr); c = centro(sp)
         o = sosten(f0, sp, ap, sr, c - 3, c + 3, 1.0, bool(voz))
         if q == 'rr': o = trino(o, sr)
@@ -83,6 +116,11 @@ for q, x, voz in [('m', 'Ama', 1), ('n', 'Ana', 1), ('ñ', 'Aña', 1), ('l', 'Al
         if mejor is None or m > mejor[0]: mejor = (m, o, sr, propia, rival[1])
     m, o, sr, propia, rival = mejor; guarda(o, sr, f"{A.salida}/f-{ {'ñ': 'nn'}.get(q, q) }.ogg"); print(q, f'{propia:.2f}, {m:.1f} veces más que {rival}', flush=True)
 for q, x, ms in [('p', 'Pa', 105), ('t', 'Ta', 105), ('k', 'Ka', 120), ('b', 'Ba', 150), ('d', 'Da', 150), ('g', 'Ga', 150), ('ch', 'Cha', 170)]:
+    if SOLO and q not in SOLO: continue
     y, sr = dicho(f'¡{x}!'); guarda(golpe(y, sr, ms), sr, f'{A.salida}/f-{q}.ogg'); print(q, flush=True)
-for q, x in [('r', '¡Ere!'), ('w', '¡Ua!'), ('x', '¡Eks!')]:
-    y, sr = dicho(x); guarda(alarga(y, sr, .75), sr, f'{A.salida}/f-{q}.ogg'); print(q, flush=True)
+for q, x, z in [('r', '¡Ere!', 'ere'), ('w', '¡Ua!', 'ua'), ('x', '¡Eks!', 'eks')]:
+    if SOLO and q not in SOLO: continue
+    if OIDO:
+        ys, sr = varias([x, x.replace('E', 'É').replace('Ua', 'Uá'), x.strip('¡!') + '.'] * 4); y = max(ys, key=lambda y: claridad(y, sr, z)[0]); print(round(claridad(y, sr, z)[0], 2), end=' ')
+    else: y, sr = dicho(x)
+    guarda(alarga(y, sr, .75), sr, f'{A.salida}/f-{q}.ogg'); print(q, flush=True)
