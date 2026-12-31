@@ -1,9 +1,8 @@
 import { fx } from '../../audio/efectos';
-import { ARTE } from '../../art/indice';
+import { AIRE_DIBUJO, urlDibujo } from '../../ui/dibujos';
 import { tacto } from '../../core/haptica';
 import { sonido, type Carga, type RetoArcade } from '../../core/retos';
 import { EscenaTema, revuelve } from '../../scenes/base';
-import { sprite } from '../../scenes/sprite';
 import { estrella } from '../../scenes/particulas';
 import { pintaVivo } from '../../ui/vivos';
 import { CUADROS, POSES, esFigura, fotoDe, hojaDe, imagen, modeloDe, pintaCuadro, pintaFoto, type Pose } from '../../ui/figuras';
@@ -28,17 +27,14 @@ export const dist = (a: number, b: number, x: number, y: number) => Math.hypot(a
 
 export function pintaArte(c: CanvasRenderingContext2D, id: string, x: number, y: number, alto: number, o: { giro?: number; voltear?: boolean; sx?: number; sy?: number } = {}) {
   if (esFigura(id)) return pintaFoto(c, modeloDe(id), x, y, alto * 1.06, o);
-  const svg = ARTE[id];
-  if (!svg) return;
-  const mt = c.getTransform();
-  const s = sprite(`arte/${id}`, svg, 100, 100, (Math.hypot(mt.a, mt.b) * alto) / 100);
-  if (!s) return;
+  const im = imagen(urlDibujo(id));
+  if (!im) return;
   const k = alto / 100;
   c.save();
   c.translate(x, y);
   if (o.giro) c.rotate(o.giro);
   c.scale(k * (o.voltear ? -1 : 1) * (o.sx ?? 1), k * (o.sy ?? 1));
-  c.drawImage(s, -110, -110, 220, 220);
+  c.drawImage(im, -50 * AIRE_DIBUJO, -50 * AIRE_DIBUJO, 100 * AIRE_DIBUJO, 100 * AIRE_DIBUJO);
   c.restore();
 }
 
@@ -56,7 +52,7 @@ export abstract class Juego extends EscenaTema {
   techo = 66;
   private cierre = -1;
   private racha = 0;
-  constructor(readonly reto: RetoArcade, protected avisos: Avisos, protected aj: Ajustes) { super(reto.cuantos); imagen(hojaDe(modeloDe(aj.avatar))); [...reto.buenas, ...reto.malas].forEach((q) => { if (q.arte && esFigura(q.arte)) imagen(fotoDe(modeloDe(q.arte))); }); }
+  constructor(readonly reto: RetoArcade, protected avisos: Avisos, protected aj: Ajustes) { super(reto.cuantos); imagen(hojaDe(modeloDe(aj.avatar))); [...reto.buenas, ...reto.malas].forEach((q) => { if (q.arte) imagen(esFigura(q.arte) ? fotoDe(modeloDe(q.arte)) : urlDibujo(q.arte)); }); }
   protected alAcertar() { /* cada juego usa `acerto` */ }
   protected alTerminar() { /* sin uso */ }
   abajo(_x: number, _y: number) { /* opcional */ }

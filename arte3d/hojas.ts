@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { molde } from '../src/tres/modelo';
+import { abrir, molde } from '../src/tres/modelo';
 import { Actor, type Clip } from '../src/tres/actor';
 import * as clips from '../src/tres/clips';
 import { LUZ } from '../src/tres/material';
@@ -54,4 +54,13 @@ async function parte(id: string, huesos: string[], celda: number, giro: number, 
   r.setPixelRatio(1); r.setSize(celda * 2, celda * 2, false); r.render(s, cam); const sal = document.createElement('canvas'); sal.width = sal.height = celda; const q = sal.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(r.domElement, 0, 0, celda, celda); s.remove(solo);
   return new Promise<string>((ok) => sal.toBlob((b) => { const l = new FileReader(); l.onload = () => ok((l.result as string).split(',')[1]); l.readAsDataURL(b!); }, 'image/webp', 0.88));
 }
-Object.assign(window, { hoja, piezas: async () => { const f: Record<string, string> = {}; for (const z of PIEZAS) if (z.parte) f[z.id] = await parte(z.modelo, z.parte, 288, ['alas', 't-alas', 't-cola'].includes(z.id) ? 200 : z.categoria === 'magico' ? (z.id === 'm-alas' ? -20 : -58) : z.parte.length === 1 && z.parte[0] === 'arma' ? -62 : -24, PIEZAS.filter((x) => x.modelo === z.modelo && x.parte).map((x) => x.parte!)); return f; }, huesos: async (id: string) => (await molde(id)).cab.huesos.map((h) => h[0]) });
+/** Retrata un animal de `zoo.py` encuadrado como los demás dibujos de palabras. */
+async function animal(id: string, celda: number, o: { giro?: number; pica?: number; cabeza?: number; ruta?: string } = {}) {
+  const m = o.ruta ? await molde(o.ruta) : abrir(await (await fetch(`/arte3d/zoo/${id}.mag`)).arrayBuffer()); const a = new Actor(m, { grueso: 0.0034 }); const g = Math.PI / 180;
+  a.rotation.order = 'XYZ'; a.rotation.set((o.pica ?? 7) * g, (o.giro ?? -38) * g, 0); if (a.h.cabeza) a.h.cabeza.rotation.y = (o.cabeza ?? 14) * g; s.add(a); a.updateMatrixWorld(true);
+  const p = m.geo.attributes.position; const v = new T.Vector3(); const caja = new T.Box3(); for (let i = 0; i < p.count; i++) { a.piel.applyBoneTransform(i, v.fromBufferAttribute(p, i)); caja.expandByPoint(v.applyMatrix4(a.piel.matrixWorld)); }
+  const c = caja.getCenter(new T.Vector3()); const t = caja.getSize(new T.Vector3()); const lado = Math.max(t.x, t.y) / 0.86; const cam = new T.PerspectiveCamera(16, 1, 0.1, 200); cam.position.set(c.x, c.y, c.z + lado / 2 / Math.tan(8 * g)); cam.lookAt(c);
+  r.setPixelRatio(1); r.setSize(celda * 3, celda * 3, false); r.render(s, cam); const sal = document.createElement('canvas'); sal.width = sal.height = celda; const q = sal.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(r.domElement, 0, 0, celda, celda); s.remove(a);
+  return new Promise<string>((ok) => sal.toBlob((b) => { const l = new FileReader(); l.onload = () => ok((l.result as string).split(',')[1]); l.readAsDataURL(b!); }, 'image/webp', 0.88));
+}
+Object.assign(window, { hoja, animal, piezas: async () => { const f: Record<string, string> = {}; for (const z of PIEZAS) if (z.parte) f[z.id] = await parte(z.modelo, z.parte, 288, ['alas', 't-alas', 't-cola'].includes(z.id) ? 200 : z.categoria === 'magico' ? (z.id === 'm-alas' ? -20 : -58) : z.parte.length === 1 && z.parte[0] === 'arma' ? -62 : -24, PIEZAS.filter((x) => x.modelo === z.modelo && x.parte).map((x) => x.parte!)); return f; }, huesos: async (id: string) => (await molde(id)).cab.huesos.map((h) => h[0]) });

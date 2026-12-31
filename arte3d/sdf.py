@@ -123,7 +123,7 @@ class Cuerpo:
                 ao -= np.clip(d - self._campo(V + N * d), 0, d * 1.2) / d * [.35, .3, .2][i]
             L.append(dict(V=V, F=F, N=N, S=S, col=np.tile(col, (len(V), 1)), ao=np.clip(ao, .15, 1), mat=np.tile([mt[k] for k in K], (len(V), 1)), W=W))
         for hueso, c, mira, forma, col, capa, an, mt in self.calcas:
-            z = mira / np.linalg.norm(mira); x = np.cross([0, 1, 0], z); x /= np.linalg.norm(x); y = np.cross(z, x)
+            z = mira / np.linalg.norm(mira); x = np.cross([0, 0, -1] if abs(z[1]) > .999 else [0, 1, 0], z); x /= np.linalg.norm(x); y = np.cross(z, x)
             n = len(forma)
             if (forma[:, 0] * np.roll(forma[:, 1], -1) - forma[:, 1] * np.roll(forma[:, 0], -1)).sum() < 0:
                 forma = forma[::-1]

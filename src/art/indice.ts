@@ -3,10 +3,9 @@ import { PERSONAJES } from './personajes';
 import { HEROES } from './heroes';
 import { OBJETOS } from './objetos';
 import { COSAS } from './cosas';
-import { entintar } from './tinta';
 
-/** Todas las ilustraciones por identificador (la propia palabra, en minúsculas). */
-export const ARTE: Record<string, string> = Object.fromEntries(Object.entries({ ...OBJETOS, ...PERSONAJES, ...HEROES, ...ANIMALES, ...COSAS }).map(([k, x]) => [k, entintar(x)]));
+/** Trazo de cada dibujo por identificador (la propia palabra, en minúsculas). De aquí salen las imágenes con volumen: `arte3d/relieve.mjs`. */
+export const ARTE: Record<string, string> = { ...OBJETOS, ...PERSONAJES, ...HEROES, ...ANIMALES, ...COSAS };
 export const EXISTE_ARTE = (id: string) => !!ARTE[id];
 
 /** Dibujos que un niño podría nombrar igual: nunca aparecen juntos como opciones. */
