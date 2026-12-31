@@ -261,6 +261,7 @@ $Python = "$Voz\v\Scripts\python.exe"
 - `--salida`: dónde quedan los clips.
 - `--base`: carpeta del modelo de voz.
 - `--ref` y `--dice`: la grabación de referencia y, exactamente, lo que dice.
+- `--fonos <carpeta>`: opcional. Oído que revisa las sílabas sonido por sonido; es el modelo `facebook/wav2vec2-lv-60-espeak-cv-ft`, de 1.2 GB, y se descarga igual que el del paso 8.1.
 - `--lote 12`: cuántos textos graba a la vez. Bájalo a `4` si te falta memoria.
 - `--tipo silaba`: graba solo `silaba`, `palabra` o `frase`.
 - `--lista <archivo>`: vuelve a grabar solo los textos de ese archivo, uno por línea.
