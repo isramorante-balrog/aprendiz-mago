@@ -1,8 +1,8 @@
 // Juega lecciones completas como un niño: toca, arrastra y traza de verdad.
-//   node scripts/qa.mjs                       juega las 83 lecciones en paralelo
+//   node scripts/qa.mjs                       juega las 117 lecciones en paralelo
 //   node scripts/qa.mjs --lecciones 2-3,8-1   solo algunas
 //   node scripts/qa.mjs --url http://…       usa un servidor de Vite ya encendido
-//   node scripts/qa.mjs --misiones            juega las 16 misiones y los 12 exámenes (o --misiones cien,num3)
+//   node scripts/qa.mjs --misiones            juega las 16 misiones, los 12 exámenes y las 7 pruebas para abrir un mundo (o --misiones cien,num3,salto4)
 //   node scripts/qa.mjs --capturas <carpeta>  una imagen por mecánica y pantalla
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -139,6 +139,16 @@ async function resolver(pg, conError) {
         await pg.waitForTimeout(falla ? 500 : 250);
       }
       break;
+    case 'fusion':
+      for (let v = 0; v < 12; v++) {
+        await pg.waitForFunction((p) => window.__paso !== p || window.__fase !== 'juego' || window.__fusion?.listo, paso, { timeout: 15000 });
+        const q = await pg.evaluate((p) => (window.__paso === p && window.__fase === 'juego' ? { v: window.__fusion.vocal, mal: [...document.querySelectorAll('[data-ficha]')].map((e) => e.dataset.ficha).find((x) => x !== window.__fusion.vocal) } : null), paso);
+        if (!q) break;
+        if (conError && v === 1) { await tocar(pg, `[data-ficha="${q.mal}"]`); await pg.waitForTimeout(300); }
+        if (v % 2) await tocar(pg, `[data-ficha="${q.v}"]`); else await arrastrar(pg, `[data-ficha="${q.v}"]`, '[data-hueco="0"]');
+        await pg.waitForTimeout(260);
+      }
+      break;
     case 'trazo':
       for (let v = 0; v < 12; v++) {
         const s = (await pg.evaluate(() => document.querySelector('[data-trazo="si"]')?.camino()))?.[0];
@@ -180,6 +190,19 @@ async function mision(pg, id, examen) {
   const s = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0]);
   if (examen ? !s.medallas?.[id] : !s.misiones?.[id]) throw new Error(`no quedó guardado (${JSON.stringify(s.examenes?.[id])})`);
 }
+/** Prueba para saltar de mundo: sin errores, para que se abra. */
+async function saltar(pg, n) {
+  await pg.evaluate((n) => { window.__fase = null; window.__qa.useNav.setState({ ruta: { p: 'salto', n, vuelta: Math.random() }, pila: [] }); }, n);
+  for (let i = 0; i < 12; i++) { await pg.waitForFunction(() => window.__fase === 'juego' || document.querySelector('[data-premio="listo"]'), null, { timeout: 20000 }); if (await pg.evaluate(() => !!document.querySelector('[data-premio="listo"]'))) break; await resolver(pg, false); }
+  const m = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0].mundo); if (m !== n) throw new Error(`el mundo ${n} no se abrió (${m})`);
+}
+/** Las lecciones, en el orden en que se enseñan. */
+async function todas() {
+  const pg = await pagina('lista', Object.values(VISTAS)[0]);
+  const ids = await pg.evaluate(async () => (await import('/src/data/curriculo.ts')).LECCIONES.map((l) => l.id));
+  await pg.close();
+  return ids;
+}
 async function jugar(pg, id) {
   const antes = await pg.evaluate(() => window.__qa.useEstado.getState().perfiles[0].plata);
   await pg.evaluate((id) => window.__qa.useNav.setState({ ruta: { p: 'leccion', id, vuelta: Math.random() }, pila: [{ p: 'mapa' }] }), id);
@@ -215,7 +238,7 @@ try {
     }));
   } else {
     const suyas = process.argv.includes('--misiones'); const EX = /^(mundo|num)\d$/;
-    const ids = suyas ? (arg('misiones') && !arg('misiones').startsWith('--') ? arg('misiones').split(',') : ['contar5', 'contar10', 'mas', 'sigue', 'suma5', 'suma10', 'resta5', 'resta10', 'decena', 'dieces', 'cien', 'mezcla20', 'sumadieces', 'centenas', 'millares', 'granmago', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `mundo${n}`), ...[1, 2, 3, 4].map((n) => `num${n}`)]) : arg('lecciones')?.split(',') ?? [9, 10, 20, 8, 9, 10, 8, 9].flatMap((n, u) => Array.from({ length: n }, (_, i) => `${u + 1}-${i + 1}`));
+    const ids = suyas ? (arg('misiones') && !arg('misiones').startsWith('--') ? arg('misiones').split(',') : ['contar5', 'contar10', 'mas', 'sigue', 'suma5', 'suma10', 'resta5', 'resta10', 'decena', 'dieces', 'cien', 'mezcla20', 'sumadieces', 'centenas', 'millares', 'granmago', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `mundo${n}`), ...[1, 2, 3, 4].map((n) => `num${n}`), ...[2, 3, 4, 5, 6, 7, 8].map((n) => `salto${n}`)]) : arg('lecciones')?.split(',') ?? await todas();
     const [parte, de] = (arg('parte') ?? '1/1').split('/').map(Number);
     const cola = ids.filter((_, i) => i % de === parte - 1);
     const dims = Object.values(VISTAS);
@@ -225,7 +248,7 @@ try {
       const pg = await pagina(`niño ${w}`, dims[(w + parte) % 5], temas[(w * 4 + parte) % 11]);
       for (let id; (id = cola.shift()); ) {
         try {
-          const ini = Date.now(); await (suyas ? mision(pg, id, EX.test(id)) : jugar(pg, id)); bien++; console.log(`bien ${id} ${Math.round((Date.now() - ini) / 1000)} s`);
+          const ini = Date.now(); await (id.startsWith('salto') ? saltar(pg, Number(id.slice(5))) : suyas ? mision(pg, id, EX.test(id)) : jugar(pg, id)); bien++; console.log(`bien ${id} ${Math.round((Date.now() - ini) / 1000)} s`);
           const mudas = await pg.evaluate(() => { const x = window.__sinVoz ?? []; window.__sinVoz = []; return [...new Set(x)]; });
           if (mudas.length) fallas.push(`${id}: falta grabar ${mudas.join(' | ')}`);
         } catch (e) {
