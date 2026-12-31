@@ -26,7 +26,7 @@ export function Fusion({ reto, onAcierto }: PropsJuego<'fusion'>) {
     if (puesta || (hueco === null && !toque)) return;
     if (v !== r.vocal) { total.current++; setSacude((s) => ({ ...s, [v]: (s[v] ?? 0) + 1 })); useEstado.getState().anotar([`s:${r.silaba}`], false); fallo([{ voz: 'Esa suena:' }, { fon: v }, { pausa: 200 }, { voz: 'Forma:' }, { voz: r.silaba }]); return; }
     setPuesta(true); fx.encaja(); tacto.medio(); chispearEn(el, 12); if (!propios) useEstado.getState().anotar([`s:${r.silaba}`], true);
-    const dicho = decir([{ fon: reto.fonema || reto.base }, { pausa: 40 }, { fon: r.vocal }]);
+    const dicho = decir([reto.fonema || reto.base !== 'h' ? { fon: reto.fonema || reto.base } : { voz: 'No suena' }, { pausa: 40 }, { fon: r.vocal }]);
     void Promise.race([dicho, new Promise((ok) => setTimeout(ok, 2600))]).then(() => {
       setJunta(true); fx.acierto(n); chispearEn(document.querySelector('[data-hueco="0"]'), 24, { f: 'estrella', vel: 300, tam: 9 });
       void Promise.race([decir(r.silaba), new Promise((ok) => setTimeout(ok, 1800))]).then(() => despues(450, () => {
