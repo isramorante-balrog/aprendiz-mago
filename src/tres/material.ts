@@ -80,7 +80,7 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform float uImpacto; uniform vec3 uImpA, uImpB; uniform vec3 uDir, uSombra, uClara, uContra, uSuelo, uNiebla, uGrieta, uDestelloC; uniform vec2 uNieblaD;
-uniform float uT, uDestello, uEnergia, uEscala, uAlfa, uDisuelve, uTono, uPeloK; uniform vec3 uPelo;
+uniform float uT, uDestello, uEnergia, uEscala, uAlfa, uDisuelve, uTono, uPeloK, uGris; uniform vec3 uPelo;
 uniform sampler2D uPincel;
 vec3 giraTono(vec3 c, float a){ const vec3 k=vec3(0.57735); return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cos(a)); }
 varying vec3 vN; varying vec3 vW; varying vec3 vR; varying vec3 vRN; varying vec4 vCol; varying vec4 vDato;
@@ -101,6 +101,7 @@ void main() {
   vec3 tinte = uTono == 0.0 ? vCol.rgb : clamp(giraTono(vCol.rgb, uTono), 0.0, 1.0);
   // Pelaje: solo tiñe el blanco azulado del cuerpo; 2 es arcoíris
   if (uPeloK > 0.0) { float b = step(0.8, min(vCol.r, vCol.g)) * step(0.008, vCol.b - vCol.r); vec3 pe = uPeloK > 1.5 ? 0.74 + 0.26 * cos(6.283 * (vR.y * 0.5 + vR.z * 0.2 + vec3(0.0, 0.33, 0.67))) : uPelo; tinte = mix(tinte, tinte * pe, b * min(uPeloK, 1.0)); }
+  if (uGris > 0.0) { float g = dot(tinte, vec3(0.3, 0.59, 0.11)); tinte = mix(tinte, vec3(g * 0.62 + 0.2, g * 0.62 + 0.2, g * 0.66 + 0.26), uGris); }
   vec3 col = tinte;
   float manchas = (pin.g - 0.5) * 2.0; float fino = (pin.b - 0.5) * 2.0;
   col *= 1.0 + trazo * (manchas * 0.16 + fino * 0.07);
@@ -163,14 +164,14 @@ void main() {
   gl_FragColor = vec4(mix(uTinta, uNiebla, nb), 1.0);
 }`;
 
-export interface Propio { uGrieta: { value: T.Color }; uDestello: { value: number }; uDestelloC: { value: T.Color }; uEnergia: { value: number }; uDisuelve: { value: number }; uAlfa: { value: number }; uEscala: { value: number }; uGrueso: { value: number }; /** Giro de color en radianes: el mismo modelo en otra pintura. */ uTono: { value: number }; /** Color del pelaje y cuánto pinta: 0 blanco, 1 color, 2 arcoíris. */ uPelo: { value: T.Color }; uPeloK: { value: number } }
+export interface Propio { uGrieta: { value: T.Color }; uDestello: { value: number }; uDestelloC: { value: T.Color }; uEnergia: { value: number }; uDisuelve: { value: number }; uAlfa: { value: number }; uEscala: { value: number }; uGrueso: { value: number }; /** Giro de color en radianes: el mismo modelo en otra pintura. */ uTono: { value: number }; /** Color del pelaje y cuánto pinta: 0 blanco, 1 color, 2 arcoíris. */ uPelo: { value: T.Color }; uPeloK: { value: number }; /** Sin color: 0 normal, 1 gris. */ uGris: { value: number } }
 
 /** Material pintado y su contorno de tinta. */
 export function materiales(o: { grieta?: string; escala?: number; grueso?: number } = {}): { piel: T.ShaderMaterial; tinta: T.ShaderMaterial; u: Propio } {
   textura ??= pinceles();
   const u: Propio = {
     uGrieta: { value: new T.Color(o.grieta ?? '#ffffff') }, uDestello: { value: 0 }, uDestelloC: { value: new T.Color(1, 1, 1) },
-    uEnergia: { value: 0 }, uDisuelve: { value: 0 }, uAlfa: { value: 1 }, uEscala: { value: o.escala ?? 0.34 }, uGrueso: { value: o.grueso ?? 0.0026 }, uTono: { value: 0 }, uPelo: { value: new T.Color(1, 1, 1) }, uPeloK: { value: 0 },
+    uEnergia: { value: 0 }, uDisuelve: { value: 0 }, uAlfa: { value: 1 }, uEscala: { value: o.escala ?? 0.34 }, uGrueso: { value: o.grueso ?? 0.0026 }, uTono: { value: 0 }, uPelo: { value: new T.Color(1, 1, 1) }, uPeloK: { value: 0 }, uGris: { value: 0 },
   };
   const piel = new T.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, lights: true,

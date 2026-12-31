@@ -85,6 +85,8 @@ export class Rayo extends T.Group {
     this.a = new T.Mesh(g, capa(new T.Color(1, 1, 1), 0)); this.b = new T.Mesh(g, capa(base.clone().lerp(new T.Color(1, 1, 1), 0.35), 0.34)); this.c = new T.Mesh(g, capa(base, 0.52));
     this.add(this.a, this.b, this.c); this.visible = false;
   }
+  /** Cambia el color del rayo mientras dispara. */
+  tine(c: string) { const col = new T.Color(c); ((this.b.material as T.ShaderMaterial).uniforms.uC.value as T.Color).copy(col).lerp(new T.Color(1, 1, 1), 0.35); ((this.c.material as T.ShaderMaterial).uniforms.uC.value as T.Color).copy(col); }
   pon(de: T.Vector3, a: T.Vector3, t: number) {
     this.visible = this.k > 0.01; if (!this.visible) return;
     const d = a.clone().sub(de); const L = d.length();

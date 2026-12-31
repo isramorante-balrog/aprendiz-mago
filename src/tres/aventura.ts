@@ -86,6 +86,7 @@ export abstract class Aventura extends Teatro {
   }
   private extra: Promise<void> = Promise.resolve();
   protected override vive(dt: number) { super.vive(dt); if (this.cuerpo instanceof Actor && this.cuerpo.visible && !this.gente.includes(this.cuerpo)) this.cuerpo.paso(dt); if (this.cuerpo) { const u = this.cuerpo.u.uDestello; u.value = Math.max(0, u.value - dt * 4); } }
+  protected override yaAnda(a: Actor) { return this.gente.includes(a) || a === (this.cuerpo as unknown); }
   protected toma(giro = 0, k = 1): Toma { const h = this.alto * 1.32 * k; return { a: [this.junto[0] * 0.2, this.alto * 0.5 - h * 0.05, 0], w: this.ancho * k, h, giro, alto: 7 }; }
   /** Entre retos: la obra a medio armar y el personaje mirándola. */
   protected quieto(d = 0.8) { this.av.visible = true; this.av.position.set(...this.junto); this.av.rotation.set(0, -0.75, 0); this.av.haz(C.mira, { cruce: 0.3 }); if (this.cuerpo instanceof Actor) this.cuerpo.haz(C.parado, { cruce: 0.3 }); if (d) this.cam.ve(this.toma(-6), d); else this.cam.corta(this.toma(-6)); }

@@ -11,7 +11,7 @@ export function luz(o: Luz) {
 }
 /** Piso con manchas de pincel; se hunde un poco hacia el horizonte. */
 export function piso(c: string, extra: Pieza[] = [], o: { grieta?: number; brillo?: string } = {}): T.Group {
-  const g = new T.PlaneGeometry(160, 90, 24, 16).rotateX(-Math.PI / 2).translate(0, 0, -22);
+  const g = new T.PlaneGeometry(160, 180, 24, 32).rotateX(-Math.PI / 2).translate(0, 0, 23);
   const r = objeto([{ g, c, liso: true, pincel: 1, grieta: o.grieta }], { tinta: false, sombra: false, escala: 0.09, grieta: o.brillo });
   if (extra.length) r.add(objeto(extra, { escala: 0.12 }));
   return r;

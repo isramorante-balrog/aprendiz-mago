@@ -56,7 +56,8 @@ export class Camara {
     const n = this.ahora; const c = this.c;
     c.aspect = aspecto; c.fov = n.fov;
     const th = Math.tan((n.fov * Math.PI) / 360);
-    const d = Math.max(n.h / (2 * th), n.w / (2 * th * aspecto));
+    // En vertical, una toma ancha dejaría a todos chiquitos: se recorta el aire de los lados.
+    const w = n.w * (aspecto < 0.8 && n.w > 6 ? 0.86 : 1); const d = Math.max(n.h / (2 * th), w / (2 * th * aspecto));
     const g = ((n.giro + Math.sin(this.t * 0.35) * 1.4 * this.deriva) * Math.PI) / 180; const e = ((n.alto + Math.sin(this.t * 0.27) * 0.6 * this.deriva) * Math.PI) / 180;
     c.position.set(n.a[0] + Math.sin(g) * Math.cos(e) * d, Math.max(0.12, n.a[1] + Math.sin(e) * d), n.a[2] + Math.cos(g) * Math.cos(e) * d);
     c.up.set(Math.sin((n.lado * Math.PI) / 180), Math.cos((n.lado * Math.PI) / 180), 0);

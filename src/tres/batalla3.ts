@@ -18,22 +18,27 @@ export interface Duelo { robot: number; kaiju: number; lugar: number; remate: nu
 export abstract class Pelea extends Escena3 {
   robot!: Actor; kaiju!: Actor; luzR = '#7ff0ff'; luzK = '#ff7a1f';
   protected set!: Set3;
-  private aura!: Aura; private estela!: Estela; private rayoR!: Rayo; private rayoK!: Rayo; private bolts!: Relampago[];
+  protected aura!: Aura; protected estela!: Estela; protected rayoR!: Rayo; protected rayoK!: Rayo; protected bolts!: Relampago[];
+  /** Golpes propios de quien pelea; si no hay, usa los del robot. */
+  protected golpes: Clip[] | null = null;
   private tiembla = 0;
   protected async cargaPelea(o: Duelo) {
     const [a, b] = await Promise.all([molde(`robot${o.robot}`), molde(`kaiju${o.kaiju}`)]);
-    this.robot = new Actor(a); this.kaiju = new Actor(b, { grueso: 0.003 });
-    this.luzR = (a.cab as unknown as { luz: string }).luz; this.luzK = b.cab.grieta ?? '#ff7a1f';
-    this.robot.scale.setScalar(1.12); this.kaiju.scale.setScalar(1.34);
+    const robot = new Actor(a); const kaiju = new Actor(b, { grueso: 0.003 }); robot.scale.setScalar(1.12); kaiju.scale.setScalar(1.34); robot.visible = kaiju.visible = false; this.s.add(robot, kaiju);
+    this.enfrenta(robot, kaiju, (a.cab as unknown as { luz: string }).luz, b.cab.grieta ?? '#ff7a1f');
+  }
+  /** Prepara un duelo entre dos personajes cualquiera, con sus colores de energía. */
+  protected enfrenta(r: Actor, k: Actor, luzR: string, luzK: string) {
+    this.robot = r; this.kaiju = k; this.luzR = luzR; this.luzK = luzK;
     this.aura = new Aura(this.luzR); this.estela = new Estela(this.luzR); this.rayoR = new Rayo(this.luzR); this.rayoK = new Rayo(this.luzK);
     this.bolts = Array.from({ length: 5 }, () => new Relampago(this.luzR));
-    this.s.add(this.robot, this.kaiju, this.aura, this.estela, this.rayoR, this.rayoK, ...this.bolts);
-    this.robot.visible = this.kaiju.visible = false;
+    this.s.add(this.aura, this.estela, this.rayoR, this.rayoK, ...this.bolts);
   }
+  /** Si alguien más ya mueve a este personaje en cada cuadro. */
+  protected yaAnda(_a: Actor) { return false; }
   protected vivePelea(dt: number) {
-    if (!this.robot) return;
-    if (this.robot.visible) this.robot.paso(dt);
-    if (this.kaiju.visible) this.kaiju.paso(dt);
+    if (!this.robot) { if (this.kaiju) this.kaiju.u.uDestello.value = Math.max(0, this.kaiju.u.uDestello.value - dt * 7); return; }
+    for (const a of [this.robot, this.kaiju]) if (a.visible && !this.yaAnda(a)) a.paso(dt);
     this.robot.updateMatrixWorld(true);
     if (this.robot.h.arma) this.estela.paso(this.robot.donde('arma', 0, 0, 0.45), this.robot.donde('arma', 0, 0, 1.75));
     this.aura.position.copy(this.robot.position); this.aura.scale.set(1.9, 4.6, 1.9);
@@ -61,7 +66,7 @@ export abstract class Pelea extends Escena3 {
     if (fuerza >= 1) { this.d.corre(this.impacto()); this.onda(en, 3.2 * fuerza, 0.4, color, this.cam.c.position.clone()); }
   }
   protected polvo(x: number, n = 12, z = 0, tam = 0.6) { this.echa('humo', [x, 0.15, z], { n, vel: 5.5, arriba: 0.22, abre: [0.5, 0.05, 0.3], tam, vida: 0.85, c: this.set.polvo, roce: 3 }); this.echa('roca', [x, 0.2, z], { n: Math.ceil(n / 3), vel: 5.5, arriba: 1, tam: 0.16, vida: 1.2, g: 15, roce: 0.2, c: this.set.piedra }); }
-  private pisa(a: Actor, k = 0.5) { fx.pisada(); this.cam.sacude = Math.max(this.cam.sacude, k); this.polvo(a.position.x, 5, 0.3, 0.35); }
+  protected pisa(a: Actor, k = 0.5) { fx.pisada(); this.cam.sacude = Math.max(this.cam.sacude, k); this.polvo(a.position.x, 5, 0.3, 0.35); }
 
   /** Los dos en cuadro. */
   protected plano(giro = 0, extra = 0): Parameters<Escena3['cam']['corta']>[0] { const m = (this.robot.position.x + this.kaiju.position.x) / 2; const w = Math.abs(this.kaiju.position.x - this.robot.position.x); return { a: [m, 1.95, 0], w: w + 5.2 + extra, h: 5.4 + extra * 0.5, giro, alto: 5 }; }
@@ -80,7 +85,7 @@ export abstract class Pelea extends Escena3 {
       fx.fiu(); const f = this.d.pasa(0.75, (x) => { k.position.set(12 - 8.6 * x, 13 * (1 - x), -3 * (1 - x)); this.echa('humo', k.position.clone().add(V(0, 1.4)), { n: 2, vel: 1, tam: 0.7, vida: 0.5, c: ['#ff9a3a', '#ffd86a', '#ff5a2a'] }); }, 'e'); yield f;
       fx.boom(); this.cam.sacude = 1; this.destello('#ffffff', 0.25, 0.8); this.onda([3.4, 0.08, 0], 6, 0.6, '#ffd86a'); this.polvo(3.4, 26, 0, 1); k.haz(C.ruge); yield 0.2;
     } else if (modo === 2) { // salta desde el horizonte
-      k.position.set(9, 0, -26); k.scale.setScalar(1.34); k.haz(C.camina(C.GK, 0.6), {}); this.cam.corta({ a: [6, 2, -10], w: 9, h: 6, giro: 8, alto: 2 });
+      k.position.set(9, 0, -26); k.haz(C.camina(C.GK, 0.6), {}); this.cam.corta({ a: [6, 2, -10], w: 9, h: 6, giro: 8, alto: 2 });
       for (let i = 0; i < 2; i++) { this.va(k, 8, 0.45, 'l', -22 + i * 3); yield 0.45; fx.pisada(); this.cam.sacude = 0.5; }
       k.haz(C.mortal, { vel: 0.9 }); const x0 = k.position.x; const z0 = k.position.z; fx.fiu(); this.cam.ve({ a: [3.2, 1.6, 0], w: 6.4, h: 5, giro: 22, alto: 0 }, 0.7);
       yield this.d.pasa(0.78, (x) => { k.position.set(x0 + (3.4 - x0) * x, Math.sin(x * Math.PI) * 4.5, z0 * (1 - x)); }, 'l'); fx.boom(); this.cam.sacude = 1; this.polvo(3.4, 22, 0, 0.9); this.onda([3.4, 0.08, 0], 5, 0.5, '#ffffff'); yield 0.25;
@@ -112,12 +117,12 @@ export abstract class Pelea extends Escena3 {
 
   // ── Intercambios ──
   /** El kaiju lanza un zarpazo, el robot lo esquiva y contesta con un combo. */
-  private *esquivaYCombo(n: number): Guion {
+  protected *esquivaYCombo(n: number): Guion {
     const { robot: r, kaiju: k } = this; this.cam.corta(this.plano(-6)); this.cam.ve(this.plano(5, -1.6), 1.6);
     k.haz(C.corre(0.5)); this.va(k, 1.15, 0.45, 'e'); r.haz(C.guardia); yield 0.42; this.pisa(k);
     k.haz(C.zarpazo); fx.aletazo(); yield 0.22; r.haz(n % 2 ? C.esquiva : C.mortal, { cruce: 0.06 }); fx.fiu();
     if (n % 2 === 0) { const x0 = r.position.x; this.d.pasa(0.8, (x) => { r.position.x = x0 + (3.5 - x0) * x; }, 'l'); yield 0.45; this.lineas(0.6, 0.4); yield 0.45; r.rotation.y = -FRENTE + 0.3; k.rotation.y = FRENTE - 0.35; this.va(k, 0.9, 0.2); k.haz(C.guardiaK); yield 0.18; this.polvo(3.5, 8); } else { yield 0.42; }
-    const s = Math.sign(k.position.x - r.position.x) || 1; const golpes: Clip[] = n % 3 === 0 ? [C.directo, C.reves, C.gancho] : n % 3 === 1 ? [C.patada, C.directo, C.tajo] : [C.reves, C.directo, C.patada];
+    const s = Math.sign(k.position.x - r.position.x) || 1; const golpes: Clip[] = this.golpes ?? (n % 3 === 0 ? [C.directo, C.reves, C.gancho] : n % 3 === 1 ? [C.patada, C.directo, C.tajo] : [C.reves, C.directo, C.patada]);
     for (const [i, g] of golpes.entries()) {
       const u = i === golpes.length - 1; this.va(r, k.position.x - s * 2.1, 0.16, 'd'); r.haz(g, { cruce: 0.06, vel: 1.12 }); if (g === C.tajo || g === C.reves) this.estela.activa = true;
       if (u) this.cam.ve({ ...this.plano(-10 * s, -2.6), lado: 6 * s }, 0.25);
@@ -127,7 +132,7 @@ export abstract class Pelea extends Escena3 {
     this.polvo(k.position.x, 10); yield 0.35; yield* this.separa();
   }
   /** Aliento del kaiju contra la guardia del robot, que lo devuelve. */
-  private *aliento(): Guion {
+  protected *aliento(): Guion {
     const { robot: r, kaiju: k } = this; this.cam.corta({ a: [k.position.x - 0.4, 2.7, 0], w: 4, h: 3.6, giro: -40, alto: 0 }); this.cam.ve({ a: [k.position.x - 0.5, 2.7, 0], w: 3, h: 2.9, giro: -46, alto: -2 }, 0.9);
     k.haz(C.cargaRayo); fx.energia(); this.d.pasa(0.95, (x) => { k.u.uEnergia.value = x * 1.4; });
     for (let i = 0; i < 9; i++) { const b = k.donde('mandibula', 0, 0.12, 0.5); const de = b.clone().add(V((Math.random() - 0.5) * 3, (Math.random() - 0.3) * 2.4, (Math.random() - 0.5) * 2)); this.echa('chispa', de, { n: 2, vel: 7, dir: b.sub(de).normalize(), cono: 0.1, tam: 0.6, vida: 0.32, c: [this.luzK, '#ffffff'], roce: 0 }); yield 0.105; }
@@ -140,7 +145,7 @@ export abstract class Pelea extends Escena3 {
     k.u.uEnergia.value = 0; k.haz(C.guardiaK); yield 0.4; this.estela.activa = false; r.haz(C.guardia); yield 0.25;
   }
   /** Fuerza contra fuerza: chocan los puños y la onda los separa. */
-  private *choque(): Guion {
+  protected *choque(): Guion {
     const { robot: r, kaiju: k } = this; this.cam.corta(this.plano(0, 2)); this.cam.ve({ a: [0.1, 1.8, 0], w: 5.4, h: 4.2, giro: -12, alto: 1 }, 0.55, 'e'); this.lineas(0.9, 0.7, 'uPlanas');
     r.haz(C.corre(0.32)); k.haz(C.corre(0.42)); fx.turbo(); this.va(r, -1.1, 0.5, 'e'); this.va(k, 1.35, 0.5, 'e'); yield 0.3; r.haz(C.directo, { cruce: 0.05 }); k.haz(C.zarpazo, { cruce: 0.05, vel: 1.9 }); yield 0.26;
     const p = V(0.12, 1.75, 0.3); this.d.congela(0.16); fx.boom(); fx.forja(); tacto.fuerte(); this.d.corre(this.impacto()); this.cam.sacude = 1; this.destello('#ffffff', 0.25, 0.7);
@@ -149,7 +154,7 @@ export abstract class Pelea extends Escena3 {
     fx.boom(); r.haz(C.golpeado, { cruce: 0.05 }); k.haz(C.golpeado, { cruce: 0.05 }); this.va(r, -3.4, 0.5, 'd'); this.va(k, 3.5, 0.5, 'd'); this.cam.ve(this.plano(4, 1), 0.5, 'd'); for (let i = 0; i < 5; i++) { this.polvo(r.position.x + 0.3, 2, 0.2, 0.4); this.polvo(k.position.x - 0.3, 2, 0.2, 0.4); yield 0.09; } r.haz(C.guardia); k.haz(C.guardiaK); yield 0.2;
   }
   /** El kaiju toma ventaja: coletazo, robot al suelo y despertar. */
-  private *apuros(): Guion {
+  protected *apuros(): Guion {
     const { robot: r, kaiju: k } = this; this.cam.corta(this.plano(-4)); k.haz(C.corre(0.46)); this.va(k, r.position.x + 2.7, 0.5, 'e'); yield 0.46; k.haz(C.coletazo); fx.aletazo(); yield 0.6;
     this.conecta(r, r.donde('pecho', 0, 0.2, 0.4), 1.1, this.luzK); r.haz(C.golpeado, { cruce: 0.03 }); const x0 = r.position.x; this.d.pasa(0.5, (x) => { r.position.x = x0 - 2.2 * x; r.position.y = Math.sin(x * Math.PI) * 0.9; }, 'l'); this.cam.ve({ a: [x0 - 1.9, 1.6, 0], w: 5, h: 4, giro: 6, alto: 2 }, 0.5); yield 0.48; r.haz(C.rodilla, { cruce: 0.08 }); this.polvo(r.position.x, 14); fx.pisada(); this.cam.sacude = 0.8; yield 0.85;
     // La luz regresa a los ojos
@@ -160,7 +165,7 @@ export abstract class Pelea extends Escena3 {
     for (let i = 0; i < 9; i++) { this.echa('chispa', [r.position.x, 0.4, 0], { n: 5, vel: 9, dir: V(0, 1), cono: 0.35, abre: [1.2, 0.3, 0.8], tam: 0.7, vida: 0.5, c: [this.luzR, '#ffffff'] }); yield 0.11; }
     this.va(k, 3.2, 0.01); k.haz(C.guardiaK);
   }
-  private *separa(): Guion {
+  protected *separa(): Guion {
     const { robot: r, kaiju: k } = this;
     if (r.position.x > k.position.x) { r.haz(C.mortal, { cruce: 0.08 }); fx.fiu(); const x0 = r.position.x; this.cam.ve({ a: [0, 1.95, 0], w: 11.6, h: 5.6, alto: 5 }, 0.8); this.d.pasa(0.82, (x) => { r.position.x = x0 + (-3.2 - x0) * x; }, 'l'); yield 0.5; r.rotation.y = FRENTE - 0.3; yield 0.35; this.polvo(-3.2, 9); }
     else { r.haz(C.guardia); this.va(r, -3.2, 0.4, 'd'); yield 0.2; }
@@ -168,11 +173,11 @@ export abstract class Pelea extends Escena3 {
   }
 
   // ── Remates ──
-  private *carga(texto: string): Guion {
+  protected *carga(texto: string): Guion {
     const r = this.robot; const k = this.kaiju; r.position.set(-3.6, 0, 0); r.rotation.y = FRENTE - 0.3; k.position.set(3.3, 0, 0); k.rotation.y = -FRENTE + 0.35; k.haz(C.guardiaK);
     this.alLetrero({ t: texto, clase: 'ataque' }); this.alDecir(texto); this.lineas(0.9, 1);
   }
-  private remates(): [string, () => Guion][] {
+  protected remates(): [string, () => Guion][] {
     const r = this.robot; const k = this.kaiju; const yo = this; // eslint-disable-line @typescript-eslint/no-this-alias
     const rayo = function* (w: number): Guion {
       r.haz(C.canon); fx.energia(); yo.cam.corta({ a: [-3.4, 1.7, 0], w: 4.4, h: 4, giro: 30, alto: -2 }); yo.cam.ve({ a: [-3.3, 1.7, 0], w: 3.6, h: 3.3, giro: 38, alto: -3 }, 0.95);
@@ -189,7 +194,7 @@ export abstract class Pelea extends Escena3 {
     const bola = (rad: number) => (o: T.Object3D) => { o.add(new T.Mesh(new T.IcosahedronGeometry(rad, 3), new T.MeshBasicMaterial({ color: '#ffffff' }))); const h = new T.Mesh(new T.IcosahedronGeometry(rad * 1.28, 3), new T.MeshBasicMaterial({ color: yo.luzR, side: T.BackSide })); o.add(h); };
     return [
       ['¡Súper rayo!', () => rayo(0.62)],
-      ['¡Corte del trueno!', function* () { r.haz(C.alza); fx.energia(); yo.cam.corta({ a: [-3.5, 2.8, 0], w: 5, h: 5, giro: 18, alto: -8 }); yield 0.45; for (let i = 0; i < 8; i++) { const a = r.donde('arma', 0, 0, 1.2); yo.bolts.forEach((b, j) => { b.visible = true; b.pon(a.clone().add(V((j - 2) * 1.6, 7, -1)), a, yo.cam.c, 9, 0.7); }); if (i % 3 === 0) { yo.destello(yo.luzR, 0.12, 0.45); fx.laser(); } yo.cam.sacude = 0.5; yield 0.09; } yo.bolts.forEach((b) => { b.visible = false; }); r.scale.setScalar(1.12); yield* cruza(C.partir, C.corre(0.3)); }],
+      ['¡Corte del trueno!', function* () { r.haz(C.alza); fx.energia(); yo.cam.corta({ a: [-3.5, 2.8, 0], w: 5, h: 5, giro: 18, alto: -8 }); yield 0.45; for (let i = 0; i < 8; i++) { const a = r.donde('arma', 0, 0, 1.2); yo.bolts.forEach((b, j) => { b.visible = true; b.pon(a.clone().add(V((j - 2) * 1.6, 7, -1)), a, yo.cam.c, 9, 0.7); }); if (i % 3 === 0) { yo.destello(yo.luzR, 0.12, 0.45); fx.laser(); } yo.cam.sacude = 0.5; yield 0.09; } yo.bolts.forEach((b) => { b.visible = false; }); yield* cruza(C.partir, C.corre(0.3)); }],
       ['¡Puño cometa!', function* () { r.haz(C.despierta, { vel: 1.3 }); yield 0.7; fx.propulsor(); r.haz(C.vueloPuno, { cruce: 0.12 }); yo.cam.corta({ a: [-1, 2, 0], w: 7, h: 4.6, giro: 24, alto: 2 }); yo.lineas(1, 0.8, 'uPlanas'); yo.cam.ve({ a: [1.6, 2, 0], w: 8, h: 4.8, giro: -4, alto: 3 }, 0.55); yo.va(r, 1.0, 0.5, 'e'); for (let i = 0; i < 8; i++) { yo.echa('humo', r.donde('pie_i'), { n: 2, vel: 2, dir: V(-1, 0), tam: 0.4, vida: 0.5, c: ['#ffffff', yo.luzR] }); yield 0.06; } yo.conecta(k, k.donde('pecho', 0, 0.4, 0.4), 1.7, yo.luzR); k.haz(C.golpeado); yo.d.camaraLenta(0.3, 0.7); yo.va(r, 2.0, 0.3, 'd'); yo.va(k, 4.8, 0.4, 'd'); yield 0.35; r.haz(C.guardia); }],
       ['¡Lluvia de misiles!', function* () { r.haz(C.despierta, { vel: 1.2 }); yo.cam.corta({ a: [-3.4, 2.4, 0], w: 5, h: 5, giro: 22, alto: -4 }); yield 0.62; for (let i = 0; i < 12; i++) { const o = new T.Group(); bola(0.17)(o); yo.s.add(o); const a = r.donde('espalda', i % 2 ? 0.4 : -0.4, 0.5, 0); const b = k.donde(i % 3 ? 'pecho' : 'cabeza', (Math.random() - 0.5) * 0.9, Math.random() * 0.6, 0.3); const alt = 3 + Math.random() * 2; fx.fiu(); yo.d.corre((function* () { yield yo.d.pasa(0.75, (x) => { o.position.lerpVectors(a, b, x); o.position.y += Math.sin(x * Math.PI) * alt; o.position.z += Math.sin(x * Math.PI) * (i % 2 ? 1.6 : -1.6); yo.echa('humo', o.position.clone(), { n: 1, vel: 0.4, tam: 0.24, vida: 0.45, c: ['#ffffff', '#ffe2b0'] }); }, 's'); yo.s.remove(o); yo.chispazo(b, 1.6, '#ffb02e'); fx.boom(); yo.cam.sacude = 0.7; k.u.uDestello.value = 0.8; k.haz(C.golpeado, { cruce: 0.04 }); yo.echa('humo', b, { n: 5, vel: 4, tam: 0.6, vida: 0.6, c: ['#ffb02e', '#ff7a2b', '#5a3a4a'] }); })()); if (i === 3) yo.cam.ve({ a: [0.4, 2.8, 0], w: 11, h: 6.4, giro: -8, alto: 2 }, 0.6); yield 0.1; } yield 0.75; yo.conecta(k, k.donde('pecho', 0, 0.4, 0.3), 1.6, '#ffb02e'); }],
       ['¡Tornado galáctico!', function* () { r.haz(C.trompo, { cruce: 0.2 }); fx.turbo(); yo.estela.activa = true; yo.cam.corta(yo.plano(10)); yo.d.pasa(1.5, (x) => { r.position.x = -3.6 + 5.2 * x; }, 'e'); for (let i = 0; i < 18; i++) { yo.echa('humo', [r.position.x, 0.2 + (i % 4) * 0.8, 0], { n: 3, vel: 6, arriba: 0.3, tam: 0.34 + (i % 4) * 0.08, vida: 0.4, c: ['#ffffff', yo.luzR, ...yo.set.polvo] }); yo.cam.sacude = 0.4; yield 0.075; } for (let i = 0; i < 4; i++) { yo.conecta(k, k.donde('pecho', 0, 0.2 * i, 0.4), i === 3 ? 1.6 : 0.5, yo.luzR); k.haz(C.golpeado, { cruce: 0.03 }); yield 0.14; } yo.estela.activa = false; r.haz(C.guardia); }],
@@ -207,7 +212,7 @@ export abstract class Pelea extends Escena3 {
     ];
   }
   // ── Derrota ──
-  private *cae(): Guion {
+  protected *cae(): Guion {
     const { robot: r, kaiju: k } = this; this.alLetrero(null); k.rotation.y = -FRENTE + 0.55;
     k.haz(C.derrota, { cruce: 0.05 }); fx.rugido(); this.cam.corta({ a: [k.position.x + 1.3, 2.2, 0], w: 7, h: 5.4, giro: -14, alto: 0 }); this.cam.ve({ a: [k.position.x + 2.1, 1.5, 0], w: 6, h: 4.4, giro: -20, alto: 3 }, 1.3); this.d.camaraLenta(0.42, 1.1); const x0 = k.position.x; this.d.pasa(0.95, (x) => { k.position.x = x0 + 1.7 * x; }, 'l');
     yield 0.95; fx.boom(); fx.pisada(); tacto.fuerte(); this.cam.sacude = 1; this.polvo(k.position.x + 1, 30, 0, 1); this.onda([k.position.x + 0.8, 0.07, 0], 7, 0.7, '#ffffff'); this.set.frágil.forEach((e) => { if (Math.abs(e.position.x - k.position.x) < 3.4) e.userData.v = 0.9; });
@@ -219,6 +224,26 @@ export abstract class Pelea extends Escena3 {
     const r = this.robot; r.position.set(-0.6, 0, 0); r.rotation.set(0, 0.25, 0); r.haz(C.victoria); this.kaiju.visible = false; this.cam.corta({ a: [-0.6, 1.3, 0], w: 5.4, h: 4.8, giro: -20, alto: -5 }); this.cam.ve({ a: [-0.6, 2.1, 0], w: 4.8, h: 4.8, giro: 14, alto: -7 }, 2.6); fx.fanfarria(); tacto.exito(); this.alLetrero({ t: '¡Victoria!', clase: 'heroe' }); this.alDecir('¡Ganamos! ¡Eso es ser valiente!');
     yield 0.45; for (let i = 0; i < 6; i++) { this.echa('confeti', [-0.6 + (i % 2 ? 2 : -2), 4.6, 0], { n: 14, vel: 5, abre: [2.4, 0.4, 1], tam: 0.24, vida: 2.6, g: 3.2, roce: 1.4, c: ['#ffc72e', '#ef5b6b', '#47b5e6', '#58c98a', '#a98cf0'] }); if (i === 1) { this.chispazo(r.donde('arma', 0, 0, 1.4), 1.6, this.luzR, 0.4); fx.campanitas(); } yield 0.32; } yield 0.6; this.alLetrero(null);
   }
+  /**
+   * Un combate completo entre los dos que se enfrentan, en el lugar donde ya están:
+   * varios intercambios, un momento de apuro, el remate con su nombre y la caída.
+   */
+  protected *combate(o: { actos: ('combo' | 'aliento' | 'choque')[]; n?: number; apuro?: boolean; remate: number | [string, () => Guion]; cae?: boolean }): Guion {
+    const { robot: r, kaiju: k } = this; r.position.set(-3.2, 0, 0); k.position.set(3.3, 0, 0); r.rotation.set(0, FRENTE - 0.3, 0); k.rotation.set(0, -FRENTE + 0.35, 0); r.haz(C.guardia, { cruce: 0.2 }); k.haz(C.guardiaK, { cruce: 0.2 });
+    for (const a of o.actos) yield* a === 'combo' ? this.esquivaYCombo(o.n ?? 0) : a === 'aliento' ? this.aliento() : this.choque();
+    if (o.apuro !== false) yield* this.apuros();
+    const [nom, hace] = typeof o.remate === 'number' ? this.remates()[o.remate % 16] : o.remate; this.d.pasa(0.3, (x) => { this.velo.u.uFranja.value = x; }); yield* this.carga(nom); yield* hace(); this.apagaPelea();
+    if (o.cae !== false) yield* this.cae(); this.d.pasa(0.3, (x) => { this.velo.u.uFranja.value = 1 - x; }); this.aura.fuerza = 0; r.u.uEnergia.value = k.u.uEnergia.value = 0; r.position.y = 0;
+  }
+  /** Un gigante sale del piso o de donde se escondía, ruge y dice su nombre. */
+  protected *surge(k: Actor, x: number, z: number, giro: number, nombre: string, hondo = 4.6): Guion {
+    k.visible = true; k.position.set(x, -hondo, z); k.rotation.set(0, giro, 0); k.haz(C.ruge, { cruce: 0 }); this.cam.ve({ a: [x - 0.4, 1.6, z], w: 7.4, h: 5.2, giro: 18, alto: -4 }, 0.5);
+    for (let i = 0; i < 3; i++) { fx.pisada(); this.cam.sacude = 0.5 + i * 0.15; this.echa('roca', [x, 0.1, z], { n: 8, vel: 7, arriba: 1.3, abre: [1.3, 0, 0.7], tam: 0.26, vida: 1.2, g: 16, roce: 0.2, c: this.set.piedra }); this.polvo(x, 8, z); yield 0.3; }
+    fx.boom(); this.cam.sacude = 1; this.polvo(x, 22, z, 0.9); this.onda([x, 0.08, z], 6, 0.6, '#ffffff'); yield this.d.pasa(0.45, (q) => { k.position.y = -hondo * (1 - q); }, 'r');
+    k.haz(C.ruge, { cruce: 0.1 }); this.cam.corta({ a: [x, 2.7, z + 0.2], w: 4.4, h: 3.8, giro: -10, alto: -5 }); this.cam.ve({ a: [x, 2.8, z + 0.2], w: 3.6, h: 3.2, giro: -4, alto: -6, lado: -4 }, 1.5); yield 0.45; fx.rugido(); tacto.fuerte(); this.cam.sacude = 0.9; this.lineas(1, 1); this.alLetrero({ t: nombre, clase: 'villano' }); this.alDecir(nombre);
+    for (let i = 0; i < 3; i++) { this.onda(k.donde('mandibula', 0, 0, 0.5), 3 + i, 0.55, '#ffffff', this.cam.c.position.clone()); yield 0.24; } yield 0.7; this.alLetrero(null); k.haz(C.guardiaK, { cruce: 0.3 });
+  }
+  protected apagaPelea() { this.bolts.forEach((b) => { b.visible = false; }); this.estela.activa = false; this.rayoK.visible = this.rayoR.visible = false; this.alLetrero(null); }
   protected *pelea(o: Duelo): Guion {
     this.set = SETS[o.lugar % SETS.length](); this.monta(this.set.g); this.velo.u.uFranja.value = 1;
     yield* this.llegaKaiju(o); yield* this.llegaRobot(o);
@@ -226,7 +251,7 @@ export abstract class Pelea extends Escena3 {
     const orden = [[0, 1, 2], [2, 0, 1], [1, 2, 0]][o.pelea % 3]; const actos = [() => this.esquivaYCombo(o.pelea), () => this.aliento(), () => this.choque()];
     for (const i of orden.slice(0, 2)) yield* actos[i]();
     yield* this.apuros();
-    const [nom, hace] = this.remates()[o.remate % 16]; this.d.pasa(0.3, (x) => { this.velo.u.uFranja.value = x; }); yield* this.carga(nom); yield* hace(); this.bolts.forEach((b) => { b.visible = false; }); this.estela.activa = false; this.rayoK.visible = this.rayoR.visible = false;
+    const [nom, hace] = this.remates()[o.remate % 16]; this.d.pasa(0.3, (x) => { this.velo.u.uFranja.value = x; }); yield* this.carga(nom); yield* hace(); this.apagaPelea();
     yield* this.cae(); this.velo.u.uFranja.value = 0; yield* this.festeja();
     yield* this.despide(this.set.salida ?? 'mar');
   }
