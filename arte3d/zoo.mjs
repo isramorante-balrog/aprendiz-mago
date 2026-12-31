@@ -17,4 +17,5 @@ await Promise.all([0, 1].map(async () => {
   const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(`${URL}arte3d/hojas.html`); await p.waitForFunction(() => window.animal);
   for (let id; (id = cola.shift()); ) { writeFileSync(aqui(`../public/dibujos/${id.replace('_duerme', '-duerme')}.webp`), Buffer.from(await p.evaluate((a) => window.animal(...a), [id, 288, POSE[id.replace('_duerme', '')]]), 'base64')); n++; }
 }));
+if (!args.length || args.includes('tiranosaurio')) { const p = await b.newPage(); await p.goto(`${URL}arte3d/hojas.html`); await p.waitForFunction(() => window.animal); writeFileSync(aqui('../public/dibujos/tiranosaurio.webp'), Buffer.from(await p.evaluate(() => window.animal('rex', 288, { ruta: 'rex', giro: -38 })), 'base64')); n++; }
 await b.close(); console.log(n, 'animales');

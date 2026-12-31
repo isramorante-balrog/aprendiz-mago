@@ -27,7 +27,7 @@ for (const f of archivos('src')) {
 }
 // Las escenas en 3D: gritos, remates y frases de los finales
 for (const f of archivos('src/tres')) for (const [, x] of readFileSync(f, 'utf8').matchAll(/'([¡¿][^'\\]+[!?])'/g)) if (!x.includes('${')) di(x);
-for (const [, x] of readFileSync('src/tres/batalla3.ts', 'utf8').split('private remates()')[1].matchAll(/^\s*\['([^']+)', function/gm)) di(x);
+for (const [, x] of readFileSync('src/tres/batalla3.ts', 'utf8').split('protected remates()')[1].matchAll(/^\s*\['([^']+)', function/gm)) di(x);
 for (const v of Object.values(PARTES)) for (const { t } of v) { di(ganaste(t)); di(tambien(t)); }
 for (const f of readdirSync('public/modelos').filter((x) => /^(robot|kaiju)\d+\.mag$/.test(x))) {
   const b = readFileSync(join('public/modelos', f)); const { nombre } = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString());

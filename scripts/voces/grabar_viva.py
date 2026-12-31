@@ -60,6 +60,16 @@ def forma(x, tipo, i):
     return t if t[-1] in '.!?:…' else t + '.'
 
 
+# Tropiezos conocidos que el reconocedor de palabras «corrige» solo: aquí se exige el sonido
+ESTRICTO = {'lee': r'l eː?( e)?( |$)(?!i)', 'taller': r't aː? ?(j|ʝ|dʒ|ʎ)', 'llama': r'(^| )(j|ʝ|dʒ|ʎ) ?a', 'millar': r'm i ?(j|ʝ|dʒ|ʎ)'}
+
+
+def tropieza(y, sr, x):
+    ps = [r for w, r in ESTRICTO.items() if re.search(rf'\b{w}', x.lower())]
+    if not ps: return False
+    oyo = claridad(y, sr, 'a')[1]; return not all(re.search(r, oyo) for r in ps)
+
+
 if __name__ == '__main__':
     os.makedirs(A.salida, exist_ok=True); ini = time.time(); colas = collections.defaultdict(list); lista = set(open(A.lista).read().split('\n')) if A.lista else None; vistos = set()
     if lista: VECES.update(silaba=30, palabra=12, frase=8); PASA.update(palabra=.9, silaba=.6)  # lo dudoso merece más tomas
@@ -84,6 +94,7 @@ if __name__ == '__main__':
                     if A.fonos and tipo == 'palabra' and (lista is not None or q <= PASA[tipo]) and ' ' not in x: q = max(q, claridad(y, sr, x)[0]) if lista is None else (q + claridad(y, sr, x)[0]) / 2  # «toro» no es «doro»: ahí el reconocedor de palabras duda
                     if s > {'silaba': 1.1, 'palabra': .6 + .14 * n, 'frase': 1.2 + .16 * n}[tipo]: q -= .5
                     if tipo != 'frase' and (f := tono(y, sr)): q -= .5 * max(0, abs(np.log2(f / CENTRO)) - .25)  # que no brinque de altura entre una y otra
+                if q > 0 and A.fonos and tropieza(y, sr, x): q -= .4
                 if mejor is None or q > mejor[0]: mejor = (q, y, oyo)
                 if q <= PASA[tipo] and i + 1 < VECES[tipo]: cola.append((x, i + 1, mejor)); continue
                 q, y, oyo = mejor; b = escrito(x).strip('¡!.'); f = tono(y, sr); r = f'{A.salida}/{nombre(x)}'

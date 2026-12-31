@@ -1,126 +1,158 @@
 #!/usr/bin/env python3
-"""Crea el sonido de cada letra, alargado y con énfasis, con la misma voz de las frases.
+"""Graba el sonido de cada letra con la voz de las frases, sin fabricar nada: todo sale de algo dicho de corrido.
 
-Uso: python letras.py --modelos carpeta --salida clips [--voz 4]
+Uso: python letras.py --salida letras --tomas carpeta [--solo a,m,f] [--veces 4]
 
-- Vocales: «aaa», «eee»…, con la melodía de quien enseña.
-- Consonantes que se pueden sostener (m, n, ñ, l, s, f, j, y): se toma su centro dentro de una palabra y se alarga.
-- rr: el rugido se repite sin cambiar su velocidad.
-- Consonantes de golpe (p, t, k, b, d, g, ch): no se pueden alargar sin deformarlas; se dicen tres veces, cortas.
+Necesita las variables VOZ_BASE, VOZ_REF, VOZ_DICE y VOZ_FONOS (Fase 8 del runbook).
+
+- Vocales: la voz dice «A. A, de avión.» y se conserva la vocal suelta, corta y clara. No se alarga más de un tercio: sostenida parece quejido.
+- m, n, ñ, rr: se pide «Mmmmmmá» y se conserva la consonante que la voz sostuvo sola, con la entrada a la vocal.
+- l: el final de «sol» o «papel», donde el español la sostiene sin vocal detrás.
+- s, f, j: igual, pero el soplido se completa con pedacitos del mismo soplido, en desorden para que no zumbe.
+- p, t, k, b, d, g, ch, y: el golpe natural, dicho dos veces, con la vocal apagándose.
+- r, w, x: una palabra corta que las lleva.
 """
-import argparse, os, sys
-import numpy as np, pyworld as pw
+import argparse, glob, os, subprocess, sys
+import numpy as np, soundfile as sf
 
-a = argparse.ArgumentParser(description=__doc__)
-a.add_argument('--modelos', required=True); a.add_argument('--salida', required=True); a.add_argument('--voz', default='4')
-a.add_argument('--solo', default='', help='solo estas letras, separadas por comas')
-A = a.parse_args(); SOLO = set(filter(None, A.solo.split(',')))
-sys.argv = ['x', '--frases', '-', '--modelos', A.modelos, '--salida', A.salida, '--voz', A.voz]
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from grabar import alarga, califica, di, guarda, recorta  # noqa: E402
+a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+a.add_argument('--salida', required=True); a.add_argument('--tomas', required=True, help='aquí se guardan las grabaciones completas; si ya hay, se reutilizan')
+a.add_argument('--solo', default=''); a.add_argument('--veces', type=int, default=4)
+A = a.parse_args(); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fonetica import V as FONO, claridad, lee, vocal  # noqa: E402
 
-MS = .005
-
-
-def analiza(y, sr):
-    x = y.astype('f8'); f0, t = pw.harvest(x, sr, f0_floor=90, f0_ceil=650); f0 = pw.stonemask(x, f0, t, sr)
-    return f0, pw.cheaptrick(x, f0, t, sr), pw.d4c(x, f0, t, sr)
-
-
-def centro(sp):
-    """Cuadro de la consonante en «aCa»: el que menos se parece a las dos vocales."""
-    n = len(sp); L = np.log(sp[:, ::16] + 1e-12); L = L - L.mean(1, keepdims=True); e = np.log(sp.sum(1) + 1e-12)
-    v = L[int(n * .15):int(n * .28)].mean(0); w = L[int(n * .68):int(n * .82)].mean(0)
-    d = np.minimum(((L - v) ** 2).mean(1), ((L - w) ** 2).mean(1)) + .3 * np.maximum(0, np.median(e) - e)
-    d = np.convolve(d, np.ones(5) / 5, 'same'); i = int(n * .25); j = int(n * .7); return i + int(d[i:j].argmax())
+DICE = {
+    'a': ['A. A, de avión.', 'La a. A.'], 'e': ['E. E, de elefante.', 'La e. E.'], 'i': ['I. I, de iguana.', 'La i. I.'], 'o': ['O. O, de oso.', 'La o. O.'], 'u': ['U. U, de uvas.', 'La u. U.'],
+    'm': ['Mmmmmmamá.', 'Mmmmmm, mamá.'], 'n': ['Nnnnnnnada.', 'Annnnnna.', 'Nnnnnnn, nada.'], 'nn': ['Ñññññññame.', 'Añññññña.'], 'l': ['Sol.', 'Azul.', 'Miel.', 'Papel.'], 'y': ['¡Ya!', '¡Ya, ya!', 'Yate.'], 'rr': ['Rrrrrrrrápido.', 'Arrrrrra.'],
+    's': ['Ssssssssol.', 'Ssssssssí.'], 'f': ['Fffffffoca.', 'Affffffa.', 'Fffffff.'], 'j': ['Ajjjjjja.', 'Jjjjjjjajá.', 'Jjjjjjjjirafa.'],
+    'p': ['Pa, pe, pi.'], 't': ['Ta, te, ti.'], 'k': ['Ka, ke, ki.'], 'b': ['Ba, be, bi.'], 'd': ['Da, de, di.'], 'g': ['Ga, gue, gui.'], 'ch': ['Cha, che, chi.'],
+    'r': ['Ere.', '¡Éré!'], 'w': ['Ua.', '¡Uá!'], 'x': ['Eks.', '¡Éks!'],
+}
+SUENA = {'r': 'ere', 'w': 'ua', 'x': 'eks'}
+JUNTO = {'m': 'ma', 'n': 'na', 'nn': 'ña', 'rr': 'rra'}
+PASO, VENTANA = .01, .04
 
 
-def curva(m, base):
-    x = np.linspace(0, 1, m); r = np.convolve(np.random.default_rng(3).normal(0, 1, m + 40), np.ones(20) / 20, 'same')[20:20 + m]
-    return base * (1.02 + .10 * np.sin(np.pi * np.minimum(1, x * 1.15)) - .10 * x ** 2) * (1 + .006 * np.sin(2 * np.pi * 5 * x * m * MS) * np.clip(x * 2 - .4, 0, 1) + .008 * r)
+def tomas(q):
+    fs = sorted(glob.glob(f'{A.tomas}/{q}-*.wav'))
+    if not fs:
+        import viva
+        os.makedirs(A.tomas, exist_ok=True); ys, sr = viva.lote([t for t in DICE[q] for _ in range(A.veces)], 50)
+        for i, y in enumerate(ys): sf.write(f'{A.tomas}/{q}-{i:02d}.wav', y, sr)
+        fs = sorted(glob.glob(f'{A.tomas}/{q}-*.wav'))
+    for f in fs:
+        y, sr = sf.read(f, dtype='f4')
+        if len(y) > sr * .2 and np.abs(y).max() > .02: yield f, y / np.abs(y).max(), sr
 
 
-def sosten(f0, sp, ap, sr, i, j, dur, voz=True):
-    """Recorre de ida y vuelta los cuadros i…j durante `dur` segundos."""
-    m = int(dur / MS); tramo = max(1, j - i)
-    paso = np.linspace(0, max(1, round(m / (2 * tramo) / 3)) * 2 * tramo, m)
-    q = i + tramo - np.abs(paso % (2 * tramo) - tramo); b = q.astype(int); w = (q - b)[:, None]; d = np.minimum(b + 1, len(sp) - 1)
-    S = np.exp((1 - w) * np.log(sp[b] + 1e-16) + w * np.log(sp[d] + 1e-16)); P = np.clip((1 - w) * ap[b] + w * ap[d], 0, 1)
-    base = np.median(f0[f0 > 0]); F = curva(m, base) if voz else np.zeros(m)
-    if not voz: P = np.ones_like(P)
-    y = pw.synthesize(F.copy(order='C'), S.copy(order='C'), P.copy(order='C'), sr); n = len(y); k = np.arange(n)
-    e = np.minimum(1, k / (sr * .04)) * np.minimum(1, (n - k) / (sr * .16)); return (y * (.5 - .5 * np.cos(np.pi * e))).astype('f4')
+def mira(y, sr):
+    """Cada 10 ms: volumen, qué tan entonado, tono, centro de brillo y cuánta energía hay donde viven las vocales abiertas."""
+    h, n = int(sr * PASO), int(sr * VENTANA); r = []
+    for i in range(0, max(0, len(y) - n), h):
+        x = y[i:i + n] * np.hanning(n); e = 10 * np.log10((x ** 2).mean() + 1e-9); c = np.fft.irfft(np.abs(np.fft.rfft(x, 2 * n)) ** 2); lo, hi = int(sr / 480), int(sr / 150); k = lo + int(c[lo:hi].argmax())
+        S = np.abs(np.fft.rfft(x)) ** 2 + 1e-12; hz = np.fft.rfftfreq(n, 1 / sr); r.append((e, c[k] / (c[0] + 1e-9), sr / k, (S * hz).sum() / S.sum(), 10 * np.log10(S[(hz > 900) & (hz < 3500)].sum() / S.sum())))
+    return np.array(r).reshape(-1, 5).T
 
 
-def trino(o, sr, hz=26, hondo=.82):
-    """Golpes de la lengua: cierres breves y parejos, como en «rrr»."""
-    k = np.arange(len(o)) / sr; f = (k * hz + .06 * np.sin(6 * np.pi * k)) % 1; return (o * (1 - hondo * np.exp(-((f - .5) / .13) ** 2))).astype('f4')
+def corridas(m, minimo):
+    """Tramos seguidos de Verdadero."""
+    k = np.where(m)[0]
+    return [(p[0], p[-1] + 1) for p in np.split(k, np.where(np.diff(k) > 1)[0] + 1) if len(p) >= minimo]
 
 
-def golpe(y, sr, ms):
-    y = y[:int(sr * ms / 1000)].copy(); k = int(sr * .03); y[-k:] *= np.linspace(1, 0, k) ** 1.5
-    pausa = np.zeros(int(sr * .24), 'f4'); return np.concatenate([y, pausa, y * .95, pausa, y])
+def estira(y, sr, k):
+    if k <= 1.02: return y
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f'rubberband=tempo={1 / k:.3f}:pitchq=quality:formant=preserved', '-f', 'f32le', '-'], input=y.astype('<f4').tobytes(), capture_output=True, check=True); return np.frombuffer(r.stdout, '<f4').copy()
 
 
-def dicho(x, vel=.7):
-    y, sr = di(x, vel, 14); return recorta(y, sr), sr
+def orillas(y, sr, entra, sale):
+    y = y.copy(); p, q = min(len(y) // 2, int(sr * entra)), min(len(y) // 2, int(sr * sale)); y[:p] *= .5 - .5 * np.cos(np.pi * np.arange(p) / p); y[-q:] *= .5 + .5 * np.cos(np.pi * np.arange(q) / q); return y
 
 
-os.makedirs(A.salida, exist_ok=True)
-OIDO = bool(os.environ.get('VOZ_FONOS'))
-if OIDO: from fonetica import claridad, lee, vocal as vocales  # noqa: E402
+def corte(y, sr, i, j): return y[int(i * PASO * sr):int((j * PASO + VENTANA / 2) * sr)]
 
 
-def varias(textos):
-    import viva
-    ys, sr = viva.lote(textos, 40); return [recorta(y, sr) for y in ys if len(y) > sr * .1 and np.abs(y).max() > .02], sr
+def una_vocal(q):
+    ops = []
+    for f, y, sr in tomas(q):
+        e, v, t, _, _ = mira(y, sr)
+        for i, j in corridas(e > e.max() - 24, 14):
+            if j - i > 60: continue  # más de 0.6 s: trae pegada otra palabra
+            z = corte(y, sr, max(0, i - 1), j); s = v[i:j]; tono = np.median(t[i:j]); medio = slice(i + (j - i) // 5, j - (j - i) // 4)
+            if np.log2(tono / 300) > .5 or s.mean() < .6: continue
+            n = s.mean() - .5 * abs(np.log2(tono / 290)) - .02 * np.abs(np.diff(e[medio])).mean() - .4 * abs((j - i) * PASO - .32) - .5 * np.std(np.log2(t[medio] / tono))
+            ops.append((n, z, sr, f'{os.path.basename(f)} {i * 10}-{j * 10} ms, {tono:.0f} Hz'))
+    n, z, sr, que = max(((n + .8 * vocal(lee(z, sr))[q] + .9 * claridad(z, sr, q)[0], z, sr, que) for n, z, sr, que in sorted(ops, key=lambda o: -o[0])[:6]), key=lambda o: o[0]); d = len(z) / sr; return orillas(estira(z, sr, min(1.33, max(1, .46 / d))), sr, .012, .09), sr, f'{n:.2f} {que}'
 
 
-def timbre(q, f0, sp, sr):
-    """Para la e y la o el reconocedor no sirve si la voz es aguda: se miran sus resonancias. La o las tiene abajo de 950 Hz; la e, una cerca de 500 y otra arriba de 1900."""
-    k = f0 > 0; L = np.log(sp[k][len(sp[k]) // 4:-max(1, len(sp[k]) // 4)].mean(0) + 1e-16); hz = np.arange(len(L)) * sr / 2 / (len(L) - 1); b = lambda a, c: L[(hz >= a) & (hz < c)].mean()
-    v = min(b(500, 900) - b(1100, 1700), b(500, 900) - b(150, 350) + 2) if q == 'o' else min(b(1950, 2700) - b(1000, 1600) + 1, b(400, 650) - b(800, 1200))
-    return v / 3 - max(0, np.median(f0[k]) / 330 - 1) * 2
+def tramos_rr(e, b):
+    """El redoble trae cierres; se toma desde que arranca la voz hasta la primera vocal abierta."""
+    k = np.where(e > e.max() - 22)[0]; i = k[0]; v = np.where(np.convolve(b[i:] > -5.5, np.ones(6), 'valid') == 6)[0]
+    return [(i, i + v[0])] if len(v) and 14 <= v[0] <= 60 else []
 
 
-def vocal(q):
-    """La vocal alargada. Con oído fonético se prueban varias tomas y gana la que menos se confunde con otra."""
-    t = {'a': 'á', 'e': 'é', 'i': 'í', 'o': 'ó', 'u': 'ú'}[q]; mejor = None
-    for _ in range(3 if OIDO else 1):
-        ys, sr = varias([f'¡{q.upper()}!', f'¡{t.upper()}!', f'¡{t}!', f'¡{t.upper()}{q}{q}!'] * 3) if OIDO else ((lambda r: ([r[0]], r[1]))(dicho(f'¡{q.upper()}!')))
-        for y in ys:
-            f0, sp, ap = analiza(y, sr); n = len(sp)
-            if n < 24 or not (f0 > 0).any(): continue
-            o = sosten(f0, sp, ap, sr, int(n * .3), int(n * .6), 1.15); m = 0
-            if OIDO: m = timbre(q, f0, sp, sr) if q in 'eo' else vocales(lee(o, sr))[q]
-            if mejor is None or m > mejor[0]: mejor = (m, o, sr)
-        if q not in 'eo' and mejor[0] > .9: break
-    return mejor
+def ele():
+    ops = []
+    for f, y, sr in tomas('l'):
+        e, v, t, _, b = mira(y, sr); b = np.convolve(np.pad(b, 2, 'edge'), np.ones(5) / 5, 'valid'); k = corridas((e > e.max() - 26) & (v > .5), 12)
+        if not k: continue
+        i, j = k[-1]; ab = np.where(b[i:j] > -10)[0]; i = i + (ab[-1] + 3 if len(ab) else j - i)
+        if j - i < 8: continue
+        tono = np.median(t[i:j]); n = min(.3, (j - i) * PASO) * 3 - .04 * b[i:j].std() - .5 * abs(np.log2(tono / 270)) - .8 * np.std(np.log2(t[i:j] / tono)); ops.append((n, corte(y, sr, i, j), sr, f'{os.path.basename(f)} {i * 10}-{j * 10} ms, {tono:.0f} Hz', corte(y, sr, max(0, i - 14), j)))
+    n, z, sr, que = max(((n + .8 * (' l' in (o := claridad(u, sr, 'l')[1]) or o == 'l'), z, sr, f'{que}, se oyó «{o}»') for n, z, sr, que, u in sorted(ops, key=lambda o: -o[0])[:6]), key=lambda o: o[0]); d = len(z) / sr; return orillas(estira(z, sr, min(2, max(1, .5 / d))), sr, .04, .1), sr, f'{n:.2f} {que}'
 
 
-for q in 'aeiou':
-    if SOLO and q not in SOLO: continue
-    m, o, sr = vocal(q); guarda(o, sr, f'{A.salida}/f-{q}.ogg'); print(q, round(m, 2), flush=True)
-SUENA = {'m': ['ma'], 'n': ['na'], 'ñ': ['ña'], 'l': ['la'], 'y': ['ya'], 's': ['sa'], 'f': ['fa'], 'j': ['ja'], 'rr': ['rra', 'ra']}
-for q, x, voz in [('m', 'Ama', 1), ('n', 'Ana', 1), ('ñ', 'Aña', 1), ('l', 'Ala', 1), ('y', 'Aya', 1), ('s', 'Asa', 0), ('f', 'Afa', 0), ('j', 'Aja', 0), ('rr', 'Arra', 1)]:
-    if SOLO and q not in SOLO: continue
-    mejor = None
-    for toma in range(16 if SOLO else 5):
-        y, sr = dicho(f'¡{x}!'); f0, sp, ap = analiza(y, sr); c = centro(sp)
-        o = sosten(f0, sp, ap, sr, c - 3, c + 3, 1.0, bool(voz))
-        if q == 'rr': o = trino(o, sr)
-        # Comprobación: pegado a la vocal que le seguía debe oírse la sílaba, más que sus rivales
-        resto = y[int((c + 2) * MS * sr):]; k = int(sr * .02); g = o[:-int(sr * .16)] / np.abs(o).max() * np.sqrt(np.mean(y[int((c - 2) * MS * sr):int((c + 2) * MS * sr)] ** 2)) / np.sqrt(np.mean((o / np.abs(o).max()) ** 2))
-        u = np.concatenate([g[:-k], g[-k:] * np.linspace(1, 0, k) + resto[:k] * np.linspace(0, 1, k), resto[k:]]); n = {z: califica(u, sr, z, True)[0] for v in SUENA.values() for z in v}
-        propia = max(n[z] for z in SUENA[q]); rival = max((v, z) for z, v in n.items() if z not in SUENA[q]); m = propia / max(1e-3, rival[0])
-        if mejor is None or m > mejor[0]: mejor = (m, o, sr, propia, rival[1])
-    m, o, sr, propia, rival = mejor; guarda(o, sr, f"{A.salida}/f-{ {'ñ': 'nn'}.get(q, q) }.ogg"); print(q, f'{propia:.2f}, {m:.1f} veces más que {rival}', flush=True)
-for q, x, ms in [('p', 'Pa', 105), ('t', 'Ta', 105), ('k', 'Ka', 120), ('b', 'Ba', 150), ('d', 'Da', 150), ('g', 'Ga', 150), ('ch', 'Cha', 170)]:
-    if SOLO and q not in SOLO: continue
-    y, sr = dicho(f'¡{x}!'); guarda(golpe(y, sr, ms), sr, f'{A.salida}/f-{q}.ogg'); print(q, flush=True)
-for q, x, z in [('r', '¡Ere!', 'ere'), ('w', '¡Ua!', 'ua'), ('x', '¡Eks!', 'eks')]:
-    if SOLO and q not in SOLO: continue
-    if OIDO:
-        ys, sr = varias([x, x.replace('E', 'É').replace('Ua', 'Uá'), x.strip('¡!') + '.'] * 4); y = max(ys, key=lambda y: claridad(y, sr, z)[0]); print(round(claridad(y, sr, z)[0], 2), end=' ')
-    else: y, sr = dicho(x)
-    guarda(alarga(y, sr, .75), sr, f'{A.salida}/f-{q}.ogg'); print(q, flush=True)
+def sostenida(q):
+    ops = []; techo = {'m': -17, 'n': -17, 'nn': -17, 'rr': -7}[q]
+    for f, y, sr in tomas(q):
+        e, v, t, _, b = mira(y, sr); b = np.convolve(np.pad(b, 2, 'edge'), np.ones(5) / 5, 'valid')
+        for i, j in tramos_rr(e, b) if q == 'rr' else corridas((e > e.max() - 24) & (v > .55) & (b < techo), 9):
+            sig = b[j:j + 9]
+            if not len(sig) or sig.max() < techo + 5: continue  # debe desembocar en una vocal abierta
+            j = min(j, len(b)); i = max(i, j - 60); z = corte(y, sr, i, j - 1); u = corte(y, sr, i, j + 16); tono = np.median(t[i:j])
+            n = min(.5, (j - i) * PASO) * 2 - .03 * b[i:j].std() - .5 * abs(np.log2(tono / 290)) - .8 * np.std(np.log2(t[i:j] / tono)) * (q != 'rr')
+            ops.append((n, z, sr, f'{os.path.basename(f)} {i * 10}-{j * 10} ms, {tono:.0f} Hz', u))
+    n, z, sr, que = max(((n + 1.4 * (o := claridad(u, sr, JUNTO[q]))[0], z, sr, f'{que}, se oyó «{o[1]}»') for n, z, sr, que, u in sorted(ops, key=lambda o: -o[0])[:6]), key=lambda o: o[0]); d = len(z) / sr; return orillas(estira(z, sr, min(2, max(1, .6 / d))), sr, .04, .07), sr, f'{n:.2f} {que}'
+
+
+def soplido(q):
+    piso = {'s': 5500, 'f': 4200, 'j': 2000}[q]; mejor = None
+    for f, y, sr in tomas(q):
+        e, v, _, c, _ = mira(y, sr)
+        for i, j in corridas((e > e.max() - 34) & (v < .45) & (c > piso) & (c < (4700 if q == 'j' else 12000)), 8):
+            n = min(.4, (j - i) * PASO) * 3 - c[i:j].std() / 2500 + .02 * e[i:j].mean() + (.6 if j < len(v) - 6 and v[j + 2:j + 6].mean() > .6 else 0)
+            if mejor is None or n > mejor[0]: mejor = (n, corte(y, sr, i + 1, j - 2), sr, f'{os.path.basename(f)} {i * 10}-{j * 10} ms, brillo {c[i:j].mean():.0f} Hz')
+    n, z, sr, que = mejor; g = min(len(z), int(sr * .06)); azar = np.random.default_rng(7); largo = int(sr * .75); o = np.zeros(largo + g, 'f4'); w = np.sqrt(np.hanning(g + 2)[1:-1]); r = np.sqrt((z ** 2).mean())
+    for k in range(0, largo, g // 4):
+        i = int(azar.integers(0, max(1, len(z) - g))); p = z[i:i + g]; o[k:k + g] += p * w * (r / (np.sqrt((p ** 2).mean()) + 1e-6))
+    return orillas(o[:largo], sr, .1, .2), sr, f'{n:.2f} {que}'
+
+
+def golpe(q):
+    ops = []
+    for f, y, sr in tomas(q):
+        e, v, _, _, _ = mira(y, sr); c = corridas(e > e.max() - 30, 8)
+        if not c: continue
+        i, j = c[0]; z = corte(y, sr, max(0, i - (4 if q in 'bdgy' else 1)), min(j, i + 26)); ops.append((claridad(z, sr, q + 'a')[0], z, sr, os.path.basename(f), v[i:j]))
+    ops.sort(key=lambda o: -o[0]); (n, z, sr, f, v) = ops[0]; k = np.where(v > .7)[0]; voz = (k[0] if len(k) else 4) * PASO; d = max(.1, min(.2, voz + .085)); z = orillas(z[:int(sr * d)], sr, .004, .06)
+    return np.concatenate([z, np.zeros(int(sr * .3), 'f4'), z * .95]), sr, f'{n:.2f} {f}, {d * 1000:.0f} ms'
+
+
+def palabra(q):
+    mejor = max(((claridad(y, sr, SUENA[q])[0] - max(0, len(y) / sr - 1.2), y, sr, os.path.basename(f)) for f, y, sr in tomas(q)), key=lambda o: o[0]); n, y, sr, f = mejor
+    e = mira(y, sr)[0]; c = corridas(e > e.max() - 32, 5); return orillas(corte(y, sr, max(0, c[0][0] - 2), c[-1][1] + 2), sr, .01, .08), sr, f'{n:.2f} {f}'
+
+
+FUERZA = {'s': .05, 'f': .06, 'j': .075}  # un soplido al volumen de una vocal lastima
+
+
+def guarda(q, y, sr):
+    e = np.sqrt(np.convolve(y ** 2, np.ones(sr // 50) / (sr // 50), 'same')); y = y * (FUERZA.get(q, .13) / np.sqrt((y[e > e.max() * .15] ** 2).mean())); y = y * min(1, .95 / np.abs(y).max()); y = np.concatenate([np.zeros(sr // 100, 'f4'), y])
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '40k', '-ar', '48000', '-application', 'audio', f'{A.salida}/f-{q}.ogg'], input=y.astype('<f4').tobytes(), check=True)
+
+
+if __name__ == '__main__':
+    os.makedirs(A.salida, exist_ok=True); solo = set(filter(None, A.solo.split(',')))
+    for q in DICE:
+        if solo and q not in solo: continue
+        y, sr, que = (una_vocal if q in 'aeiou' else ele if q == 'l' else sostenida if q in JUNTO else soplido if q in 'sfj' else palabra if q in SUENA else golpe)(*[q][q == 'l':]); guarda(q, y, sr); print(q, f'{len(y) / sr:.2f} s', que, flush=True)

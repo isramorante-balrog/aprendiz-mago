@@ -143,7 +143,7 @@ gh secret list --repo isramorante-balrog/aprendiz-mago
 ```powershell
 $Version = '1.2.1'
 npm version $Version --no-git-tag-version
-Copy-Item -Path .\docs\releases\v1.5.0.md -Destination ".\docs\releases\v$Version.md"
+Copy-Item -Path .\docs\releases\v1.6.0.md -Destination ".\docs\releases\v$Version.md"
 ```
 
 - `$Version`: tres números. Sube el último para correcciones, el de en medio para novedades.
@@ -253,12 +253,15 @@ $env:VOZ_REF = "scripts/voces/referencia.wav"
 $env:VOZ_DICE = Get-Content scripts/voces/referencia.txt -Raw -Encoding utf8
 $Python = "$Voz\v\Scripts\python.exe"
 & $Python scripts/voces/grabar_viva.py --frases "$Voz\frases.json" --modelos $Voz --salida "$Voz\clips" --base $env:VOZ_BASE --ref $env:VOZ_REF --dice $env:VOZ_DICE
-& $Python scripts/voces/letras.py --modelos $Voz --salida "$Voz\letras"
+$env:VOZ_FONOS = "$Voz\fonos"
+& $Python scripts/voces/letras.py --salida "$Voz\letras" --tomas "$Voz\tomas-letras"
 ```
 
 - `--frases`: la lista del paso 8.2.
 - `--modelos`: carpeta del taller.
 - `--salida`: dónde quedan los clips.
+- `VOZ_FONOS` y `--tomas`: solo para las letras. La primera es la carpeta del oído fonético; la segunda guarda las grabaciones completas para no repetirlas.
+- `--solo a,m,f` y `--veces 4`: rehacer solo esas letras y cuántas tomas grabar de cada una. Para tomas nuevas, borra antes las de esa letra en `tomas-letras`.
 - `--base`: carpeta del modelo de voz.
 - `--ref` y `--dice`: la grabación de referencia y, exactamente, lo que dice.
 - `--fonos <carpeta>`: opcional. Oído que revisa las sílabas sonido por sonido; es el modelo `facebook/wav2vec2-lv-60-espeak-cv-ft`, de 1.2 GB, y se descarga igual que el del paso 8.1.
@@ -406,6 +409,35 @@ node arte3d/fondos.mjs --url http://localhost:5170/
 Para ver una película de armado sin jugar, abre `http://localhost:5170/arte3d/viaje.html?arma=mecha` (`mecha`, `heroina`, `mega`, `radiante`, `titan`, `magico` o `caballeros`); con `?arma=mecha&gran` se ve la gran batalla.
 
 **Resultado esperado:** archivos nuevos en `public/figuras` y `public/fondos`. Ábrelos y compáralos antes de guardar el cambio.
+
+---
+
+**10.3 Dibujos de las palabras**
+
+Las palabras usan imágenes con volumen en `public/dibujos`. Los 57 animales se esculpen uno por uno en `arte3d/zoo.py`; lo demás se levanta en relieve a partir de `src/art`.
+
+```powershell
+Set-Location -Path .\arte3d
+& "$Arte\Scripts\python.exe" zoo.py oso gato_duerme
+Set-Location -Path ..
+node arte3d/zoo.mjs --url http://localhost:5170/ oso gato_duerme
+node arte3d/relieve.mjs --url http://localhost:5170/ --faltan
+```
+
+- `oso gato_duerme`: qué rehacer; sin nombres se rehacen todos. `_duerme` es la versión acostada y con los ojos cerrados.
+- `zoo.mjs`: toma el retrato de cada animal. Necesita el modelo que deja `zoo.py` en `arte3d/zoo`, que no se guarda en el repositorio.
+- `relieve.mjs`: hace los demás dibujos y los adornos del camino. `--faltan` crea solo los que no existen. Nunca toca a los animales.
+
+**Resultado esperado:** `2 animales` y `0 dibujos` si no faltaba ninguno.
+
+> **STOP & VERIFY:** abre las imágenes nuevas de `public/dibujos` antes de guardar el cambio.
+
+**10.4 Ver un final sin jugar**
+
+Abre `http://localhost:5170/arte3d/viaje.html?t=dragones&v=0&a=mago&n=4` y en la consola del navegador escribe `await final()` y luego `avanza(1.5)` cuantas veces quieras.
+
+- `t`: aventura. `v`: vuelta, que cambia rival y colores. `a`: personaje. `n`: cuántas piezas se arman.
+- `avanza(1.5)`: adelanta segundo y medio de película.
 
 ---
 
