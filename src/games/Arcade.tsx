@@ -41,7 +41,7 @@ export function palabraEn(reto: RetoArcade, hechos: number) {
 
 /** Monta un minijuego de canvas y lo conecta con la voz, las pistas y el marcador. */
 /** Juegos donde rozar algo de más es parte de moverse. */
-export const DE_CONTROL = new Set<string>(['globo', 'corredor', 'serpiente', 'corta', 'pastel', 'torre']);
+export const DE_CONTROL = new Set<string>(['corredor', 'serpiente', 'corta', 'pastel', 'torre']);
 
 export function Arcade({ reto, autoLee, onAcierto }: PropsJuego<'arcade'>) {
   const p = usePerfil()!;
