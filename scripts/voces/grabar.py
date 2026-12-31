@@ -8,7 +8,9 @@ Las sílabas y las letras se alargan con WORLD para que el niño alcance a oírl
 Se puede interrumpir: al volver a correrlo sigue donde iba.
 """
 import argparse, hashlib, json, os, re, subprocess, unicodedata
-import librosa, numpy as np, pyworld as pw, sherpa_onnx as so
+import librosa, numpy as np, pyworld as pw
+try: import sherpa_onnx as so
+except ImportError: so = None  # la voz expresiva no lo usa
 from faster_whisper import WhisperModel
 from faster_whisper.tokenizer import Tokenizer
 
@@ -24,7 +26,8 @@ a.add_argument('--lista', help='archivo con textos por rehacer, uno por línea')
 A = a.parse_args()
 LISTA = set(open(A.lista).read().split('\n')) if A.lista else set()
 m = os.path.join(A.modelos, 'st')
-tts = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=1, supertonic=so.OfflineTtsSupertonicModelConfig(
+tts = None
+def abre(): return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=1, supertonic=so.OfflineTtsSupertonicModelConfig(
     duration_predictor=f'{m}/duration_predictor.onnx', text_encoder=f'{m}/text_encoder.onnx', vector_estimator=f'{m}/vector_estimator.onnx',
     vocoder=f'{m}/vocoder.onnx', tts_json=f'{m}/tts.json', unicode_indexer=f'{m}/unicode_indexer.bin', voice_style=f'{m}/voice.bin'))))
 oido = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=1)
@@ -32,6 +35,10 @@ tok = Tokenizer(oido.hf_tokenizer, True, task='transcribe', language='es')
 
 
 def di(x, vel=0.95, pasos=10):
+    if os.environ.get('VOZ_REF'):  # voz expresiva: letras.py y verificar.py también la usan
+        import viva
+        ys, sr = viva.lote([x], 60); return ys[0], sr
+    global tts; tts = tts or abre()
     g = so.GenerationConfig(); g.sid = A.voz; g.num_steps = pasos; g.speed = vel; g.extra = {'lang': 'es'}
     r = tts.generate(x, g); return np.array(r.samples, 'f4'), r.sample_rate
 
@@ -82,7 +89,7 @@ def califica(y, sr, texto, corto):
         r = max(float(np.exp(np.mean(np.log(np.array(oido.model.align(enc, tok.sot_sequence, [tok.encode(v)], min(3000, n))[0].text_token_probs) + 1e-5)))) for v in (' ' + texto.capitalize(), ' ¡' + texto.capitalize() + '!', ' ' + texto))
         return r, ''
     g = oido.model.generate(enc, [list(tok.sot_sequence) + [tok.no_timestamps]], beam_size=1, max_length=200)[0]
-    h = tok.decode(g.sequences_ids[0]).strip(); p, q = suena(texto), suena(h)
+    h = re.sub(r'\b[1-3]?\d\b', lambda z: letra(z[0]) if z[0] != '0' else 'cero', tok.decode(g.sequences_ids[0]).strip()); p, q = suena(texto), suena(h)
     return 1 - lev(p, q) / max(1, len(p)), h
 
 

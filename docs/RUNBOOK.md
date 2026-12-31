@@ -212,49 +212,70 @@ En un teléfono con la versión anterior, entra a **Papás → Actualizaciones �
 
 ## Fase 8. Grabar voces nuevas
 
-Solo hace falta si cambias un texto que la app dice o agregas palabras. Necesitas Python 3.11 o mayor, [FFmpeg](https://ffmpeg.org) y unos 700 MB para los modelos, que **no** se guardan en el repositorio.
+Solo hace falta si cambias un texto que la app dice o agregas palabras. Necesitas Python 3.11 o mayor, [FFmpeg](https://ffmpeg.org), 16 GB de memoria y unos 3 GB de disco para el modelo, que **no** se guarda en el repositorio. No necesitas tarjeta gráfica.
+
+La voz se diseñó con una descripción escrita; no es de ninguna persona. Su grabación de referencia está en `scripts/voces/referencia.wav`: con ella, las frases nuevas suenan igual que las anteriores.
 
 **8.1 Preparar el taller de voz**
 
 ```powershell
 $Voz = "$HOME\voz"
-New-Item -ItemType Directory -Force -Path "$Voz\st" | Out-Null
+New-Item -ItemType Directory -Force -Path $Voz | Out-Null
 python -m venv "$Voz\v"
-& "$Voz\v\Scripts\python.exe" -m pip install sherpa-onnx faster-whisper librosa pyworld "setuptools<80"
+& "$Voz\v\Scripts\python.exe" -m pip install qwen-tts faster-whisper librosa pyworld "setuptools<81"
+& "$Voz\v\Scripts\hf.exe" download Qwen/Qwen3-TTS-12Hz-0.6B-Base --local-dir "$Voz\base"
 ```
 
 - `$Voz`: carpeta del taller, fuera del repositorio.
 - `-m venv`: crea un Python aparte para no tocar el tuyo.
-- `"setuptools<80"`: `pyworld` todavía lo necesita.
+- `"setuptools<81"`: `pyworld` todavía lo necesita.
+- `--local-dir`: dónde queda el modelo de voz, de 2.5 GB.
 
-Copia en `$Voz\st` los archivos de Supertonic 3 para sherpa-onnx: `duration_predictor.onnx`, `text_encoder.onnx`, `vector_estimator.onnx`, `vocoder.onnx`, `tts.json`, `unicode_indexer.bin` y `voice.bin`. El reconocedor de voz se descarga solo la primera vez.
+El reconocedor que revisa cada clip se descarga solo la primera vez.
 
-> **STOP & VERIFY:** confirma que `(Get-ChildItem "$Voz\st").Count` dice `7` antes de grabar.
+> **STOP & VERIFY:** confirma que `Test-Path "$Voz\base\model.safetensors"` dice `True` antes de grabar.
 
-**8.2 Reunir y grabar**
+**8.2 Reunir los textos**
 
 ```powershell
 node scripts/voces/frases.mjs --salida "$Voz\frases.json"
-& "$Voz\v\Scripts\python.exe" scripts/voces/grabar.py --frases "$Voz\frases.json" --modelos $Voz --salida "$Voz\clips" --voz 4 --parte 0/1
-& "$Voz\v\Scripts\python.exe" scripts/voces/letras.py --modelos $Voz --salida "$Voz\letras" --voz 4
 ```
 
-- `--frases`: lista que creó el primer comando.
-- `--modelos`: carpeta que contiene `st`.
-- `--salida`: dónde quedan los clips. Los que ya existen no se repiten.
-- `--voz`: de 0 a 4 son de mujer y de 5 a 9 de hombre. La app usa la 4 desde la versión 1.2.0; si la cambias, borra los clips y graba todo.
-- `--parte 0/4`: reparte el trabajo; abre cuatro ventanas con `0/4`, `1/4`, `2/4` y `3/4` para ir más rápido.
-- `--solo <texto o tipo>`: vuelve a grabar solo lo que coincida, por ejemplo `--solo silaba`.
+- `--salida`: archivo con todo lo que la app puede decir. Tarda alrededor de un minuto.
 
-**Resultado esperado:** una línea por clip, como `1.00 f ¡Vamos a jugar!`. El número va de 0 a 1 y dice qué tan claro lo entendió el reconocedor. Junto a cada clip queda su ficha:
+**8.3 Grabar**
+
+Los clips que ya están en `--salida` no se repiten. Para grabar solo lo nuevo, conserva esa carpeta de una vez a otra.
+
+```powershell
+$env:VOZ_BASE = "$Voz\base"
+$env:VOZ_REF = "scripts/voces/referencia.wav"
+$env:VOZ_DICE = Get-Content scripts/voces/referencia.txt -Raw -Encoding utf8
+$Python = "$Voz\v\Scripts\python.exe"
+& $Python scripts/voces/grabar_viva.py --frases "$Voz\frases.json" --modelos $Voz --salida "$Voz\clips" --base $env:VOZ_BASE --ref $env:VOZ_REF --dice $env:VOZ_DICE
+& $Python scripts/voces/letras.py --modelos $Voz --salida "$Voz\letras"
+```
+
+- `--frases`: la lista del paso 8.2.
+- `--modelos`: carpeta del taller.
+- `--salida`: dónde quedan los clips.
+- `--base`: carpeta del modelo de voz.
+- `--ref` y `--dice`: la grabación de referencia y, exactamente, lo que dice.
+- `--lote 12`: cuántos textos graba a la vez. Bájalo a `4` si te falta memoria.
+- `--tipo silaba`: graba solo `silaba`, `palabra` o `frase`.
+- `--lista <archivo>`: vuelve a grabar solo los textos de ese archivo, uno por línea.
+
+**Resultado esperado:** el avance, como `120/2618 400 s`, y una línea por cada clip dudoso. Todo desde cero toma varias horas; si lo detienes, sigue donde iba. Junto a cada clip queda su ficha:
 
 ```json
-{ "texto": "¡Vamos a jugar!", "tipo": "frase", "nota": 1.0, "oyo": "¡Vamos a jugar!", "dura": 1.02 }
+{ "texto": "¡Vamos a jugar!", "tipo": "frase", "nota": 1.0, "oyo": "¡Vamos a jugar!", "tono": 310, "dura": 1.42 }
 ```
+
+`nota` va de 0 a 1 y dice qué tan claro lo entendió el reconocedor.
 
 > **STOP & VERIFY:** escucha los clips con nota menor a `0.8`. Las sílabas sueltas sacan notas bajas aunque suenen bien; ahí decide tu oído.
 
-**8.3 Pasarlos a la app**
+**8.4 Pasarlos a la app**
 
 Este paso reemplaza por completo `public/voz`.
 
@@ -263,11 +284,25 @@ node scripts/voces/empacar.mjs --frases "$Voz\frases.json" --clips "$Voz\clips" 
 npm test
 ```
 
-- `--clips` y `--letras`: las dos carpetas del paso anterior.
+- `--clips` y `--letras`: las dos carpetas del paso 8.3.
 
 **Resultado esperado:** `… clips en public/voz. No falta ninguno.` y todas las pruebas en verde.
 
-> **STOP & VERIFY:** si dice `Faltan`, no compiles: repite el paso 8.2.
+> **STOP & VERIFY:** si dice `Faltan`, no compiles: repite el paso 8.3.
+
+**8.5 Cambiar de voz (opcional)**
+
+```powershell
+& "$Voz\v\Scripts\hf.exe" download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir "$Voz\diseno"
+& $Python scripts/voces/disenar.py --modelo "$Voz\diseno" --salida "$Voz\tomas" --voz "Cheerful, playful young woman" --tomas 4
+```
+
+- `--voz`: cómo es la voz, en inglés. El acento mexicano se agrega solo.
+- `--tomas`: cuántas versiones crear para escoger.
+
+Recorta la toma que te guste justo después de «¡muy bien!», guárdala como `scripts/voces/referencia.wav`, **mueve** los clips anteriores a otra carpeta y repite desde el paso 8.3.
+
+> **STOP & VERIFY:** escucha la referencia completa antes de grabar: su ánimo y su acento pasan a todas las frases.
 
 ---
 
@@ -391,3 +426,5 @@ Para ver una película de armado sin jugar, abre `http://localhost:5170/arte3d/v
 ## Datos
 
 La app solo consulta `https://api.github.com/repos/isramorante-balrog/aprendiz-mago/releases/latest`, al abrir y cuando los papás lo piden. No envía nombres, progreso ni fotos.
+
+En *Papás → Reportes e ideas* la app prepara un texto y abre el menú de compartir o la página de GitHub. No manda nada sola: la persona lo revisa y lo envía. Los reportes de GitHub llegan a [Issues](https://github.com/isramorante-balrog/aprendiz-mago/issues).
